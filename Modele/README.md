@@ -1,6 +1,6 @@
 # Modele postaci
 
-[Spis postaci używanych w grze, dostępne klipy i otwarte problemy z ruchem](../ANIMACJE.md)
+[Spis postaci używanych w grze, dostępne klipy i testy ruchu](../ANIMACJE.md)
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
@@ -11,13 +11,11 @@ Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma w�
 | [Pielęgniarka](Meshy/Pielegniarka) | 89 | 10 000 | [FBX](Meshy/Pielegniarka/Pielegniarka_Unity.fbx) · [Tekstury](Meshy/Pielegniarka/Tekstury) · [Oryginał ZIP](Meshy/Pielegniarka/Pielegniarka.zip) |
 | [Pajęczak](Meshy/Pajeczak) | 52 | 51 142 | [FBX](Meshy/Pajeczak/Pajeczak_Unity.fbx) · [Tekstury](Meshy/Pajeczak/Tekstury) · [Oryginał ZIP](Meshy/Pajeczak/Pajeczak.zip) |
 
-Obie postacie mają szkielet humanoidalny z palcami. W plikach jest tylko poza spoczynkowa. Ruch wymaga klipów animacji lub sterowania kośćmi w kodzie.
-
-Dodatkowe odnóża pajęczaka poruszają się razem z tułowiem. Nie mają własnych kości. Dwie nasady łączą się z przedramionami i mogą się lekko odkształcać przy ruchu łokci.
+Obie postacie mają szkielet z palcami. W samych plikach FBX jest tylko poza spoczynkowa. [Generator klipów](Animacje/bake.py) tworzy ruch na tych kościach. Oryginały pozostają bez zmian.
 
 ### Wersje używane przez grę
 
-Na drugim piętrze gra korzysta z [kopii FBX i tekstur JPG](../Horror/Assets/Resources/Monsters). Skrypt `MonsterRig` ustawia ramiona pielęgniarki przy tworzeniu modelu. W czasie spotkania przemieszcza postacie i przechyla im głowy. Brakuje animacji nóg, tułowia i rąk podczas ataku. Obie kopie mają ustawienia importu Generic.
+Na drugim piętrze gra korzysta z [kopii FBX, tekstur i zapisanych klipów](../Horror/Assets/Resources/Monsters). Zachowaj import Generic i wyłączone **Optimize Game Objects**. Pajęczak wymaga **Read/Write Enabled**, bo `SpiderLimbs` podczas uruchamiania dodaje do kopii siatki po dwa stawy dla każdego z 12 odnóży. [Instrukcja odtworzenia animacji](../ANIMACJE.md#odtworzenie-klipów) opisuje format i testy.
 
 ### Osobny import do Unity z animacjami Humanoid
 

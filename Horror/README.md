@@ -12,10 +12,10 @@
 
 | Piętro | Co zrobić | Co zobaczysz |
 | --- | --- | --- |
-| **1** | Po otwarciu drzwi patrz w głąb korytarza przez 1,25 s. | Zmiennik rusza w stronę windy. Przy progu obraz na chwilę ciemnieje i postać znika. |
-| **2** | Patrz na korytarz przez sekundę. Naciśnij **F**, po odgłosie kroku naciśnij **R**. | Pajęczak stoi w głębi korytarza. W lustrze pielęgniarka przechyla głowę i znika. Gdy znów patrzysz na drzwi, pajęczak jest przy progu i przesuwa się w Twoją stronę. Brakuje animacji ataku całym ciałem. Przy następnym powrocie postacie zamieniają się rolami. |
-| **3** | Po trzech stuknięciach naciśnij **F** i obserwuj lustro przez około 2 s. | Postać za ramieniem operatora pojawia się tuż przy tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. |
-| **4** | Popatrz na postać przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz tę sekwencję. | Przy każdym odwróceniu wzroku potwór podchodzi o jeden odcinek. Nie ma go w lustrze. Na końcu stoi tuż przy drzwiach. |
+| **1** | Po otwarciu drzwi patrz w głąb korytarza przez około 1,7 s. | Zmiennik pochyla się, przyspiesza środkiem przejścia i wyciąga ręce przy progu. Gasną kolejne lampy w korytarzu. Przy powtórce może ruszyć szybciej. |
+| **2** | Popatrz na korytarz przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Wróć na piętro drugi raz. | Pielęgniarka podnosi rękę w lustrze. W drzwiach pajęczak obniża tułów i doskakuje do kabiny. Przy powrocie zamieniają się rolami. Pielęgniarka zaczyna od dwóch wolnych kroków i przyspiesza. Jeśli cały czas patrzysz na korytarz, po około 6 s potwór też ruszy. |
+| **3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
+| **4** | Spójrz na postać. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz. Gdy postać jest przy progu, patrz na nią albo po pół sekundy naciśnij **F**. | Zmiennik podchodzi, gdy odwracasz wzrok. Na końcu sięga po Ciebie albo pojawia się za Tobą w odbiciu. |
 
 Na parterze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
 
@@ -36,7 +36,7 @@ W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaź
 
 W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz cztery różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. **Pair Floor** wybiera piętro pielęgniarki i pajęczaka. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
 
-Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bellhop01.jpg`. Plik zawiera animację biegu w miejscu z oryginalnego FBX. Pozostaw włączone **Import Animation** i tryb **Legacy**. `BellhopModel` dobiera fazę kroku do przebytej drogi, a `CorridorCue` steruje czasem, ruchem i reakcją na spojrzenie. Postać za drzwiami pojawia się już w trakcie ich otwierania. Przy wyjeździe znika, a korytarz odzyskuje pierwotne światło.
+Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bellhop01.jpg`. Plik zawiera animację biegu w miejscu z oryginalnego FBX. Pozostaw włączone **Import Animation**, **Read/Write Enabled** i tryb **Legacy**. `BellhopModel` dobiera fazę kroku do przebytej drogi, a `CorridorCue` steruje czasem, ruchem i reakcją na spojrzenie. Postać za drzwiami pojawia się już w trakcie ich otwierania. Przy wyjeździe znika, a korytarz odzyskuje pierwotne światło.
 
 ## Biznesmen
 
@@ -65,10 +65,10 @@ Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w try
 | 9  Tylko lustro | Nie | Tak |
 | 10  Tylko kabina | Tak | Nie |
 
-Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActor` do wspólnego obiektu postaci. Podepnij do niego dwa modele jako bezpośrednie dzieci, **In Cabin** i **In Mirror**. Przemieszczaj wspólny obiekt, a każdy model może niezależnie obracać głowę lub odtwarzać własną animację. Kolizje i sterowanie ruchem trzymaj na wspólnym obiekcie. Zjawa w lustrze korzysta z warstwy 9. Biegnącego potwora widać w obu kamerach, a podczas skradania używa tylko warstwy 10.
+Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActor` do wspólnego obiektu postaci. Podepnij do niego dwa modele jako bezpośrednie dzieci, **In Cabin** i **In Mirror**. Przemieszczaj wspólny obiekt, a każdy model może niezależnie obracać głowę lub odtwarzać własną animację. Kolizje i sterowanie ruchem trzymaj na wspólnym obiekcie. Zjawa w lustrze korzysta z warstwy 9. Biegnącego potwora widać w obu kamerach, a przy skradaniu na piętrze 4 używa warstwy 10 aż do ewentualnego finału w lustrze na warstwie 9.
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

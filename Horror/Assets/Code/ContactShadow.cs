@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Winda
+{
+    // One small floor quad for the active hallway actor. Each foot loosens
+    // contact independently on lift-off, even mid-stride and at low frame rates.
+    sealed class ContactShadow
+    {
+        readonly Transform plane;
+        readonly Material material;
+        readonly Mesh mesh;
+        static readonly int Left = Shader.PropertyToID("_Left"), Right = Shader.PropertyToID("_Right");
+
+        public ContactShadow(Transform cabin)
+        {
+            plane = new GameObject("Cień na posadzce").transform;
+            plane.SetParent(cabin, false);
+            plane.gameObject.SetActive(false);
+            mesh = new Mesh { name = "Posadzka pod stopami" };
+            mesh.vertices = new[] { new Vector3(-1,0,-1.55f), new Vector3(-1,0,1.55f),
+                new Vector3(1,0,1.55f), new Vector3(1,0,-1.55f) };
+            mesh.triangles = new[] { 0,1,2, 0,2,3 };
+            mesh.RecalculateBounds();
+            material = new Material(Resources.Load<Shader>("Monsters/Kontakt"));
+            plane.gameObject.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var surface = plane.gameObject.AddComponent<MeshRenderer>();
+            surface.sharedMaterial = material;
+            surface.shadowCastingMode = ShadowCastingMode.Off;
+            surface.receiveShadows = false;
+        }
+
+        public void Track(Transform left, Transform right, int layer)
+        {
+            var a = plane.parent.InverseTransformPoint(left.position);
+            var b = plane.parent.InverseTransformPoint(right.position);
+            var origin = new Vector3((a.x+b.x)*.5f, .003f, (a.z+b.z)*.5f);
+            Vector4 Foot(Vector3 v) => new Vector4(v.x-origin.x, v.z-origin.z+.065f,
+                Mathf.InverseLerp(.30f,.04f,v.y), 0);
+            plane.localPosition = origin;
+            plane.gameObject.layer = layer;
+            material.SetVector(Left, Foot(a));
+            material.SetVector(Right, Foot(b));
+            if (!plane.gameObject.activeSelf) plane.gameObject.SetActive(true);
+        }
+
+        public void Hide() => plane.gameObject.SetActive(false);
+
+        public void Dispose()
+        {
+            Object.Destroy(mesh);
+            Object.Destroy(material);
+        }
+    }
+}

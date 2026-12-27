@@ -2,7 +2,7 @@
 
 Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na pięciu przystankach obserwujesz korytarz, pasażera i jego odbicie. Gdy biznesmen zerka na zegarek, w lustrze patrzy prosto na Ciebie.
 
-**Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, otwarte problemy z animacjami i testy](ANIMACJE.md)
+**Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 
 ## Uruchom grę
 

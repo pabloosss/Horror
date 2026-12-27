@@ -92,11 +92,30 @@ namespace Winda
                 LiftChecks.CheckAvatar();
                 LiftChecks.CheckWatch();
                 LiftChecks.CheckCorridor();
+                CheckAnimations();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }
             finally
             {
                 if (!alreadyOpen) EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        [MenuItem("Hotel/Sprawdź animacje szkieletowe")]
+        public static void CheckAnimations()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+                throw new InvalidOperationException("Przed sprawdzeniem wyjdź z trybu Play.");
+            var preview = EditorSceneManager.NewPreviewScene();
+            try
+            {
+                var stage = new GameObject("Test ruchu") { hideFlags = HideFlags.HideAndDontSave };
+                SceneManager.MoveGameObjectToScene(stage, preview);
+                MotionProbe.Check(stage.transform, AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Bellhop.mat"));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(preview);
             }
         }
 

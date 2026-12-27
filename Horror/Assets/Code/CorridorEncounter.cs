@@ -1,5 +1,6 @@
 using UnityEngine;
 using Phase = Winda.CorridorCue.Phase;
+using Take = Winda.SkeletalMotion.Take;
 
 namespace Winda
 {
@@ -16,19 +17,24 @@ namespace Winda
 
         CorridorCue cue;
         BellhopModel monster;
-        MonsterRig hallActor, glassActor;
-        bool paired;
-        AudioSource effects;
+        ContactShadow shadow;
+        MonsterRig spider, nurse;
+        MonsterRig Hall => cue.SpiderInHall ? spider : nurse;
+        MonsterRig Glass => cue.SpiderInHall ? nurse : spider;
+        AudioSource footsteps, voice, pane, impact;
+        AudioClip chitin, scratch;
         GUIStyle hint;
         Light[] lights;
         float[] brightness;
+        Color[] colours;
         MeshRenderer[] fixtures;
         MaterialPropertyBlock cover;
-        bool preview;
+        bool preview, gestureHeard;
         int lastContact;
+        float fadeFrom;
+        Color emission, diffuse;
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
-
         public bool Active => isActiveAndEnabled && cue != null && cue.Active;
 
         public bool Ready()
@@ -41,25 +47,46 @@ namespace Winda
                 return false;
             foreach (var hall in halls)
                 if (!hall || !hall.GetComponentInChildren<Light>()) return false;
-            return BellhopModel.Ready();
+            return Resources.Load<Shader>("Monsters/Kontakt") && BellhopModel.Ready() && MonsterRig.Ready("Pajeczak") && MonsterRig.Ready("Pielegniarka") &&
+                Resources.Load<AudioClip>("Audio/chitin") && Resources.Load<AudioClip>("Audio/glass");
         }
 
         void Start()
         {
             if (!Ready())
             {
-                Debug.LogError("Sprawdź model Bellhop, klip biegu, piętra i dźwięki w CorridorEncounter.", this);
+                Debug.LogError("Sprawdź powiązania korytarza, modele, Read/Write pajęczaka, klipy ruchu i audio.", this);
                 enabled = false;
                 return;
             }
             cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
             monster = new BellhopModel(transform, uniform);
-            hallActor = new MonsterRig(transform, "Pajeczak", uniform, 1.764f);
-            glassActor = new MonsterRig(transform, "Pielegniarka", uniform, 1.665f);
+            spider = new MonsterRig(transform, "Pajeczak", uniform, 1.76377f);
+            nurse = new MonsterRig(transform, "Pielegniarka", uniform, 1.66460f);
+            shadow = new ContactShadow(transform);
             cover = new MaterialPropertyBlock();
-            effects = gameObject.AddComponent<AudioSource>();
-            effects.playOnAwake = false;
-            effects.spatialBlend = 0f;
+            emission = lampMaterial.GetColor(Glow);
+            diffuse = lampMaterial.GetColor(Tint);
+            chitin = Resources.Load<AudioClip>("Audio/chitin");
+            scratch = Resources.Load<AudioClip>("Audio/glass");
+            footsteps = Source("Kroki w korytarzu", .93f);
+            voice = Source("Oddech", .8f);
+            pane = Source("Za taflą", .95f);
+            impact = Source("Próg windy", .54f);
+            impact.transform.localPosition = new Vector3(-.22f, 1.4f, 1.36f);
+            pane.transform.position = mirror.transform.position;
+        }
+
+        AudioSource Source(string label, float blend)
+        {
+            var s = new GameObject(label).AddComponent<AudioSource>();
+            s.transform.SetParent(transform, false);
+            s.playOnAwake = false;
+            s.spatialBlend = blend;
+            s.dopplerLevel = 0f;
+            s.minDistance = 1.9f;
+            s.maxDistance = 10f;
+            return s;
         }
 
         void Update()
@@ -71,7 +98,7 @@ namespace Winda
 
         bool InView()
         {
-            Vector3 face = transform.TransformPoint(-.22f, 1.72f, cue.Depth);
+            Vector3 face = transform.TransformPoint(-.22f, cue.Paired ? 1.47f : 1.72f, cue.Depth);
             Vector3 p = mirror.Viewer.WorldToViewportPoint(face);
             return p.z > 0f && p.x > .035f && p.x < .965f && p.y > .035f && p.y < .965f;
         }
@@ -82,124 +109,196 @@ namespace Winda
             if (ride == null || cue == null) return;
             Phase prior = cue.State;
             int steps = cue.Steps;
-            bool looking = cue.MirrorTurn ? mirrorEncounter.WatchingClose : cue.Active && InView();
-            cue.Tick(Time.deltaTime, ride.State, ride.Current, looking, preview);
+            bool reflected = cue.Reflected;
+            cue.Tick(Time.deltaTime, ride.State, ride.Current, cue.Active && InView(), preview,
+                cue.Active && mirrorEncounter.WatchingClose);
             Phase now = cue.State;
             if (now == Phase.Quiet)
             {
                 if (prior != Phase.Quiet) Restore();
                 return;
             }
-            if (prior == Phase.Quiet)
+            if (prior == Phase.Quiet) Begin(halls[ride.Current]);
+            if (now == Phase.Fading)
             {
-                paired = now == Phase.Pair;
-                Begin(halls[ride.Current], now == Phase.Stalking);
-                effects.PlayOneShot(breath, .48f);
+                if (prior != now) HideActors();
+                float recovery = Mathf.SmoothStep(0f, 1f, cue.TimeInState / CorridorCue.FadeSeconds);
+                voice.volume = footsteps.volume = pane.volume = impact.volume = 1f - recovery;
+                SetLight(Mathf.Lerp(fadeFrom, 1f, recovery), 0f);
+                return;
             }
+
+            if (cue.Paired) PosePair();
+            else
+            {
+                monster.Pose(cue);
+                if (cue.Reflected)
+                {
+                    Vector3 echo = transform.TransformPoint(.01f, 0f, -.88f);
+                    monster.ReflectAt(echo, mirror.VirtualEye);
+                }
+            }
+
+            if (cue.Reflected) shadow.Hide();
+            else if (cue.Paired) shadow.Track(Hall.LeftToe, Hall.RightToe, CabinMirror.CabinOnly);
+            else shadow.Track(monster.LeftToe, monster.RightToe, now == Phase.Stalking ? CabinMirror.CabinOnly : 0);
+
+            float progress = cue.Paired ? now == Phase.Reach ? 1f :
+                now == Phase.Approach ? cue.TimeInState / cue.ApproachDuration : 0f :
+                Mathf.InverseLerp(6.05f, CorridorCue.Threshold, cue.Depth);
+            float depth = cue.Paired ? CorridorCue.PairStart - Hall.Travel : cue.Depth;
+            voice.transform.localPosition = new Vector3(-.22f, 1.55f, depth);
+            footsteps.transform.localPosition = new Vector3(-.22f, .14f, depth);
+            Sound(prior, steps != cue.Steps, !reflected && cue.Reflected, progress);
+
+            // The rear practical dies first, then the one above the threshold.
+            // Leave the cabin, passenger, controls and player's eyes untouched.
+            float light = now == Phase.Stalking ? .86f - .20f * cue.Steps - .36f * cue.Strike :
+                now == Phase.Waiting ? .88f - .53f * cue.Windup :
+                now == Phase.Running ? .34f + .43f * progress :
+                now == Phase.Reach ? .74f * (1f - Mathf.SmoothStep(0f, 1f,
+                    (cue.TimeInState - (cue.Paired ? .69f : .27f)) / (cue.Paired ? .27f : .15f))) :
+                now == Phase.Approach ? .69f + .10f * Mathf.Cos(12f * progress) :
+                cue.MirrorTurn ? .43f : .82f;
+            fadeFrom = Mathf.Clamp01(light);
+            SetLight(fadeFrom, progress);
+        }
+
+        void PosePair()
+        {
+            if (cue.MirrorTurn)
+            {
+                // Leave room between the raised hands and the physical mirror.
+                Vector3 origin = mirrorEncounter.ClosePosition - mirror.transform.forward * .50f
+                    - mirror.transform.right * (Glass.IsSpider ? .35f : .115f);
+                Glass.Show(origin, mirror.transform.forward, Take.Glass, cue.GlassTime, cue.Elapsed);
+            }
+            else Glass.Hide();
+            Take take = cue.State == Phase.Reach ? Take.Strike :
+                cue.State == Phase.Approach ? Take.Approach : Take.Idle;
+            Hall.Show(transform.TransformPoint(-.22f, 0f, CorridorCue.PairStart),
+                -transform.forward, take, cue.TimeInState, cue.Elapsed);
+        }
+
+        // Source contacts are frames 13 and 32. Negative indices are earlier cycles.
+        int ContactIndex() => Mathf.FloorToInt((cue.RunSeconds * 60f - 12f) / 19f);
+
+        void Sound(Phase prior, bool changed, bool echo, float progress)
+        {
+            var now = cue.State;
             if (prior != now)
             {
                 if (now == Phase.Running)
                 {
                     lastContact = ContactIndex();
-                    effects.PlayOneShot(electric, .37f);
+                    impact.PlayOneShot(electric, .41f);
                 }
-                if (now == Phase.Reach && (paired || lastContact < 0)) effects.PlayOneShot(shock, .74f);
-                if (now == Phase.Fading)
+                if (now == Phase.Approach)
                 {
-                    HideActors();
-                    if (prior == Phase.Stalking) effects.PlayOneShot(electric, .46f);
+                    lastContact = 0;
+                    voice.Stop();
+                    voice.PlayOneShot(cue.SpiderInHall ? chitin : breath, .94f);
+                }
+                if (now == Phase.Reach)
+                {
+                    if (cue.Paired) Footfall(7, 1f);
+                    impact.PlayOneShot(shock, cue.Paired ? .71f : .86f);
                 }
             }
-            if (now == Phase.Running && ContactIndex() != lastContact)
+            if (cue.MirrorTurn && !gestureHeard && cue.GlassTime >= .33f)
+            {
+                gestureHeard = true;
+                pane.PlayOneShot(Glass.IsSpider ? chitin : scratch, .95f);
+            }
+            if (now == Phase.Pair && changed)
+            {
+                if (cue.MirrorTurn) pane.PlayOneShot(electric, .34f);
+                else footsteps.PlayOneShot(heel, .82f);
+            }
+            if (now == Phase.Running && lastContact != ContactIndex())
             {
                 lastContact = ContactIndex();
-                // The impact transient follows the last step by about .35 seconds.
-                if (lastContact == 0) effects.PlayOneShot(shock, .74f);
-                effects.PlayOneShot(heel, Mathf.Lerp(.38f, 1f, Mathf.InverseLerp(6.05f, 1.65f, cue.Depth)));
+                Footfall(lastContact, progress);
             }
-            if (now == Phase.Stalking && steps != cue.Steps)
+            if (now == Phase.Approach && lastContact != cue.PlantCount)
             {
-                effects.PlayOneShot(heel, cue.Steps == 1 ? .63f : 1f);
-                if (cue.Steps == 2) effects.PlayOneShot(breath, .82f);
+                lastContact = cue.PlantCount;
+                Footfall(lastContact, progress);
             }
-            if (cue.Visible)
+            if (now == Phase.Stalking && changed)
             {
-                if (paired) PosePair(steps != cue.Steps);
-                else monster.Pose(cue);
+                Footfall(cue.Steps, progress);
+                if (cue.Steps == 2) voice.PlayOneShot(breath, .93f);
             }
-            effects.volume = now == Phase.Fading ? Mathf.SmoothStep(1f, 0f, cue.TimeInState / .62f) : 1f;
-            float strength = now == Phase.Fading ? Mathf.SmoothStep(.06f, 1f, cue.TimeInState / .62f)
-                : now == Phase.Running ? Mathf.SmoothStep(.2f, .72f, cue.TimeInState / .31f)
-                : now == Phase.Stalking ? .74f - .16f * cue.Steps : .74f;
-            if (paired && now == Phase.Pair && cue.Steps == 2)
-                strength = Mathf.SmoothStep(.04f, .75f, cue.TimeInState / .4f);
-            SetLight(strength);
+            if (echo)
+            {
+                voice.Stop();
+                pane.PlayOneShot(scratch, .93f);
+                pane.PlayOneShot(breath, .56f);
+            }
         }
 
-        void PosePair(bool changed)
+        void Footfall(int index, float progress)
         {
-            if (changed)
-            {
-                if (cue.MirrorTurn) effects.PlayOneShot(electric, .55f);
-                else
-                {
-                    glassActor.Hide();
-                    effects.PlayOneShot(heel, 1f);
-                }
-            }
-            if (cue.MirrorTurn)
-            {
-                float tilt = Mathf.SmoothStep(0f, -48f, (cue.Gaze - .36f) / .16f);
-                glassActor.Show(mirrorEncounter.ClosePosition, mirror.VirtualEye, tilt);
-            }
-            bool lunging = cue.State == Phase.Reach;
-            float depth = cue.Depth - (lunging ? .33f * Mathf.Clamp01(cue.TimeInState / .14f) : 0f);
-            Vector3 place = transform.TransformPoint(-.10f, 0f, depth);
-            hallActor.Show(place, mirror.Viewer.transform.position, cue.Steps == 2 ? 31f : -7f);
+            bool left = (index & 1) == 0;
+            footsteps.pitch = (cue.Paired ? cue.SpiderInHall ? .78f : 1.16f : .89f) + (left ? -.045f : .041f);
+            footsteps.PlayOneShot(heel, Mathf.Lerp(.49f, .95f, progress) * (left ? .87f : 1f));
         }
 
-        // Footfalls at source frames 13 and 32. Phase can be negative before the last loop.
-        int ContactIndex() => Mathf.FloorToInt((cue.RunSeconds * 60f - 12f) / 19f);
-
-        void Begin(Transform hall, bool stalk)
+        void Begin(Transform hall)
         {
-            if (paired)
+            gestureHeard = false;
+            if (cue.Paired)
             {
-                hallActor.SetLayer(CabinMirror.CabinOnly);
-                glassActor.SetLayer(CabinMirror.ReflectionOnly);
+                Hall.SetLayer(CabinMirror.CabinOnly);
+                Glass.SetLayer(CabinMirror.ReflectionOnly);
             }
-            else monster.Begin(stalk);
+            else monster.Begin(cue.State == Phase.Stalking);
             lights = hall.GetComponentsInChildren<Light>();
             brightness = new float[lights.Length];
-            for (int i = 0; i < lights.Length; i++) brightness[i] = lights[i].intensity;
+            colours = new Color[lights.Length];
+            for (int i = 0; i < lights.Length; i++)
+            {
+                brightness[i] = lights[i].intensity;
+                colours[i] = lights[i].color;
+            }
             fixtures = System.Array.FindAll(hall.GetComponentsInChildren<MeshRenderer>(),
                 part => part.sharedMaterial == lampMaterial);
+            voice.volume = footsteps.volume = pane.volume = impact.volume = 1f;
+            voice.PlayOneShot(breath, .59f);
         }
 
-        void SetLight(float amount)
+        float Lamp(Transform source, float baseLevel, float advance)
+        {
+            float z = transform.InverseTransformPoint(source.position).z;
+            return baseLevel * (1f - .89f * Mathf.SmoothStep(0f, 1f, (advance - (z > 4f ? .09f : .72f)) / .32f));
+        }
+
+        void SetLight(float amount, float advance)
         {
             for (int i = 0; i < lights.Length; i++)
-                if (lights[i]) lights[i].intensity = brightness[i] * amount;
-            cover.SetColor(Glow, lampMaterial.GetColor(Glow) * amount);
-            cover.SetColor(Tint, lampMaterial.GetColor(Tint) * amount);
+            {
+                if (!lights[i]) continue;
+                float level = Lamp(lights[i].transform, amount, advance);
+                lights[i].intensity = brightness[i] * level;
+                lights[i].color = Color.Lerp(new Color(.49f, .64f, .84f), colours[i], level);
+            }
             foreach (var panel in fixtures)
-                if (panel) panel.SetPropertyBlock(cover);
+            {
+                if (!panel) continue;
+                float level = Lamp(panel.transform, amount, advance);
+                cover.SetColor(Glow, emission * level);
+                cover.SetColor(Tint, diffuse * level);
+                panel.SetPropertyBlock(cover);
+            }
         }
 
         void OnGUI()
         {
-            if (cue == null) return;
-            if (cue.State == Phase.Fading && Event.current.type == EventType.Repaint)
-            {
-                Color original = GUI.color;
-                GUI.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(.93f, 0f, cue.TimeInState / .56f));
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = original;
-            }
-            if (!cue.NeedsAttention && !cue.SuggestTurn) return;
+            if (cue == null || !cue.NeedsAttention && !cue.SuggestTurn) return;
             if (hint == null)
                 hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
-            hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .023f), 14, 28);
+            hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .021f), 14, 26);
             var box = new Rect(0, Screen.height * .87f, Screen.width, hint.fontSize * 2f);
             string text = cue.SuggestTurn ? "[ F ]   Spójrz w lustro" : "[ R ]   Spójrz na korytarz";
             hint.normal.textColor = Color.black;
@@ -212,19 +311,25 @@ namespace Winda
         void HideActors()
         {
             monster?.Hide();
-            hallActor?.Hide();
-            glassActor?.Hide();
+            shadow?.Hide();
+            spider?.Hide();
+            nurse?.Hide();
         }
 
         void Restore()
         {
             HideActors();
-            if (paired) (hallActor, glassActor) = (glassActor, hallActor);
-            paired = false;
-            if (effects) effects.Stop();
+            if (voice) voice.Stop();
+            if (pane) pane.Stop();
+            if (footsteps) footsteps.Stop();
+            if (impact) impact.Stop();
             if (lights == null) return;
             for (int i = 0; i < lights.Length; i++)
-                if (lights[i]) lights[i].intensity = brightness[i];
+                if (lights[i])
+                {
+                    lights[i].intensity = brightness[i];
+                    lights[i].color = colours[i];
+                }
             foreach (var panel in fixtures)
                 if (panel) panel.SetPropertyBlock(null);
             lights = null;
@@ -235,6 +340,13 @@ namespace Winda
         {
             Restore();
             if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
+        }
+
+        void OnDestroy()
+        {
+            spider?.Dispose();
+            nurse?.Dispose();
+            shadow?.Dispose();
         }
     }
 }

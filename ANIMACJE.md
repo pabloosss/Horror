@@ -1,50 +1,49 @@
-# Zmiennik — modele i animacje
+# Zmiennik — ruch postaci i spotkania
 
-Stan projektu z [29c64d4](https://github.com/pabloosss/Horror/commit/29c64d4a46ff9c573196d167fcdc1b71216dbaf7). Sprawdzono pliki FBX w Blenderze 4.3.2, ustawienia importu, skrypty i scenę. **Test w trybie Play pozostaje do wykonania.**
+**Do sprawdzenia w Unity 6** · Ruch modeli przeliczono w Blenderze 4.3.2, a logikę spotkań przetestowano poza edytorem. Import w Unity, widok z kamery operatora, światło i dźwięk w trybie Play wymagają jeszcze oceny. [Instrukcja uruchomienia gry](Horror/README.md).
 
-## Co faktycznie zapisano w repozytorium
+## Co jest zapisane w repozytorium
 
-| Postać i zasób w grze | Dane w pliku | Co robi gra |
+| Postać | Źródło i odtwarzanie |
+| --- | --- |
+| [Długoręki Zmiennik](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, oryginalny bieg w miejscu `Running` w trybie Legacy, 39 klatek przy 60 kl./s. [BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyznacza rozmiar i kierunek z pozy wiązania szkieletu, następnie łączy bieg z przygotowaniem i sięgnięciem do kabiny. |
+| [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości w FBX, 87 ścieżek obrotu w [PielegniarkaRuch.bytes](Horror/Assets/Resources/Monsters/PielegniarkaRuch.bytes). Nierówne obciążenie nóg, przechył głowy, dłoń przy twarzy, przyspieszenie i zamach. |
+| [Pajęczak](Horror/Assets/Resources/Monsters/Pajeczak.fbx) | 52 kości w FBX i w [PajeczakRuch.bytes](Horror/Assets/Resources/Monsters/PajeczakRuch.bytes). Niskie podejście w dwóch zrywach i wyrzut tułowia. [SpiderLimbs](Horror/Assets/Code/SpiderLimbs.cs) dodaje 24 kości do kopii siatki w pamięci. Wszystkie 12 odnóży zgina się niezależnie. |
+| [Zjawa za ramieniem](Horror/Assets/Resources/Porter/PorterMesh.bytes) | [PorterModel](Horror/Assets/Code/PorterModel.cs) przypisuje wagi i tworzy w grze szkielet z dziewięcioma węzłami. Postać podnosi głowę, dociska dłoń do tafli lub odpowiada pukaniem. |
+| [Biznesmen](Horror/Assets/Resources/Guests/Biznesmen.fbx) | 52 kości. `BusinessPassenger` steruje gestem z zegarkiem i rozdziela kierunki spojrzenia pasażera i jego odbicia. |
+| [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia obracają się zgodnie z kamerą. Głowę widać tylko w lustrze. |
+
+### Kierunek i skala Zmiennika
+
+Pierwsza klatka biegu ma wysuniętą nogę. Obliczanie rozmiaru i kierunku z rozstawu kostek w tej klatce mogło zmniejszyć model do około 62% zakładanej wielkości i odchylić go o około 59°. Teraz kod odtwarza pozycje spoczynkowe z macierzy wiązania, mierzy pion od kostek do głowy i ustawia przód ciała według palców obu stóp. Wzrost w wyproście to 2,14 m, oś drzwi ma lokalnie X = −0,22 m. Zmiennik ugina nogi i pochyla się przy progu.
+
+[Bieg](Horror/Assets/Code/CorridorCue.cs) jest próbkowany według przebytej drogi. Przy zmianie rozmiaru sprawdź też długość kroku i momenty kontaktu stóp. W imporcie zachowaj **Legacy**, **Import Animation** i **Read/Write Enabled**. Automatyczne odtwarzanie jest wyłączone, bo klip próbkuje kod.
+
+## Odtworzenie klipów
+
+W [źródłowych FBX](Modele/Meshy) pielęgniarki i pajęczaka jest tylko poza `rest`. Gra ma gotowe dane ruchu obok modeli w [Resources/Monsters](Horror/Assets/Resources/Monsters). Wystarczy sam projekt Unity. Do edycji ruchu zmień [bake.py](Modele/Animacje/bake.py) i uruchom z katalogu głównego repozytorium w Blenderze 4.3.2.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/bake.py
+```
+
+Skrypt zapisuje dwa pliki `*Ruch.bytes` w formacie `ZMK1` przy 30 próbkach na sekundę. [SkeletalMotion](Horror/Assets/Code/SkeletalMotion.cs) dopasowuje obroty do osi importowanych kości i interpoluje klatki. [MonsterRig](Horror/Assets/Code/MonsterRig.cs) dodaje przesunięcie wzdłuż korytarza. Zachowaj **Generic**, wyłączone **Optimize Game Objects** i włączone **Read/Write Enabled** pajęczaka. Przy zmianie rytmu popraw również czasy kontaktu stóp w `CorridorCue`.
+
+| Klip | Pielęgniarka | Pajęczak |
 | --- | --- | --- |
-| Długoręki Zmiennik · [Bellhop.fbx](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, klip biegu w miejscu `Running`, 60 kl./s | Na piętrze 1 i po wciśnięciu G kod odtwarza bieg według przebytej drogi. Na 4 postać zmienia pozycję poza kadrem i przechyla głowę. |
-| [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości, wagi wierzchołków, tylko poza `rest` | Kod ustawia ramiona przy tworzeniu postaci. W trakcie spotkania zmienia położenie, obrót całego modelu i przechył głowy. |
-| [Pajęczak](Horror/Assets/Resources/Monsters/Pajeczak.fbx) | 52 kości, wagi wierzchołków, tylko poza `rest`. Dodatkowe odnóża nie mają osobnych kości. | Ten sam mechanizm co u pielęgniarki. Po zakończeniu spotkania postacie zamieniają się rolami. |
-| Zjawa z piętra 3 · [PorterMesh.bytes](Horror/Assets/Resources/Porter/PorterMesh.bytes) | Statyczna siatka bez szkieletu | Osobny model w lustrze. Zmienia pozycję między dwoma punktami i obraca się ku odbitemu obserwatorowi. |
-| [Biznesmen](Horror/Assets/Resources/Guests/Biznesmen.fbx) | 52 kości, tylko poza `rest` | Skrypty animują ramię, szyję i głowę. Ruch ręki jest wspólny dla obu widoków, kierunek spojrzenia może się różnić. |
-| [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia bez pełnego szkieletu | Obrót zależy od kamery gracza. Głowę widać tylko w lustrze. |
-
-[Źródła Meshy](Modele/Meshy) leżą poza katalogiem gry. Dla pielęgniarki i pajęczaka ZIP zawiera pierwotną siatkę bez szkieletu oraz tekstury. Szkielety są w plikach `*_Unity.fbx`. Każdy z nich ma identyczną zawartość jak odpowiedni FBX w `Resources/Monsters`. W obu wersjach kości zachowują tę samą pozę przez cały klip `rest`. [Animacje w formacie Unreal](Modele/Unreal/Monster/Content/Monster/Animations) dotyczą osobnego projektu. Scena windy ich nie używa.
-
-## Otwarte problemy
-
-### Zmiennik biegnie krzywo i wygląda na zbyt małego
-
-[Źródło biegu](Modele/Meshy/Zmiennik) i kopia w grze dały w Blenderze takie same krzywe i pozycje wszystkich 4508 wierzchołków w każdej z 39 klatek. Cykl trwa 38/60 s. Przy wyborze klipu kod wymaga trybu Legacy i toleruje odchylenie czasu poniżej 0,05 s. Klip przetrwał przygotowanie wersji do gry.
-
-[BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyłącza automatyczne odtwarzanie i sam wywołuje `SampleAnimation` dla klipu Legacy w stanach `Running` i `Reach`. [CorridorCue](Horror/Assets/Code/CorridorCue.cs) ustala fazę kroku na podstawie odległości do progu. W `Reach` odległość jest stała, więc poza zatrzymuje się. Sam wyłączony Animator nie rozstrzyga, czy bieg działa.
-
-**Do sprawdzenia w Unity**
-
-Konstruktor wylicza skalę jako `0.296875 / odległość między kostkami`, a kierunek z wektora między nimi. W Blenderze rozstaw wynosi ok. 0,297 m w spoczynku i 0,482 m w pierwszej klatce biegu. Gdyby Unity pobrało tę drugą pozę, wzór dałby ok. **62% skali i odchylenie o 59°**. Oba objawy mogłyby mieć jedną przyczynę.
-
-Po `Instantiate`, przed wyliczeniem skali i pierwszym próbkowaniem, odczytaj pozycje `LeftFoot` i `RightFoot`, kierunek tułowia oraz skalę rodzica. Porównaj je z pozą spoczynkową. Sprawdź wysokość względem otworu drzwiowego i zgodność kierunku ciała z torem ruchu. Jeśli wynik zależy od fazy kroku, wyznacz skalę i kierunek ze stałych danych modelu. Po zmianie skali ponownie sprawdź długość kroku i dźwięk kontaktu z podłogą.
-
-### Piętro 2 wygląda jak przesuwanie figur
-
-[MonsterRig](Horror/Assets/Code/MonsterRig.cs) i [CorridorEncounter.PosePair](Horror/Assets/Code/CorridorEncounter.cs) nie odtwarzają ruchu całego ciała. Zryw przy progu przesuwa postać o 0,33 m w 0,14 s. Nogi pozostają w tej samej pozie. Oba modele są zaimportowane jako Generic z `importAnimation: 0`. Samo włączenie importu nie doda brakujących ruchów.
-
-**Jak ocenić przyszłą poprawkę**
-
-Wykorzystaj istniejące szkielety. Kiedy postać czeka, powinien być widoczny subtelny ruch tułowia. Przy rzucie do przodu nogi powinny odepchnąć ciało od podłoża, a tułów i ręce zareagować na przyspieszenie. Sprawdź to dla obu postaci również po zamianie ról. Ruch dodatkowych odnóży pajęczaka wymaga osobnego rozwiązania.
+| Idle | 4 s w pętli, oddech i przenoszenie ciężaru | 4 s w pętli, kołysanie i ruch pazurów |
+| Glass | 2 s, głowa i dłoń zbliżają się do twarzy gracza w odbiciu | 2 s, wyprost i sięgnięcie do tafli |
+| Approach | 2,4 s, dwa wolne kroki i pięć szybszych | 1,8 s, siedem kontaktów stóp z podłożem |
+| Strike | 29/30 s, wykrok i zamach ręką | 29/30 s, przysiad, skok i złożenie środkowych odnóży w drzwiach |
 
 ## Testy w Unity
 
-Uruchom [scenę windy](Horror/Assets/Scenes/Winda.unity) zgodnie z [instrukcją](Horror/README.md). [LiftChecks.CheckCorridor](Horror/Assets/Editor/LiftChecks.cs) sprawdza przebieg stanów na piętrach 1 i 4 przy 24, 60 i 144 FPS. Nie sprawdza pary na piętrze 2, deformacji siatki, skali ani kierunku ciała.
+Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź scenę windy**. Zawiera test przebiegu zdarzeń przy 24, 60 i 144 FPS oraz [sprawdzenie importowanych modeli](Horror/Assets/Code/MotionProbe.cs). Sam test modeli uruchomisz przez **Hotel → Sprawdź animacje szkieletowe**. Mierzy wysokość, zakres kroku, odchylenie od osi, drogę pary i zmianę położenia wierzchołków podczas ataku.
 
-| Miejsce i czynność | Co sprawdzić w trybie Play |
+| Próba w Play | Co obserwować z kamery operatora |
 | --- | --- |
-| Parter, otwarte drzwi, **G**. Następnie piętro **1** i 1,25 s patrzenia w korytarz. | Porównaj krótki i długi rozbieg. Z kamery operatora sprawdź wielkość i kierunek. Z boku w widoku Scene sprawdź biodra, stopy, ręce, poślizg i zgranie kroków z dźwiękiem. |
-| Piętro **2**, patrz przez sekundę w korytarz, **F**, po kroku **R**. Odjedź i wróć. | Sprawdź osobno obie postacie w korytarzu i w odbiciu. Porównaj pozy przed zrywem i w jego trakcie. Oceń ruch kończyn względem tułowia. |
-| Kurs na **3**, po pukaniu **F**. Powtórz z wcześniejszym odwróceniem wzroku. | Zjawa powinna być widoczna tylko w lustrze. Sprawdź zbliżenie i zniknięcie po odwróceniu wzroku. |
-| Piętro **4**, spójrz na postać, dwukrotnie wykonaj **F** i **R** z przerwą na krok. | Jedno podejście na każde odwrócenie wzroku. Postać nie powinna pojawiać się w lustrze. |
-| Spokojny postój, **T**. Potem wywołaj spotkanie na piętrze 1 i przerwij je wyborem innego piętra. | Sprawdź gest z zegarkiem i odmienne spojrzenie w odbiciu. Po wyjeździe sprawdź światła, dźwięk, ukrycie postaci i możliwość ponownego wywołania zdarzeń. |
+| Parter, **G**, następnie piętro **1** | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
+| Piętro **2**, sekunda obserwacji, **F**, po kroku **R**. Odjedź i wróć. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
+| Kurs na **3**, po stuknięciach **F**. Przy powtórce po zauważeniu twarzy użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |
+| Piętro **4**, dwa razy popatrz na postać, naciśnij **F**, po kroku **R**. | Jeden krok na każde odwrócenie wzroku. Przy progu patrz dalej na postać. W drugim przejściu po pół sekundy naciśnij **F** i sprawdź, czy Zmiennik pojawia się za plecami w odbiciu. |
+| Spokojny postój, **T**. Przerwij wybrane spotkanie odjazdem. | Sprawdź zegarek i spojrzenie biznesmena, zniknięcie potworów, wyciszenie dźwięków, powrót lamp do stanu początkowego i ponowny przyjazd. |

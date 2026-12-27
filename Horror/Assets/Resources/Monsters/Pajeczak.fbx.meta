@@ -9,6 +9,7 @@ ModelImporter:
   animations:
     optimizeGameObjects: 0
     importConstraints: 0
+    isReadable: 1
   meshes:
     globalScale: 1
     useFileUnits: 1

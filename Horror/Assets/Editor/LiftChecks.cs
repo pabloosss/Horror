@@ -96,23 +96,55 @@ namespace Winda
                 Hold(Phase.Moving, 3, false, 1f);
                 Hold(Phase.Open, 3, false, 2f);
                 Expect(Cue.Distant);
-                Hold(Phase.Open, 3, true, .5f);
-                Hold(Phase.Open, 3, false, .2f);
+                Hold(Phase.Open, 3, true, .1f);
+                Hold(Phase.Open, 3, false, .5f);
+                Expect(Cue.Distant);
+                if (cue.Seen) throw new InvalidOperationException("Przelotne spojrzenie nie powinno wystarczyć.");
+                Hold(Phase.Open, 3, true, .8f);
+                Hold(Phase.Open, 3, false, .12f);
+                Expect(Cue.Distant);
+                Hold(Phase.Open, 3, false, 1.5f);
+                Expect(Cue.Missing);
+                Hold(Phase.Open, 3, true, .1f);
+                Expect(Cue.Missing);
+                Hold(Phase.Open, 3, true, .3f);
+                Expect(Cue.Close);
+                if (cue.AnswerKnocks) throw new InvalidOperationException("Pierwsze spotkanie ma pokazać dłoń na tafli.");
+                Hold(Phase.Open, 3, false, .3f);
                 Expect(Cue.Fading);
                 Hold(Phase.Open, 3, false, 1f);
                 Expect(Cue.Quiet);
+
+                // A full second ride with uninterrupted eye contact has a longer empty beat.
                 Hold(Phase.Moving, 0, true, 4f);
                 Hold(Phase.Closing, 3, true, 1f);
-                Hold(Phase.Moving, 3, true, 3.2f);
+                Hold(Phase.Moving, 3, true, 3.4f);
+                Expect(Cue.Distant);
+                Hold(Phase.Moving, 3, true, .8f);
+                Expect(Cue.Missing);
+                Hold(Phase.Opening, 3, true, 1f);
                 Expect(Cue.Close);
-                Hold(Phase.Moving, 3, true, 4f);
+                if (!cue.AnswerKnocks) throw new InvalidOperationException("Przy powrocie zjawa powinna odpowiedzieć pukaniem.");
+                Hold(Phase.Open, 3, true, 4f);
                 Expect(Cue.Quiet);
+
+                // Ignore the knock entirely, then refuse to look back, then interrupt the close-up.
                 Hold(Phase.Closing, 3, false, 1f);
                 Hold(Phase.Moving, 3, false, 2f);
+                Hold(Phase.Open, 3, false, 20f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Closing, 3, false, 1f);
+                Hold(Phase.Moving, 3, true, 2f);
+                Hold(Phase.Open, 3, false, 10f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Closing, 3, false, 1f);
+                Hold(Phase.Moving, 3, true, 2f);
+                Hold(Phase.Open, 3, true, 2.2f);
+                Expect(Cue.Close);
                 Hold(Phase.Closing, 1, false, .1f);
                 Expect(Cue.Quiet);
             }
-            Debug.Log("Sprawdzono reakcję na spojrzenie, odwrócenie głowy i zmianę piętra.");
+            Debug.Log("Sprawdzono dwa warianty lustra, powrót spojrzenia, pominięcie i przerwanie przy 24, 60 i 144 FPS.");
         }
 
         [MenuItem("Hotel/Sprawdź potwora w korytarzu")]
@@ -122,46 +154,98 @@ namespace Winda
             {
                 var cue = new CorridorCue(1, 4);
                 float dt = 1f / fps;
-                void Hold(Phase ride, int floor, bool looking, float seconds)
+                void Hold(Phase ride, int floor, bool looking, float seconds, bool mirror = false)
                 {
                     for (int i = 0; i < Mathf.CeilToInt(seconds * fps); i++)
-                        cue.Tick(dt, ride, floor, looking, false);
+                        cue.Tick(dt, ride, floor, looking, false, mirror);
                 }
                 void Expect(Hall state, int steps = -1)
                 {
                     if (cue.State != state || (steps >= 0 && cue.Steps != steps))
-                        throw new InvalidOperationException($"Korytarz przy {fps} FPS. Oczekiwano {state}, jest {cue.State}.");
+                        throw new InvalidOperationException($"Korytarz przy {fps} FPS. Oczekiwano {state}/{steps}, jest {cue.State}/{cue.Steps}.");
+                }
+                void Arrive(int floor)
+                {
+                    Hold(Phase.Closing, floor, false, .2f);
+                    Hold(Phase.Moving, floor, true, 1f);
+                    Expect(Hall.Quiet);
+                    Hold(Phase.Opening, floor, true, 1f);
                 }
                 Hold(Phase.Open, 0, true, 1f);
                 Expect(Hall.Quiet);
                 cue.Tick(dt, Phase.Open, 0, true, true);
                 Expect(Hall.Waiting);
-                Hold(Phase.Closing, 0, false, .1f);
-                Expect(Hall.Quiet);
-                Hold(Phase.Moving, 1, true, 2f);
-                Expect(Hall.Quiet);
-                Hold(Phase.Opening, 1, true, 1f);
-                Hold(Phase.Open, 1, false, 4f);
+                Arrive(1);
+                Hold(Phase.Open, 1, false, 3f);
                 Expect(Hall.Waiting);
-                Hold(Phase.Open, 1, true, 1.5f);
+                Hold(Phase.Open, 1, true, 1.8f);
                 Expect(Hall.Running);
-                Hold(Phase.Open, 1, true, .82f);
-                Expect(Hall.Reach);
-                Hold(Phase.Open, 1, true, 4f);
-                Expect(Hall.Quiet);
-                Hold(Phase.Moving, 4, false, 1f);
-                Hold(Phase.Open, 4, false, 2f);
-                Expect(Hall.Stalking, 0);
-                for (int step = 1; step <= 2; step++)
+                float previous = cue.Depth;
+                for (int frame = 0; frame < 2*fps && cue.State == Hall.Running; frame++)
                 {
-                    Hold(Phase.Open, 4, true, .6f);
-                    Hold(Phase.Open, 4, false, 2f);
-                    Expect(Hall.Stalking, step);
+                    cue.Tick(dt, Phase.Open, 1, true, false);
+                    if (cue.Depth > previous || cue.Depth < CorridorCue.Threshold)
+                        throw new InvalidOperationException("Błędny kierunek szarży.");
+                    previous = cue.Depth;
                 }
-                Hold(Phase.Open, 4, true, 3f);
+                Expect(Hall.Reach);
+                Hold(Phase.Open, 1, true, .34f);
+                if (cue.Strike < .99f) throw new InvalidOperationException("Brak sięgnięcia nad progiem.");
+                Hold(Phase.Open, 1, true, 2f);
                 Expect(Hall.Quiet);
+
+                foreach (bool spider in new[] { true, false })
+                {
+                    Arrive(2);
+                    Expect(Hall.Pair, 0);
+                    if (cue.SpiderInHall != spider) throw new InvalidOperationException("Brak zamiany ról.");
+                    Hold(Phase.Open, 2, true, .9f);
+                    Expect(Hall.Pair, 1);
+                    Hold(Phase.Open, 2, false, 2.1f, true);
+                    Expect(Hall.Pair, 2);
+                    Hold(Phase.Open, 2, true, .31f);
+                    Expect(Hall.Approach);
+                    int contacts = 0;
+                    for (int i = 0; i < 3*fps && cue.State == Hall.Approach; i++)
+                    {
+                        if (cue.PlantCount != contacts)
+                        {
+                            if (cue.PlantCount != contacts + 1) throw new InvalidOperationException("Pominięty krok.");
+                            ++contacts;
+                        }
+                        cue.Tick(dt, Phase.Open, 2, true, false);
+                    }
+                    Expect(Hall.Reach);
+                    if (contacts != 6) throw new InvalidOperationException("Niewłaściwa liczba kroków przed progiem.");
+                    Hold(Phase.Open, 2, true, 2f);
+                    Expect(Hall.Quiet);
+                }
+                Arrive(2);
+                Hold(Phase.Open, 2, true, 6.5f);
+                Expect(Hall.Approach);
+                Arrive(2);
+                Hold(Phase.Open, 2, true, 1f);
+                Hold(Phase.Open, 2, false, .76f, true);
+                Hold(Phase.Open, 2, true, .62f);
+                Expect(Hall.Approach);
+
+                foreach (bool turn in new[] { false, true })
+                {
+                    Arrive(4);
+                    for (int step = 1; step <= 2; step++)
+                    {
+                        Hold(Phase.Open, 4, true, .6f);
+                        Hold(Phase.Open, 4, false, 2f, true);
+                        Expect(Hall.Stalking, step);
+                    }
+                    Hold(Phase.Open, 4, true, .55f);
+                    Hold(Phase.Open, 4, !turn, .41f, turn);
+                    if (cue.Reflected != turn) throw new InvalidOperationException("Nieprawidłowy finał przy lustrze.");
+                    Hold(Phase.Open, 4, !turn, 3f, turn);
+                    Expect(Hall.Quiet);
+                }
             }
-            Debug.Log("Sprawdzono bieg, dwa podejścia poza kadrem i przerwanie zdarzenia.");
+            Debug.Log("Sprawdzono szarżę, zamianę postaci, siedem kroków i oba finały na piętrze 4.");
         }
 
         [MenuItem("Hotel/Sprawdź ruch windy")]

@@ -1,14 +1,18 @@
 namespace Winda
 {
-    // A single cue is armed by departure, never by passing the trigger floor.
+    // One encounter per departure. Losing sight of the first figure leaves an empty
+    // reflection. The second appearance waits for the player to look back.
     public sealed class MirrorCue
     {
-        public enum Phase { Quiet, Knocking, Distant, Close, Fading }
+        public enum Phase { Quiet, Knocking, Distant, Missing, Close, Fading }
         public Phase State { get; private set; }
         public float TimeInState { get; private set; }
         public bool Seen { get; private set; }
+        public bool AnswerKnocks { get; private set; }
+        public float Recognition { get; private set; }
+        public const float FadeSeconds = .86f;
         readonly int floor;
-        bool moving;
+        bool moving, nextAnswer;
         float attention, away;
 
         public MirrorCue(int floor) { this.floor = floor; }
@@ -17,7 +21,11 @@ namespace Winda
         {
             State = phase;
             TimeInState = attention = away = 0f;
-            if (phase == Phase.Quiet || phase == Phase.Knocking) Seen = false;
+            if (phase == Phase.Quiet || phase == Phase.Knocking)
+            {
+                Seen = false;
+                Recognition = 0f;
+            }
         }
 
         public void Tick(float dt, LiftMotion.Phase ride, int target, bool watching)
@@ -30,35 +38,50 @@ namespace Winda
                 if (State != Phase.Quiet) Enter(Phase.Quiet);
                 return;
             }
-            if (departure) Enter(Phase.Knocking);
+            if (departure)
+            {
+                AnswerKnocks = nextAnswer;
+                Enter(Phase.Knocking);
+            }
             if (State == Phase.Quiet || dt <= 0f) return;
             TimeInState += dt;
+            if (watching)
+            {
+                attention += dt;
+                away = 0f;
+            }
+            else
+            {
+                away += dt;
+                if (away >= .1f) attention = 0f;
+            }
             switch (State)
             {
                 case Phase.Knocking:
-                    if (TimeInState >= 1.26f) Enter(Phase.Distant);
+                    if (TimeInState >= 1.32f) Enter(Phase.Distant);
                     break;
                 case Phase.Distant:
-                case Phase.Close:
-                    if (watching)
+                    if (attention >= .22f) Seen = true;
+                    if (Seen) Recognition += dt;
+                    if (TimeInState >= 18f) Enter(Phase.Fading);
+                    else if (Seen && (away >= .22f || attention >= (AnswerKnocks ? 2.45f : 1.85f)))
+                        Enter(Phase.Missing);
+                    break;
+                case Phase.Missing:
+                    // A glance during the camera turn does not count as a return.
+                    if (TimeInState >= 8f) Enter(Phase.Fading);
+                    else if (watching && attention >= .22f && TimeInState >= (AnswerKnocks ? 1.1f : .58f))
                     {
-                        attention += dt;
-                        away = 0f;
-                        if (attention >= .18f) Seen = true;
-                    }
-                    else
-                    {
-                        attention = 0f;
-                        away += dt;
-                    }
-                    if ((Seen && away >= .15f) ||
-                        (State == Phase.Close && TimeInState >= 2.4f) || TimeInState >= 18f)
-                        Enter(Phase.Fading);
-                    else if (State == Phase.Distant && attention >= 1.65f)
+                        nextAnswer = !AnswerKnocks;
                         Enter(Phase.Close);
+                    }
+                    break;
+                case Phase.Close:
+                    if (away >= .2f || TimeInState >= (AnswerKnocks ? 2.7f : 2.15f))
+                        Enter(Phase.Fading);
                     break;
                 case Phase.Fading:
-                    if (TimeInState >= .6f) Enter(Phase.Quiet);
+                    if (TimeInState >= FadeSeconds) Enter(Phase.Quiet);
                     break;
             }
         }

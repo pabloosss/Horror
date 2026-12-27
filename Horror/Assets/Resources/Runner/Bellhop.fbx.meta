@@ -13,6 +13,7 @@ ModelImporter:
     resampleCurves: 1
     clipAnimations: []
     importConstraints: 0
+    isReadable: 1
   meshes:
     globalScale: 1
     useFileUnits: 1
