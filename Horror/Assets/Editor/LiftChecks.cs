@@ -2,6 +2,7 @@ using System;
 using UnityEditor;
 using UnityEngine;
 using Phase = Winda.LiftMotion.Phase;
+using Cue = Winda.MirrorCue.Phase;
 
 namespace Winda
 {
@@ -9,6 +10,50 @@ namespace Winda
     {
         const int Count = 5;
         const float Spacing = 3.2f, Epsilon = .0001f;
+
+        [MenuItem("Hotel/Sprawdź zdarzenie w lustrze")]
+        public static void CheckMirror()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var cue = new MirrorCue(3);
+                void Expect(Cue wanted)
+                {
+                    if (cue.State != wanted)
+                        throw new InvalidOperationException($"Lustro, {fps} FPS. Oczekiwano {wanted}, otrzymano {cue.State}.");
+                }
+                void Hold(Phase ride, int target, bool watching, float seconds)
+                {
+                    for (int i = 0; i < Mathf.CeilToInt(seconds * fps); i++)
+                        cue.Tick(1f / fps, ride, target, watching);
+                }
+                Hold(Phase.Moving, 4, true, 6f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Closing, 3, true, 1f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Moving, 3, false, .6f);
+                Expect(Cue.Knocking);
+                Hold(Phase.Moving, 3, false, 1f);
+                Hold(Phase.Open, 3, false, 2f);
+                Expect(Cue.Distant);
+                Hold(Phase.Open, 3, true, .5f);
+                Hold(Phase.Open, 3, false, .2f);
+                Expect(Cue.Fading);
+                Hold(Phase.Open, 3, false, 1f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Moving, 0, true, 4f);
+                Hold(Phase.Closing, 3, true, 1f);
+                Hold(Phase.Moving, 3, true, 3.2f);
+                Expect(Cue.Close);
+                Hold(Phase.Moving, 3, true, 4f);
+                Expect(Cue.Quiet);
+                Hold(Phase.Closing, 3, false, 1f);
+                Hold(Phase.Moving, 3, false, 2f);
+                Hold(Phase.Closing, 1, false, .1f);
+                Expect(Cue.Quiet);
+            }
+            Debug.Log("Sprawdzono reakcję na spojrzenie, odwrócenie głowy i zmianę piętra.");
+        }
 
         [MenuItem("Hotel/Sprawdź ruch windy")]
         public static void CheckMotion()

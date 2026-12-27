@@ -28,6 +28,11 @@ namespace Winda
         [SerializeField] DoorPair doors;
         [SerializeField] MeshRenderer indicator;
 
+        [Header("Lustro")]
+        [SerializeField] Collider mirrorGlass;
+        [SerializeField] Transform mirrorView;
+        [SerializeField, Range(35, 85)] float focusFov = 56f;
+
         [Header("Od parteru w górę")]
         [SerializeField] Collider[] keys;
         [SerializeField] MeshRenderer[] faces;
@@ -40,10 +45,13 @@ namespace Winda
         [SerializeField, Min(.1f)] float speed = 2f;
 
         LiftMotion motion;
+        public LiftMotion Motion => motion;
         Vector3 initialPosition;
+        Vector3 seat;
         Quaternion initialRotation;
         Vector3 previousMouse;
-        float yaw, pitch;
+        float yaw, pitch, focus, normalFov;
+        bool lookingAtMirror;
         int previousHot = -2, previousSelection = -2, previousIndicator = -1;
         MaterialPropertyBlock block;
         static readonly int Number = Shader.PropertyToID("_Digit");
@@ -60,6 +68,8 @@ namespace Winda
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             initialPosition = cabin.localPosition;
             initialRotation = eyes.transform.localRotation;
+            seat = eyes.transform.localPosition;
+            normalFov = eyes.fieldOfView;
             block = new MaterialPropertyBlock();
             ApplyPose();
             Panel(-1);
@@ -68,6 +78,7 @@ namespace Winda
         public bool Ready()
         {
             if (!cabin || !eyes || !indicator || !doors.left || !doors.right ||
+                !mirrorGlass || !mirrorView || mirrorView.parent != cabin ||
                 keys == null || faces == null || landings == null ||
                 keys.Length != 5 || faces.Length != keys.Length || landings.Length != keys.Length)
                 return false;
@@ -79,19 +90,27 @@ namespace Winda
 
         void Update()
         {
-            Look();
             int hot = -1;
-            if (motion.State == LiftMotion.Phase.Open && !Input.GetMouseButton(1))
+            bool clickGlass = false;
+            if (!Input.GetMouseButton(1))
             {
                 Ray ray = eyes.ScreenPointToRay(Input.mousePosition);
                 if (Physics.Raycast(ray, out RaycastHit hit, 5f))
-                    hot = System.Array.IndexOf(keys, hit.collider);
-                if (hot >= 0 && Input.GetMouseButtonDown(0)) motion.Select(hot);
-                for (int i = 0; i < keys.Length; i++)
-                    if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
-                        Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
-                        motion.Select(i);
+                {
+                    if (hit.collider == mirrorGlass) clickGlass = Input.GetMouseButtonDown(0);
+                    else if (motion.State == LiftMotion.Phase.Open)
+                        hot = System.Array.IndexOf(keys, hit.collider);
+                }
+                if (motion.State == LiftMotion.Phase.Open)
+                {
+                    if (hot >= 0 && Input.GetMouseButtonDown(0)) motion.Select(hot);
+                    for (int i = 0; i < keys.Length; i++)
+                        if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
+                            Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
+                            motion.Select(i);
+                }
             }
+            Look(clickGlass);
 
             if (motion.State != LiftMotion.Phase.Open)
             {
@@ -102,20 +121,32 @@ namespace Winda
             Panel(hot);
         }
 
-        void Look()
+        void Look(bool clickGlass)
         {
-            if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(2))
+            if (Input.GetKeyDown(KeyCode.F) || clickGlass)
+            {
+                lookingAtMirror = !lookingAtMirror;
                 yaw = pitch = 0f;
+            }
+            if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(2))
+            {
+                lookingAtMirror = false;
+                yaw = pitch = 0f;
+            }
             Vector3 mouse = Input.mousePosition;
             if (Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
             {
                 Vector3 change = mouse - previousMouse;
-                yaw = Mathf.Clamp(yaw + 165f * change.x / Screen.width, -130f, 130f);
+                yaw = Mathf.DeltaAngle(0f, yaw + 220f * change.x / Screen.width);
                 pitch = Mathf.Clamp(pitch - 105f * change.y / Screen.height, -62f, 60f);
             }
             previousMouse = mouse;
-            eyes.transform.localRotation = Quaternion.Euler(0, yaw, 0) * initialRotation *
-                Quaternion.Euler(pitch, 0, 0);
+            focus = Mathf.MoveTowards(focus, lookingAtMirror ? 1f : 0f, Time.deltaTime / .38f);
+            float t = Mathf.SmoothStep(0f, 1f, focus);
+            eyes.transform.localPosition = Vector3.Lerp(seat, mirrorView.localPosition, t);
+            Quaternion aim = Quaternion.Slerp(initialRotation, mirrorView.localRotation, t);
+            eyes.transform.localRotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch, 0, 0);
+            eyes.fieldOfView = Mathf.Lerp(normalFov, focusFov, t);
         }
 
         void ApplyPose()

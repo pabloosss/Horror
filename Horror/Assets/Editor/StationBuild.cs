@@ -31,7 +31,7 @@ namespace Winda
                 scene = EditorSceneManager.OpenScene(PathToScene, OpenSceneMode.Additive);
             try
             {
-                int found = 0;
+                int found = 0, mirrors = 0, encounters = 0;
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     foreach (var station in root.GetComponentsInChildren<LiftStation>(true))
@@ -40,16 +40,39 @@ namespace Winda
                             throw new InvalidOperationException("Brak powiązań w komponencie LiftStation.");
                         found++;
                     }
+                    foreach (var mirror in root.GetComponentsInChildren<CabinMirror>(true))
+                    {
+                        if (!mirror.Ready() || !mirror.GetComponent<Collider>() ||
+                            !mirror.Viewer || (mirror.Viewer.cullingMask & (1 << CabinMirror.GlassLayer)) == 0)
+                            throw new InvalidOperationException("Nieprawidłowa tafla lub kamera lustra.");
+                        Vector3 eye = mirror.Viewer.transform.position;
+                        if ((mirror.Reflect(mirror.Reflect(eye)) - eye).sqrMagnitude > .000001f ||
+                            Vector3.Dot(mirror.transform.position - eye, mirror.transform.forward) <= 0f)
+                            throw new InvalidOperationException("Sprawdź orientację płaszczyzny lustra.");
+                        mirrors++;
+                    }
+                    foreach (var encounter in root.GetComponentsInChildren<MirrorEncounter>(true))
+                    {
+                        if (!encounter.Ready())
+                            throw new InvalidOperationException("Brak powiązań w komponencie MirrorEncounter.");
+                        encounters++;
+                    }
                     foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>(true))
                         if (!mesh.sharedMaterial || !mesh.sharedMaterial.shader ||
                             !mesh.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
                             throw new InvalidOperationException("Brak geometrii lub materiału obiektu " + mesh.name);
                 }
                 if (found != 1) throw new InvalidOperationException("W scenie powinna być jedna winda.");
-                var digits = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Materials/Digit.shader");
-                if (!digits || ShaderUtil.ShaderHasError(digits))
-                    throw new InvalidOperationException("Sprawdź shader cyfr na panelu.");
+                if (mirrors != 1 || encounters != 1 || !Resources.Load<TextAsset>("Porter/PorterMesh"))
+                    throw new InvalidOperationException("Sprawdź lustro, zdarzenie i siatkę Zmiennika.");
+                foreach (string name in new[] { "Digit", "Lustro", "Zmiennik" })
+                {
+                    var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Materials/" + name + ".shader");
+                    if (!shader || ShaderUtil.ShaderHasError(shader))
+                        throw new InvalidOperationException("Sprawdź shader " + name + ".");
+                }
                 LiftChecks.CheckMotion();
+                LiftChecks.CheckMirror();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }
             finally

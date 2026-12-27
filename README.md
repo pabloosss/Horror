@@ -1,35 +1,52 @@
-# Zmiennik • Winda
+# Zmiennik • Lustro
 
-## Uruchomienie w Unity 6
+## Pierwszy kurs
 
-1. W Unity Hub dodaj katalog `Horror` zawierający foldery `Assets`, `Packages` i `ProjectSettings`. Wersja projektu to 6000.0.40f1 z wbudowanym rendererem.
-2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`.
-3. Naciśnij **Play**. Kabina stoi na parterze z otwartymi drzwiami. Kliknij **4** na panelu, poczekaj na otwarcie drzwi i wybierz **0**, żeby wrócić.
+1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
+2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
+3. Na parterze wybierz **3**. Po trzech stuknięciach naciśnij **F** i przez dwie sekundy patrz na odbicie. Wróć do widoku drzwi klawiszem **R**.
+
+Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. Jeśli przytrzymasz spojrzenie przez 1,65 s, światło na moment przygaśnie i postać pojawi się przy samej tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. Potem można spokojnie jechać dalej.
+
+Żeby powtórzyć spotkanie, pojedź na inne piętro i ponownie wybierz **3**. Sam przejazd obok trzeciego piętra w drodze na czwarte nie uruchamia zdarzenia. W tej wersji nie ma walki, śmierci ani zwykłych pasażerów.
 
 ## Sterowanie
 
 | Klawisz | Działanie |
 | --- | --- |
-| Lewy przycisk myszy lub cyfry 0–4 | Wybór piętra |
-| Przytrzymany prawy przycisk myszy i ruch myszy | Rozejrzenie się z miejsca operatora |
-| R lub środkowy przycisk myszy | Powrót do widoku na drzwi i panel |
+| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro przy otwartych drzwiach |
+| F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
+| Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie |
+| R lub środkowy przycisk myszy | Wróć do widoku na drzwi i panel |
 
-## Scena
+## Edycja sceny
 
-W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe. Obiekty można edytować przed włączeniem Play.
+W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
 
-Po wybraniu piętra drzwi kabiny i przystanku zamykają się razem. Kabina rusza, przyspiesza i hamuje. Wskaźnik pokazuje najbliższe piętro. Po zatrzymaniu otwierają się drzwi kabiny i tylko tego przystanku. Kolejne piętro wybierasz po pełnym otwarciu drzwi. Kamera pozostaje w kabinie.
+W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. W obiekcie **Winda → Kabina → Zmiennik** są dwa znaczniki pozycji potwora. Pole **Event Floor** w komponencie `MirrorEncounter` ustala piętro zdarzenia. Model 3D jest nieruchomy, obrócony w stronę widza w odbiciu. Sterujesz kamerą operatora, który nie ma jeszcze własnego modelu.
 
-W komponencie `LiftStation` można zmienić czas otwierania drzwi i prędkość jazdy. Rozstaw pięter i szerokość skrzydła odpowiadają geometrii sceny. Zmieniając te wymiary, dopasuj też obiekty w hierarchii.
+## Jak działa lustro
+
+Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w trybie Play. Jej pozycja jest symetryczna do pozycji oczu względem tafli. Drzwi, korytarze i zwykłe obiekty odbijają się bez dodatkowych kopii. Gdy tafla znajdzie się poza kadrem, kamera odbicia pomija renderowanie.
+
+| Warstwa | Widok z kabiny | Widok w lustrze |
+| --- | --- | --- |
+| 0  Default | Tak | Tak |
+| 8  Tafla | Tak | Nie |
+| 9  Tylko lustro | Nie | Tak |
+| 10  Tylko kabina | Tak | Nie |
+
+Dla przyszłego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActor` do wspólnego obiektu postaci. Podepnij do niego dwa modele jako bezpośrednie dzieci, **In Cabin** i **In Mirror**. Przemieszczaj wspólny obiekt, a każdy model może niezależnie obracać głowę lub odtwarzać własną animację. Kolizje i sterowanie ruchem trzymaj na wspólnym obiekcie. Zmiennik korzysta wyłącznie z warstwy 9.
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, siatki, materiały i shader cyfr. Test ruchu obejmuje 20 tras przy krokach czasowych odpowiadających 24, 60 i 144 FPS. Sam test ruchu uruchomisz też przez **Hotel → Sprawdź ruch windy**.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Osobne testy są w menu **Hotel → Sprawdź ruch windy** oraz **Hotel → Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź oba warianty spotkania i powrót oświetlenia do normalnego poziomu.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.
 
+
 ## Zawartość repozytorium
 
-Projekt Unity znajduje się w katalogu **Horror**. W ustawieniach kompilacji aktywna jest tylko scena **Winda**. W tej scenie nie ma pasażerów, telefonu, zdarzeń fabularnych ani mechanik horroru.
+Projekt Unity znajduje się w katalogu **Horror**. W ustawieniach kompilacji aktywna jest tylko scena **Winda**.
 
 Poprzedni prototyp pozostaje w `Assets/Scenes/Hotel.unity`. Jego narzędzia znajdziesz w menu **Hotel → Poprzedni prototyp**. Import dodatkowego modelu gościa dotyczy tylko starszego prototypu. Wcześniejsza wersja przeglądarkowa jest zachowana w katalogu `Browser`.
