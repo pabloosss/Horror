@@ -16,4 +16,4 @@ Horror z perspektywy operatora windy. Na pięciu przystankach obserwujesz koryta
 | [Modele](Modele/README.md) | Oryginały modeli i postacie przygotowane do animowania. Tutaj trafiają kolejne pliki z Meshy. |
 | [Archiwum/Hotel](Archiwum/Hotel/README.md) | Wcześniejszy projekt Unity i jego wersja przeglądarkowa. |
 
-Sam folder `Horror` wystarcza do uruchomienia gry. Pielęgniarka i pajęczak mają już szkielety i czekają w [katalogu modeli](Modele/Meshy). W obecnej scenie spotkasz biznesmena i Zmiennika.
+Sam folder `Horror` wystarcza do uruchomienia gry. Na drugim piętrze spotkasz [pajęczaka i pielęgniarkę](Horror/README.md). Po otwarciu drzwi spójrz na korytarz, potem w lustro (**F**). Po usłyszeniu kroku wróć do drzwi (**R**).

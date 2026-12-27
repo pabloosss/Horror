@@ -13,14 +13,18 @@ Obie postacie mają szkielet humanoidalny z palcami. W plikach jest tylko poza s
 
 Dodatkowe odnóża pajęczaka poruszają się razem z tułowiem. Nie mają własnych kości. Dwie nasady łączą się z przedramionami i mogą się lekko odkształcać przy ruchu łokci.
 
-### Import do Unity
+### Wersje używane przez grę
+
+Na drugim piętrze gra korzysta z [kopii FBX i tekstur JPG](../Horror/Assets/Resources/Monsters). Skrypt `MonsterRig` porusza kośćmi bez dodatkowych klipów. W tych kopiach zachowaj ustawienia importu Generic.
+
+### Osobny import do Unity z animacjami Humanoid
 
 1. Z wybranego folderu skopiuj plik `*_Unity.fbx` razem z podfolderem `Tekstury` do osobnego katalogu w `Horror/Assets`. Zachowaj układ plików. ZIP zostaw tutaj.
 2. W ustawieniach FBX wybierz **Rig → Animation Type → Humanoid** oraz **Avatar Definition → Create From This Model**. Kliknij **Apply**.
 3. W **Configure** sprawdź przypisanie kości. Jeżeli Unity zgłasza złą pozę, użyj **Pose → Enforce T-Pose** i sprawdź ramiona. Przy sterowaniu kośćmi z kodu pozostaw wyłączone **Optimize Game Objects**.
 4. Sprawdź materiał. Mapę `Kolor` przypisz do **Albedo**, a plik `Normal` oznacz jako **Normal map**. Mapa `Roughness` wymaga odwrócenia, jeśli wykorzystasz ją jako gładkość w shaderze Standard.
 
-Szkielety, przypisania wierzchołków i cztery tekstury 2048 × 2048 na postać sprawdzono w Blenderze. Konfiguracja awatara w Unity pozostaje do sprawdzenia przy włączaniu postaci do gry.
+Szkielety, przypisania wierzchołków i cztery tekstury 2048 × 2048 na postać sprawdzono w Blenderze. Jeśli używasz osobnych klipów Humanoid, zweryfikuj awatar w Unity.
 
 ## Pozostałe źródła
 

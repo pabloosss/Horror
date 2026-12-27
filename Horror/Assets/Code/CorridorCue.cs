@@ -5,25 +5,29 @@ namespace Winda
     // One encounter per actual stop. Travelling past a floor never arms it.
     public sealed class CorridorCue
     {
-        public enum Phase { Quiet, Waiting, Running, Reach, Stalking, Fading }
+        public enum Phase { Quiet, Waiting, Running, Reach, Stalking, Pair, Fading }
         public Phase State { get; private set; }
         public float TimeInState { get; private set; }
         public int Steps { get; private set; }
         public bool Active => State != Phase.Quiet;
         public bool Visible => Active && State != Phase.Fading;
+        public bool MirrorTurn => State == Phase.Pair && Steps == 1;
+        public float Gaze => watching;
         public bool NeedsAttention => away > 1.8f &&
-            (State == Phase.Waiting || State == Phase.Stalking);
-        public bool SuggestTurn => State == Phase.Stalking && Steps < 2 && watching > 3f;
+            (State == Phase.Waiting || State == Phase.Stalking || State == Phase.Pair);
+        public bool SuggestTurn => (State == Phase.Stalking && Steps < 2 && watching > 3f) ||
+            (MirrorTurn && away > .55f);
         public const float Threshold = 1.65f;
         const float Speed = 4.5f;
-        readonly int chargeFloor, stalkFloor;
+        readonly int chargeFloor, stalkFloor, pairFloor;
         bool atStop = true, seen;
         float start, watching, away, lifetime;
 
-        public CorridorCue(int chargeFloor, int stalkFloor)
+        public CorridorCue(int chargeFloor, int stalkFloor, int pairFloor = 2)
         {
             this.chargeFloor = chargeFloor;
             this.stalkFloor = stalkFloor;
+            this.pairFloor = pairFloor;
         }
 
         public float Depth
@@ -32,7 +36,7 @@ namespace Winda
             {
                 if (State == Phase.Running) return Math.Max(Threshold, start - TimeInState * Speed);
                 if (State == Phase.Reach || Steps == 2) return Threshold;
-                return Steps == 1 ? 3.55f : start;
+                return Steps == 1 && State == Phase.Stalking ? 3.55f : start;
             }
         }
 
@@ -58,12 +62,13 @@ namespace Winda
             }
             bool arrived = !atStop;
             atStop = true;
-            if (State == Phase.Quiet && (preview || (arrived && (floor == chargeFloor || floor == stalkFloor))))
+            if (State == Phase.Quiet && (preview || (arrived && (floor == chargeFloor || floor == stalkFloor || floor == pairFloor))))
             {
-                start = floor == 0 ? 4.35f : 6.05f;
+                start = floor == 0 ? 4.35f : floor == pairFloor && !preview ? 4.75f : 6.05f;
                 Steps = 0;
                 lifetime = 0f;
-                Enter(preview || floor == chargeFloor ? Phase.Waiting : Phase.Stalking);
+                Enter(preview || floor == chargeFloor ? Phase.Waiting :
+                    floor == pairFloor ? Phase.Pair : Phase.Stalking);
                 return;
             }
             // Waiting behind the doors is visible through the widening opening.
@@ -84,6 +89,19 @@ namespace Winda
                     break;
                 case Phase.Reach:
                     if (TimeInState >= .19f) Enter(Phase.Fading);
+                    break;
+                case Phase.Pair:
+                    // The gaze target switches from the hall to the glass and back.
+                    if (lifetime >= 30f) Enter(Phase.Fading);
+                    else if (Steps == 2)
+                    {
+                        if (watching >= .12f) Enter(Phase.Reach);
+                    }
+                    else if (watching >= (Steps == 0 ? .65f : 1.15f))
+                    {
+                        Steps++;
+                        Enter(Phase.Pair);
+                    }
                     break;
                 case Phase.Stalking:
                     if (watching >= .28f) seen = true;

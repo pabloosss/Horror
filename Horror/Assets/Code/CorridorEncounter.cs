@@ -12,10 +12,12 @@ namespace Winda
         [SerializeField] Material uniform, lampMaterial;
         [SerializeField] Transform[] halls;
         [SerializeField] AudioClip heel, breath, electric, shock;
-        [SerializeField, Range(0, 4)] int chargeFloor = 1, stalkFloor = 4;
+        [SerializeField, Range(0, 4)] int chargeFloor = 1, stalkFloor = 4, pairFloor = 2;
 
         CorridorCue cue;
         BellhopModel monster;
+        MonsterRig hallActor, glassActor;
+        bool paired;
         AudioSource effects;
         GUIStyle hint;
         Light[] lights;
@@ -34,6 +36,7 @@ namespace Winda
             if (!station || !mirror || !mirror.Viewer || !mirrorEncounter || !uniform ||
                 !uniform.mainTexture || !lampMaterial || !heel || !breath || !electric || !shock ||
                 halls == null || halls.Length != 5 || chargeFloor == stalkFloor ||
+                pairFloor == chargeFloor || pairFloor == stalkFloor || pairFloor == mirrorEncounter.EventFloor ||
                 chargeFloor == mirrorEncounter.EventFloor || stalkFloor == mirrorEncounter.EventFloor)
                 return false;
             foreach (var hall in halls)
@@ -49,8 +52,10 @@ namespace Winda
                 enabled = false;
                 return;
             }
-            cue = new CorridorCue(chargeFloor, stalkFloor);
+            cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
             monster = new BellhopModel(transform, uniform);
+            hallActor = new MonsterRig(transform, "Pajeczak", uniform, 1.764f);
+            glassActor = new MonsterRig(transform, "Pielegniarka", uniform, 1.665f);
             cover = new MaterialPropertyBlock();
             effects = gameObject.AddComponent<AudioSource>();
             effects.playOnAwake = false;
@@ -77,7 +82,8 @@ namespace Winda
             if (ride == null || cue == null) return;
             Phase prior = cue.State;
             int steps = cue.Steps;
-            cue.Tick(Time.deltaTime, ride.State, ride.Current, cue.Active && InView(), preview);
+            bool looking = cue.MirrorTurn ? mirrorEncounter.WatchingClose : cue.Active && InView();
+            cue.Tick(Time.deltaTime, ride.State, ride.Current, looking, preview);
             Phase now = cue.State;
             if (now == Phase.Quiet)
             {
@@ -86,6 +92,7 @@ namespace Winda
             }
             if (prior == Phase.Quiet)
             {
+                paired = now == Phase.Pair;
                 Begin(halls[ride.Current], now == Phase.Stalking);
                 effects.PlayOneShot(breath, .48f);
             }
@@ -96,10 +103,10 @@ namespace Winda
                     lastContact = ContactIndex();
                     effects.PlayOneShot(electric, .37f);
                 }
-                if (now == Phase.Reach && lastContact < 0) effects.PlayOneShot(shock, .74f);
+                if (now == Phase.Reach && (paired || lastContact < 0)) effects.PlayOneShot(shock, .74f);
                 if (now == Phase.Fading)
                 {
-                    monster.Hide();
+                    HideActors();
                     if (prior == Phase.Stalking) effects.PlayOneShot(electric, .46f);
                 }
             }
@@ -115,12 +122,40 @@ namespace Winda
                 effects.PlayOneShot(heel, cue.Steps == 1 ? .63f : 1f);
                 if (cue.Steps == 2) effects.PlayOneShot(breath, .82f);
             }
-            if (cue.Visible) monster.Pose(cue);
+            if (cue.Visible)
+            {
+                if (paired) PosePair(steps != cue.Steps);
+                else monster.Pose(cue);
+            }
             effects.volume = now == Phase.Fading ? Mathf.SmoothStep(1f, 0f, cue.TimeInState / .62f) : 1f;
             float strength = now == Phase.Fading ? Mathf.SmoothStep(.06f, 1f, cue.TimeInState / .62f)
                 : now == Phase.Running ? Mathf.SmoothStep(.2f, .72f, cue.TimeInState / .31f)
                 : now == Phase.Stalking ? .74f - .16f * cue.Steps : .74f;
+            if (paired && now == Phase.Pair && cue.Steps == 2)
+                strength = Mathf.SmoothStep(.04f, .75f, cue.TimeInState / .4f);
             SetLight(strength);
+        }
+
+        void PosePair(bool changed)
+        {
+            if (changed)
+            {
+                if (cue.MirrorTurn) effects.PlayOneShot(electric, .55f);
+                else
+                {
+                    glassActor.Hide();
+                    effects.PlayOneShot(heel, 1f);
+                }
+            }
+            if (cue.MirrorTurn)
+            {
+                float tilt = Mathf.SmoothStep(0f, -48f, (cue.Gaze - .36f) / .16f);
+                glassActor.Show(mirrorEncounter.ClosePosition, mirror.VirtualEye, tilt);
+            }
+            bool lunging = cue.State == Phase.Reach;
+            float depth = cue.Depth - (lunging ? .33f * Mathf.Clamp01(cue.TimeInState / .14f) : 0f);
+            Vector3 place = transform.TransformPoint(-.10f, 0f, depth);
+            hallActor.Show(place, mirror.Viewer.transform.position, cue.Steps == 2 ? 31f : -7f);
         }
 
         // Footfalls at source frames 13 and 32. Phase can be negative before the last loop.
@@ -128,7 +163,12 @@ namespace Winda
 
         void Begin(Transform hall, bool stalk)
         {
-            monster.Begin(stalk);
+            if (paired)
+            {
+                hallActor.SetLayer(CabinMirror.CabinOnly);
+                glassActor.SetLayer(CabinMirror.ReflectionOnly);
+            }
+            else monster.Begin(stalk);
             lights = hall.GetComponentsInChildren<Light>();
             brightness = new float[lights.Length];
             for (int i = 0; i < lights.Length; i++) brightness[i] = lights[i].intensity;
@@ -169,9 +209,18 @@ namespace Winda
             GUI.Label(box, text, hint);
         }
 
-        void Restore()
+        void HideActors()
         {
             monster?.Hide();
+            hallActor?.Hide();
+            glassActor?.Hide();
+        }
+
+        void Restore()
+        {
+            HideActors();
+            if (paired) (hallActor, glassActor) = (glassActor, hallActor);
+            paired = false;
             if (effects) effects.Stop();
             if (lights == null) return;
             for (int i = 0; i < lights.Length; i++)
@@ -185,7 +234,7 @@ namespace Winda
         void OnDisable()
         {
             Restore();
-            if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor);
+            if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
         }
     }
 }

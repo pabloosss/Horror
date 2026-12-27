@@ -27,6 +27,8 @@ namespace Winda
         static readonly int Tint = Shader.PropertyToID("_Color");
 
         public int EventFloor => eventFloor;
+        public Vector3 ClosePosition => closeMark.position;
+        public bool WatchingClose => mirror.isActiveAndEnabled && LookingAt(closeMark);
         public bool ReservesMirror => isActiveAndEnabled &&
             ((cue != null && cue.State != Phase.Quiet) ||
              (station && station.Motion != null && station.Motion.State == LiftMotion.Phase.Closing &&

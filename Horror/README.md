@@ -11,10 +11,11 @@
 | Piętro | Co zrobić | Co zobaczysz |
 | --- | --- | --- |
 | **1** | Po otwarciu drzwi patrz w głąb korytarza przez 1,25 s. | Zmiennik rusza w stronę windy. Przy progu obraz na chwilę ciemnieje i postać znika. |
+| **2** | Patrz na korytarz przez sekundę. Naciśnij **F**, po odgłosie kroku naciśnij **R**. | Pajęczak stoi w głębi korytarza. W lustrze pielęgniarka gwałtownie przechyla głowę i znika. Po odwróceniu wzroku pajęczak rzuca się od progu w stronę gracza. Przy następnym powrocie zamieniają się rolami. |
 | **3** | Po trzech stuknięciach naciśnij **F** i obserwuj lustro przez około 2 s. | Postać za ramieniem operatora pojawia się tuż przy tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. |
 | **4** | Popatrz na postać przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz tę sekwencję. | Przy każdym odwróceniu wzroku potwór podchodzi o jeden odcinek. Nie ma go w lustrze. Na końcu stoi tuż przy drzwiach. |
 
-Na parterze i na drugim piętrze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
+Na parterze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
 
 ## Sterowanie
 
@@ -31,7 +32,7 @@ Na parterze i na drugim piętrze potwór nie pojawia się sam. Zdarzenie powtór
 
 W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
 
-W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz trzy różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
+W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz cztery różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. **Pair Floor** wybiera piętro pielęgniarki i pajęczaka. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
 
 Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bellhop01.jpg`. Plik zawiera animację biegu w miejscu z oryginalnego FBX. Pozostaw włączone **Import Animation** i tryb **Legacy**. `BellhopModel` dobiera fazę kroku do przebytej drogi, a `CorridorCue` steruje czasem, ruchem i reakcją na spojrzenie. Postać za drzwiami pojawia się już w trakcie ich otwierania. Przy wyjeździe znika, a korytarz odzyskuje pierwotne światło.
 
@@ -66,6 +67,6 @@ Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActo
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie trzy spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.
