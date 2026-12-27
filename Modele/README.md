@@ -1,5 +1,7 @@
 # Modele postaci
 
+[Spis postaci używanych w grze, dostępne klipy i otwarte problemy z ruchem](../ANIMACJE.md)
+
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
 ## Postacie ze szkieletem
@@ -15,7 +17,7 @@ Dodatkowe odnóża pajęczaka poruszają się razem z tułowiem. Nie mają włas
 
 ### Wersje używane przez grę
 
-Na drugim piętrze gra korzysta z [kopii FBX i tekstur JPG](../Horror/Assets/Resources/Monsters). Skrypt `MonsterRig` porusza kośćmi bez dodatkowych klipów. W tych kopiach zachowaj ustawienia importu Generic.
+Na drugim piętrze gra korzysta z [kopii FBX i tekstur JPG](../Horror/Assets/Resources/Monsters). Skrypt `MonsterRig` ustawia ramiona pielęgniarki przy tworzeniu modelu. W czasie spotkania przemieszcza postacie i przechyla im głowy. Brakuje animacji nóg, tułowia i rąk podczas ataku. Obie kopie mają ustawienia importu Generic.
 
 ### Osobny import do Unity z animacjami Humanoid
 

@@ -1,5 +1,7 @@
 # Zmiennik — winda
 
+[Założenia projektu](../AGENTS.md) · [Stan animacji i testy w Unity](../ANIMACJE.md)
+
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
@@ -11,7 +13,7 @@
 | Piętro | Co zrobić | Co zobaczysz |
 | --- | --- | --- |
 | **1** | Po otwarciu drzwi patrz w głąb korytarza przez 1,25 s. | Zmiennik rusza w stronę windy. Przy progu obraz na chwilę ciemnieje i postać znika. |
-| **2** | Patrz na korytarz przez sekundę. Naciśnij **F**, po odgłosie kroku naciśnij **R**. | Pajęczak stoi w głębi korytarza. W lustrze pielęgniarka gwałtownie przechyla głowę i znika. Po odwróceniu wzroku pajęczak rzuca się od progu w stronę gracza. Przy następnym powrocie zamieniają się rolami. |
+| **2** | Patrz na korytarz przez sekundę. Naciśnij **F**, po odgłosie kroku naciśnij **R**. | Pajęczak stoi w głębi korytarza. W lustrze pielęgniarka przechyla głowę i znika. Gdy znów patrzysz na drzwi, pajęczak jest przy progu i przesuwa się w Twoją stronę. Brakuje animacji ataku całym ciałem. Przy następnym powrocie postacie zamieniają się rolami. |
 | **3** | Po trzech stuknięciach naciśnij **F** i obserwuj lustro przez około 2 s. | Postać za ramieniem operatora pojawia się tuż przy tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. |
 | **4** | Popatrz na postać przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz tę sekwencję. | Przy każdym odwróceniu wzroku potwór podchodzi o jeden odcinek. Nie ma go w lustrze. Na końcu stoi tuż przy drzwiach. |
 
