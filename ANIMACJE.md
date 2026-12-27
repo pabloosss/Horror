@@ -20,7 +20,7 @@
 
 - Oś ruchu w lokalnych współrzędnych korytarza biegnie od X = −3,48 m do X = 3,08 m przy Z = 4,40 m. Lewy i prawy zawias obracają się odpowiednio o −90° i +90°. [RoomPassage](Horror/Assets/Code/RoomPassage.cs) synchronizuje drzwi, światła i dźwięk. Położenie źródła kroków zmienia się razem z postacią.
 - [RoomRunner](Horror/Assets/Code/RoomRunner.cs) używa klipów `Do02` i `Do01` zapisanych w miejscu. Pozycję i orientację ustala na podstawie stałych znaczników `Sole`, `Forward` i `Vertical`. Przy imporcie zachowaj **Legacy**, **Import Animation** i hierarchię. Odstęp między krokami wynosi 0,30 s.
-- [Generator szkieletu i wag](Modele/Animacje/zszyty.py) czyta [źródłowy ZIP](Modele/Meshy/Zszyty/Zszyty.zip). [Generator ruchu](Modele/Animacje/przebieg.py) oblicza pracę nóg, bioder i ramion. Podczas mijania windy głowa odwraca się do 80°. Zapisz oba skrypty obok siebie. Uruchom polecenie z katalogu głównego repozytorium.
+- [Generator szkieletu i wag](Modele/Animacje/zszyty.py) czyta [źródłowy ZIP](Modele/Meshy/Zszyty/Zszyty.zip). [Generator ruchu](Modele/Animacje/przebieg.py) oblicza pracę nóg, bioder i ramion. Podczas mijania windy głowa odwraca się do 80°. Przy częściowym pobraniu repozytorium dołącz źródła poleceniem `git sparse-checkout add Modele/Animacje Modele/Meshy/Zszyty`. Uruchom eksport z katalogu głównego repozytorium.
 
 ```sh
 blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/zszyty.py
@@ -36,13 +36,15 @@ Pierwsza klatka biegu ma wysuniętą nogę. Obliczanie rozmiaru i kierunku z roz
 
 ## Odtworzenie klipów
 
-W [źródłowych FBX](Modele/Meshy) pielęgniarki i pajęczaka jest tylko poza `rest`. Gra ma gotowe dane ruchu obok modeli w [Resources/Monsters](Horror/Assets/Resources/Monsters). Wystarczy sam projekt Unity. Do edycji ruchu zmień [bake.py](Modele/Animacje/bake.py) i uruchom z katalogu głównego repozytorium w Blenderze 4.3.2.
+W [źródłowych FBX](Modele/Meshy) pielęgniarki i pajęczaka jest tylko poza `rest`. Gra ma gotowe dane ruchu obok modeli w [Resources/Monsters](Horror/Assets/Resources/Monsters). Do zmiany momentu rozpoczęcia spotkania wystarczy edycja kodu. Przy zmianie ruchu jednej postaci edytuj [bake.py](Modele/Animacje/bake.py) i uruchom z katalogu głównego repozytorium w Blenderze 4.3.2 tylko jej eksport.
 
 ```sh
-blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/bake.py
+blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/bake.py -- Pielegniarka
 ```
 
-Skrypt zapisuje dwa pliki `*Ruch.bytes` w formacie `ZMK1` przy 30 próbkach na sekundę. [SkeletalMotion](Horror/Assets/Code/SkeletalMotion.cs) dopasowuje obroty do osi importowanych kości i interpoluje klatki. [MonsterRig](Horror/Assets/Code/MonsterRig.cs) dodaje przesunięcie wzdłuż korytarza. Zachowaj **Generic**, wyłączone **Optimize Game Objects** i włączone **Read/Write Enabled** pajęczaka. Przy zmianie rytmu popraw również czasy kontaktu stóp w `CorridorCue`.
+Zamień `Pielegniarka` na `Pajeczak`, aby przeliczyć pajęczaka. Pominięcie `-- Pielegniarka` przelicza obie postacie. Generator pomija zapis, jeśli wynik jest identyczny. Przy częściowym pobraniu repozytorium dołącz skrypty raz poleceniem `git sparse-checkout add Modele/Animacje`.
+
+Każda postać ma osobny plik `*Ruch.bytes` w formacie `ZMK1` z 30 próbkami na sekundę. [SkeletalMotion](Horror/Assets/Code/SkeletalMotion.cs) dopasowuje obroty do osi importowanych kości i interpoluje klatki. [MonsterRig](Horror/Assets/Code/MonsterRig.cs) dodaje przesunięcie wzdłuż korytarza. Zachowaj **Generic**, wyłączone **Optimize Game Objects** i włączone **Read/Write Enabled** pajęczaka. Przy zmianie rytmu popraw również czasy kontaktu stóp w `CorridorCue`.
 
 | Klip | Pielęgniarka | Pajęczak |
 | --- | --- | --- |

@@ -4,6 +4,18 @@ Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z l
 
 **Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 
+## Pobieranie i aktualizacje
+
+Jeśli masz już kopię z GitHuba na gałęzi `main`, w katalogu repozytorium wykonaj `git pull --ff-only`. W Unity Hub otwieraj ten sam projekt.
+
+Przy pierwszym pobraniu możesz pominąć archiwum i źródła modeli. Poniższe polecenia pobiorą grę z gotowymi animacjami.
+
+```sh
+git clone --filter=blob:none --sparse https://github.com/pabloosss/Horror.git Zmiennik
+cd Zmiennik
+git sparse-checkout set Horror
+```
+
 ## Uruchom grę
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.0.40f1**.

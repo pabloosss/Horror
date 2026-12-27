@@ -1,4 +1,5 @@
 """Blender 4.3: blender -b --factory-startup --python-exit-code 1 -P bake.py
+Append -- Pielegniarka or -- Pajeczak to bake just one character.
 
 Author motion in metres on the game's existing skeletons. We store rotations in
 the character frame relative to the parent motion. Unity converts to the actual
@@ -8,6 +9,7 @@ import math
 from math import sin, cos, pi, tau, radians, sqrt
 from pathlib import Path
 import struct
+import sys
 import bpy
 from mathutils import Vector, Quaternion, Euler
 
@@ -260,8 +262,14 @@ def bake(name):
                 previous[n] = dq
                 put('hhhh',*(round(c*32767) for c in (dq.x,-dq.z,dq.y,dq.w)))
         print(name,take,count+1,'peak angle per frame',peak)
-    (ASSETS/(name+'Ruch.bytes')).write_bytes(output)
+    target = ASSETS / (name + 'Ruch.bytes')
+    if not target.exists() or target.read_bytes() != output:
+        target.write_bytes(output)
 
 if __name__ == '__main__':
-    for character in ('Pielegniarka','Pajeczak'):
+    characters = ('Pielegniarka', 'Pajeczak')
+    args = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
+    if args and (len(args) != 1 or args[0] not in characters):
+        raise ValueError('Po -- podaj jedną nazwę: Pielegniarka lub Pajeczak.')
+    for character in args or characters:
         bake(character)
