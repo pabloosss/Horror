@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Winda
 {
-    // Optional for future passengers. Parent movement is shared, but each child
+    // Parent movement is shared, but each child
     // can have its own Animator, look target or pose. No second room or physics.
     [DisallowMultipleComponent]
     public sealed class MirrorActor : MonoBehaviour
@@ -22,7 +22,7 @@ namespace Winda
             SetVisualLayer(inMirror, CabinMirror.ReflectionOnly);
         }
 
-        static void SetVisualLayer(Transform visual, int layer)
+        public static void SetVisualLayer(Transform visual, int layer)
         {
             foreach (Renderer part in visual.GetComponentsInChildren<Renderer>(true))
                 part.gameObject.layer = layer;

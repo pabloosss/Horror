@@ -31,7 +31,7 @@ namespace Winda
                 scene = EditorSceneManager.OpenScene(PathToScene, OpenSceneMode.Additive);
             try
             {
-                int found = 0, mirrors = 0, encounters = 0;
+                int found = 0, mirrors = 0, encounters = 0, passengers = 0;
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     foreach (var station in root.GetComponentsInChildren<LiftStation>(true))
@@ -59,12 +59,19 @@ namespace Winda
                             throw new InvalidOperationException("Brak powiązań w komponencie MirrorEncounter.");
                         encounters++;
                     }
+                    foreach (var passenger in root.GetComponentsInChildren<BusinessPassenger>(true))
+                    {
+                        if (!passenger.enabled || !passenger.gameObject.activeInHierarchy || !passenger.Ready())
+                            throw new InvalidOperationException("Sprawdź szkielet, materiał, warstwy i powiązania biznesmena.");
+                        passengers++;
+                    }
                     foreach (var mesh in root.GetComponentsInChildren<MeshRenderer>(true))
                         if (!mesh.sharedMaterial || !mesh.sharedMaterial.shader ||
                             !mesh.TryGetComponent<MeshFilter>(out var filter) || !filter.sharedMesh)
                             throw new InvalidOperationException("Brak geometrii lub materiału obiektu " + mesh.name);
                 }
                 if (found != 1) throw new InvalidOperationException("W scenie powinna być jedna winda.");
+                if (passengers != 1) throw new InvalidOperationException("Dodaj jednego biznesmena do kabiny.");
                 if (mirrors != 1 || encounters != 1 || !Resources.Load<TextAsset>("Porter/PorterMesh"))
                     throw new InvalidOperationException("Sprawdź lustro, zdarzenie i siatkę Zmiennika.");
                 foreach (string name in new[] { "Digit", "Lustro", "Zmiennik" })
@@ -76,6 +83,7 @@ namespace Winda
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckMirror();
                 LiftChecks.CheckAvatar();
+                LiftChecks.CheckWatch();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }
             finally

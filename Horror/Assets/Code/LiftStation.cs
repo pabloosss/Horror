@@ -32,7 +32,7 @@ namespace Winda
         [Header("Lustro")]
         [SerializeField] Collider mirrorGlass;
         [SerializeField] Transform mirrorView;
-        [SerializeField, Range(35, 85)] float focusFov = 56f;
+        [SerializeField, Range(35, 85)] float focusFov = 59f;
 
         [Header("Od parteru w górę")]
         [SerializeField] Collider[] keys;
@@ -150,7 +150,11 @@ namespace Winda
             if (player) position = player.AlignView(position, rotation);
             eyes.transform.localPosition = position;
             eyes.transform.localRotation = rotation;
-            eyes.fieldOfView = Mathf.Lerp(normalFov, focusFov, t);
+            // Retain the width of the mirror view on narrower Game windows.
+            float aspect = Mathf.Clamp(eyes.aspect, 1.25f, 16f / 9f);
+            float focusAngle = 2f * Mathf.Rad2Deg * Mathf.Atan(
+                Mathf.Tan(.5f * Mathf.Deg2Rad * focusFov) * (16f / 9f) / aspect);
+            eyes.fieldOfView = Mathf.Lerp(normalFov, focusAngle, t);
         }
 
         public bool PlayerReady() => player && player.Ready() && player.transform.parent == cabin &&

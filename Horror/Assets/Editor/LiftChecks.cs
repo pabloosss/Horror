@@ -31,6 +31,45 @@ namespace Winda
             Debug.Log("Sprawdzono oś obrotu głowy, kierunek spojrzenia i pozycję oczu.");
         }
 
+        [MenuItem("Hotel/Sprawdź gest biznesmena")]
+        public static void CheckWatch()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var watch = new WatchGesture();
+                float dt = 1f / fps;
+                void Advance(float seconds)
+                {
+                    for (int i = 0; i < Mathf.RoundToInt(seconds * fps); i++)
+                        watch.Tick(dt, false);
+                }
+                void AtRest()
+                {
+                    if (watch.Playing || watch.Arm != 0f || watch.Glance != 0f || watch.Stare != 0f)
+                        throw new InvalidOperationException($"Biznesmen nie wrócił do pozycji spoczynkowej przy {fps} FPS.");
+                }
+                AtRest();
+                watch.Start(3f);
+                Advance(1.5f);
+                if (watch.Arm < .99f || watch.Glance < .99f || watch.Stare < .99f)
+                    throw new InvalidOperationException("Sprawdź synchronizację ręki i spojrzeń.");
+                Advance(2.85f);
+                if (watch.Stare <= watch.Glance || watch.Arm >= 1f)
+                    throw new InvalidOperationException("Odbicie za wcześnie odwraca wzrok.");
+                Advance(1f);
+                AtRest();
+                foreach (float phase in new[] { .2f, .8f, 2f, 4.6f })
+                {
+                    watch.Start(3f);
+                    Advance(phase);
+                    watch.Tick(dt, true);
+                    Advance(.8f);
+                    AtRest();
+                }
+            }
+            Debug.Log("Sprawdzono gest, spojrzenie w lustrze i przerwanie gestu przez Zmiennika.");
+        }
+
         [MenuItem("Hotel/Sprawdź zdarzenie w lustrze")]
         public static void CheckMirror()
         {

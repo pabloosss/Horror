@@ -26,6 +26,11 @@ namespace Winda
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
 
+        public bool ReservesMirror => isActiveAndEnabled &&
+            ((cue != null && cue.State != Phase.Quiet) ||
+             (station && station.Motion != null && station.Motion.State == LiftMotion.Phase.Closing &&
+              station.Motion.Target == eventFloor));
+
         public bool Ready()
         {
             return station && mirror && mirror.Ready() && ceilingLight && lampCover &&
