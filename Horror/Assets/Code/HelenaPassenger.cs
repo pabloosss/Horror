@@ -14,9 +14,12 @@ namespace Winda
         static readonly Vector3 LastMark = new Vector3(.01f, 0, 1.062f);
         readonly CabinMirror mirror;
         readonly Figure real, image, demon;
-        readonly AnimationClip boarding, idle, exit, step, stare;
+        readonly AnimationClip boarding, idle, exit, step, stare, first, second;
+        readonly HelenaWindow window;
+        float echoAge;
+        int knocks;
         readonly Material material;
-        readonly AudioClip heel;
+        readonly AudioClip heel, knock, breath;
         readonly AudioSource sound;
         readonly ContactShadow shadow;
         Phase previous;
@@ -35,6 +38,9 @@ namespace Winda
         {
             return Figure.Valid(Human) && Figure.Valid(Smile) && Resources.Load<Shader>("Helena/Odbicie") &&
                 Resources.Load<Shader>("Monsters/Kontakt") && Resources.Load<AudioClip>("Audio/heel") &&
+                Resources.Load<Shader>("Helena/Wizjer") && Resources.Load<AudioClip>("Audio/knock") &&
+                Resources.Load<AudioClip>("Audio/breath") &&
+                Clip(Human, "Razem", HelenaCue.BoardingSeconds) && Clip(Smile, "Razem", HelenaCue.BoardingSeconds) &&
                 Clip(Human, "Wejscie", HelenaCue.BoardingSeconds) && Clip(Human, "Postoj", 6f) &&
                 Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f) &&
                 Clip(Smile, "Krok", HelenaCue.Threshold + 1f) && Clip(Smile, "Spojrzenie", 6f);
@@ -52,7 +58,12 @@ namespace Winda
             exit = Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f);
             step = Clip(Smile, "Krok", HelenaCue.Threshold + 1f);
             stare = Clip(Smile, "Spojrzenie", 6f);
+            first = Clip(Human, "Razem", HelenaCue.BoardingSeconds);
+            second = Clip(Smile, "Razem", HelenaCue.BoardingSeconds);
             shadow = new ContactShadow(cabin);
+            window = new HelenaWindow(cabin, material);
+            knock = Resources.Load<AudioClip>("Audio/knock");
+            breath = Resources.Load<AudioClip>("Audio/breath");
             heel = Resources.Load<AudioClip>("Audio/heel");
             sound = new GameObject("Helena — obcasy").AddComponent<AudioSource>();
             sound.transform.SetParent(cabin, false);
@@ -88,15 +99,158 @@ namespace Winda
                 return;
             }
 
+            bool changed = previous != phase;
+            if (changed)
+            {
+                if (previous == Phase.Knocking) window.Hide();
+                if (phase != Phase.Farewell) contacts = 0;
+                if (phase == Phase.Knocking) knocks = 0;
+                if (phase == Phase.Riding || phase == Phase.Exiting && cue.Variant == TestEvent.Remains)
+                    echoAge = 0;
+            }
+            previous = phase;
+            if (phase == Phase.Knocking)
+            {
+                Knocking(cue.Time);
+                return;
+            }
+            if (phase == Phase.Remnant)
+            {
+                real.Hide();
+                image.Hide();
+                shadow.Hide();
+                Remains();
+                if (changed) Breath(demon.Eye);
+                return;
+            }
+
+            bool twins = cue.Variant == TestEvent.Twins;
             bool finale = phase == Phase.Farewell;
             bool walkingOut = phase == Phase.Exiting || finale;
             bool waiting = phase == Phase.Riding;
-            float t = phase == Phase.Reserved ? 0f : finale ? HelenaCue.ExitSeconds + cue.Time : cue.Time;
-            var clip = walkingOut ? exit : waiting ? idle : boarding;
+            bool walkingIn = phase == Phase.Boarding;
+            float t = finale ? HelenaCue.ExitSeconds + cue.Time :
+                walkingIn || waiting || walkingOut ? cue.Time : 0f;
+            var clip = walkingOut ? exit : waiting ? idle : twins ? first : boarding;
             float sample = waiting ? Mathf.Repeat(t, clip.length) : Mathf.Min(t, clip.length);
-            real.Sample(clip, sample);
+            bool pairAtDoor = twins && !waiting && !walkingOut;
+            if (cue.Solo)
+            {
+                real.Hide();
+                image.Hide();
+                shadow.Hide();
+                demon.Sample(second, 0, Vector3.zero, 0);
+                demon.Look(mirror.VirtualEye, 1, 1, 1);
+                if (changed && phase == Phase.Echo) Breath(demon.Eye);
+                return;
+            }
+            var origin = pairAtDoor ? Vector3.zero : Mark;
+            real.Sample(clip, sample, origin, 0);
             shadow.Track(real.Left, real.Right, CabinMirror.CabinOnly, Vector3.zero);
 
+            if (twins)
+            {
+                image.Sample(clip, sample, origin, 0);
+                image.Look(mirror.VirtualEye, 0, 0, 0);
+                if (pairAtDoor) demon.Sample(second, sample, Vector3.zero, 0);
+                else
+                {
+                    echoAge += Time.deltaTime;
+                    demon.Sample(step, Mathf.PingPong(.64f * echoAge, 2.8f), new Vector3(.27f,0,.86f), 37);
+                }
+                demon.Look(mirror.VirtualEye, 1, 1, finale ? 1f - Ramp(.12f,.9f,cue.Time) : 1f);
+                if (changed && waiting) Breath(demon.Eye);
+            }
+            else if (cue.Variant == TestEvent.Arm)
+            {
+                demon.Hide();
+                image.Sample(clip, sample);
+                image.Look(mirror.VirtualEye, 0, 0, 0);
+                if (waiting)
+                {
+                    float entering = Ramp(0,.6f,t);
+                    float leaving = ride.Target == 0 && ride.State == LiftMotion.Phase.Opening ? ride.DoorOpen : 0;
+                    image.Arm.Reach(mirror.VirtualEye, entering * (1f - leaving), Ramp(.45f,4.7f,cue.Gaze));
+                    if (cue.Gaze > 1.55f && contacts == 0)
+                    {
+                        Breath(image.Eye);
+                        contacts = 1;
+                    }
+                    if (cue.Gaze <= 0f && contacts != 0)
+                    {
+                        sound.Stop();
+                        contacts = 0;
+                    }
+                }
+            }
+            else if (cue.Variant == TestEvent.Remains && walkingOut) Remains();
+            else Original(cue, ride, clip, sample, finale);
+
+            if (walkingIn || walkingOut)
+                StepSound(t, walkingOut, pairAtDoor ? 6 : 10);
+        }
+
+        void Breath(Transform face)
+        {
+            sound.transform.position = face.position;
+            sound.pitch = .89f;
+            sound.PlayOneShot(breath, .32f);
+        }
+
+        void StepSound(float time, bool walkingOut, int length)
+        {
+            int count = Mathf.Clamp(Mathf.FloorToInt((time-.015f)/.44f), 0, length);
+            if (count > contacts)
+            {
+                var foot = ((count & 1) == 1) == walkingOut ? real.Left : real.Right;
+                sound.transform.position = foot.position;
+                sound.pitch = (count & 1) == 0 ? 1.12f : 1.04f;
+                sound.PlayOneShot(heel, .28f);
+            }
+            contacts = count;
+        }
+
+        void Knocking(float time)
+        {
+            real.Hide();
+            image.Hide();
+            shadow.Hide();
+            // The second series starts after the silence in knock.ogg.
+            if (knocks == 0 || knocks == 1 && time >= 2.45f)
+            {
+                sound.transform.localPosition = new Vector3(-.84f,1.49f,1.48f);
+                sound.pitch = 1;
+                sound.clip = knock;
+                sound.Play();
+                knocks++;
+            }
+            float strike = sound.isPlaying ? HelenaWindow.Pressure(sound.time) : 0;
+            window.Show(strike);
+            demon.Sample(step, Mathf.Min(2.8f, time * .6f), new Vector3(-.95f,0,1.91f), 72);
+            demon.Knock(window.Portrait, strike);
+            demon.Look(mirror.VirtualEye, 1, 1, 1);
+        }
+
+        void Remains()
+        {
+            // Let the human walk away while the reflection plants her feet.
+            // Keep a single continuous clock across the closing doors.
+            echoAge += Time.deltaTime;
+            float change = Ramp(.03f, .84f, echoAge);
+            if (change < 1)
+            {
+                image.Sample(idle, 0);
+                image.Look(mirror.VirtualEye, change, change, change);
+            }
+            else image.Hide();
+            float t = echoAge * 1.35f;
+            if (t < step.length) demon.Sample(step, t);
+            else demon.Sample(stare, Mathf.Repeat(t-step.length, stare.length));
+            demon.Look(mirror.VirtualEye, change, 1, change);
+        }
+
+        void Original(HelenaCue cue, LiftMotion ride, AnimationClip clip, float sample, bool finale)
+        {
             // The real passenger walks on while the doors close. Fade back to
             // the shared posture as she prepares to leave at the lobby.
             float attention = cue.Gaze;
@@ -121,29 +275,48 @@ namespace Winda
             }
             else demon.Hide();
 
-            int count = waiting ? (attention >= HelenaCue.Threshold + .57f ? 1 : 0) :
-                Mathf.Clamp(Mathf.FloorToInt((t-.015f)/.44f), 0, 10);
-            if (phase != previous && !finale) contacts = 0;
-            if (count > contacts && (!waiting || release > .55f))
+            if (cue.State != Phase.Riding) return;
+            bool stepped = attention >= HelenaCue.Threshold + .57f;
+            if (stepped && contacts == 0 && release > .55f)
             {
-                var foot = waiting ? demon.Left : ((count & 1) == 1) == walkingOut ? real.Left : real.Right;
-                sound.transform.position = foot.position;
-                sound.pitch = waiting ? .69f : (count & 1) == 0 ? 1.12f : 1.04f;
-                sound.PlayOneShot(heel, waiting ? .55f : .28f);
+                sound.transform.position = demon.Left.position;
+                sound.pitch = .69f;
+                sound.PlayOneShot(heel, .55f);
             }
-            if (waiting && count == 0 && contacts > 0) sound.Stop();
-            contacts = count;
-            previous = phase;
+            if (!stepped && contacts > 0) sound.Stop();
+            contacts = stepped ? 1 : 0;
         }
 
         public void Hint(HelenaCue cue, LiftMotion ride)
         {
-            if (cue.State != Phase.Riding || ride.State != LiftMotion.Phase.Open || cue.Time < .65f) return;
+            if (cue == null) return;
+            string text;
+            switch (cue.State)
+            {
+                case Phase.Knocking:
+                    text = "[ F ]   Spójrz w lustro";
+                    break;
+                case Phase.Choice:
+                    text = "[ F ]   Lustro        [ E ]   Wpuść pasażerkę        [ Q ]   Zamknij drzwi";
+                    break;
+                case Phase.Echo:
+                    if (ride.State != LiftMotion.Phase.Open) return;
+                    text = "[ F ]   Spójrz w lustro        [ 0–4 ]   Wybierz piętro";
+                    break;
+                case Phase.Remnant:
+                    if (ride.State != LiftMotion.Phase.Closed) return;
+                    text = "[ F ]   Lustro        [ 1–4 ]   Wybierz piętro";
+                    break;
+                case Phase.Riding:
+                    if (ride.State != LiftMotion.Phase.Open || cue.Time < .65f) return;
+                    text = cue.Gaze > 0 ? "[ R ]   Odwróć wzrok" : "„Na parter, proszę.”    [ 0 ]     [ F ]   Lustro";
+                    break;
+                default: return;
+            }
             if (hint == null)
                 hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
             hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height*.023f),14,28);
             var box = new Rect(0, Screen.height*.87f, Screen.width, hint.fontSize*2f);
-            string text = cue.Gaze > 0 ? "[ R ]   Odwróć wzrok" : "„Na parter, proszę.”    [ 0 ]     [ F ]   Lustro";
             hint.normal.textColor = Color.black;
             GUI.Label(box, text, hint);
             box.y -= 2f;
@@ -157,6 +330,7 @@ namespace Winda
             image.Hide();
             demon.Hide();
             shadow.Hide();
+            window.Hide();
             sound.Stop();
             previous = Phase.Quiet;
             contacts = 0;
@@ -165,6 +339,7 @@ namespace Winda
         public void Dispose()
         {
             shadow.Dispose();
+            window.Dispose();
             Object.Destroy(material);
         }
 
@@ -173,7 +348,7 @@ namespace Winda
         // and a lost eye hierarchy even if a model still opens in the Inspector.
         public static void Check(Transform stage, Material material)
         {
-            if (!Ready()) throw new System.InvalidOperationException("Sprawdź import obu modeli i pięciu klipów Heleny.");
+            if (!Ready()) throw new System.InvalidOperationException("Sprawdź import obu modeli i siedmiu klipów Heleny.");
             var guest = new Figure(stage, Human, material, CabinMirror.CabinOnly);
             var echo = new Figure(stage, Smile, material, CabinMirror.ReflectionOnly);
             Vector3 Eyes(Figure actor) => stage.InverseTransformPoint(actor.Eye.position);
@@ -200,6 +375,21 @@ namespace Winda
                 (Eyes(echo)-after).magnitude > .012f)
                 throw new System.InvalidOperationException("Sprawdź krok i zatrzymanie odbicia Heleny.");
             echo.Hide();
+
+            // The interval between these faces is also the gap left by the
+            // businessman in the mirror. Both paths use cabin coordinates.
+            var pair = Clip(Human, "Razem", HelenaCue.BoardingSeconds);
+            var twin = Clip(Smile, "Razem", HelenaCue.BoardingSeconds);
+            guest.Sample(pair, 0, Vector3.zero, 0);
+            echo.Sample(twin, 0, Vector3.zero, 0);
+            if (Eyes(guest).z < 1.5f || Eyes(echo).z < 1.5f || Eyes(guest).x - Eyes(echo).x < .6f)
+                throw new System.InvalidOperationException("Sprawdź położenie obu postaci przed wejściem.");
+            guest.Sample(pair, pair.length-.01f, Vector3.zero, 0);
+            echo.Sample(twin, twin.length-.01f, Vector3.zero, 0);
+            if ((Eyes(guest)-stop).magnitude > .025f || Eyes(echo).x < .15f || Eyes(echo).z > .9f)
+                throw new System.InvalidOperationException("Sprawdź dwa osobne miejsca w kabinie.");
+            guest.Hide();
+            echo.Hide();
         }
 #endif
 
@@ -208,6 +398,8 @@ namespace Winda
             readonly Transform root, axis, up, head;
             readonly GameObject model;
             readonly SkinnedMeshRenderer skin;
+            readonly Material shared;
+            public readonly HelenaArm Arm;
             readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
             public readonly Transform Eye, Left, Right;
             static readonly int WorldToEyes = Shader.PropertyToID("_WorldToEyes");
@@ -228,7 +420,8 @@ namespace Winda
                 var skin = obj.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (!skin || !skin.sharedMesh || skin.bones.Length < 20) return false;
                 foreach (string mark in new[] { "Sole", "Forward", "Vertical", "LeftFoot", "RightFoot",
-                                                "Head", "EyeCentre", "EyeAxis", "EyeUp" })
+                                                "Head", "EyeCentre", "EyeAxis", "EyeUp",
+                                                "RightUpperArm", "RightLowerArm", "RightHand", "RightMiddleProximal" })
                     if (!Joint(obj, mark)) return false;
                 return true;
             }
@@ -262,7 +455,8 @@ namespace Winda
                 axis = Joint(model,"EyeAxis");
                 up = Joint(model,"EyeUp");
                 skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-                skin.sharedMaterial = material;
+                Arm = new HelenaArm(cabin, model);
+                skin.sharedMaterial = shared = material;
                 skin.shadowCastingMode = ShadowCastingMode.Off;
                 skin.updateWhenOffscreen = true;
                 block.SetTexture("_MainTex", Resources.Load<Texture2D>(path + "_Kolor"));
@@ -271,10 +465,21 @@ namespace Winda
                 skin.SetPropertyBlock(block);
             }
 
-            public void Sample(AnimationClip clip, float seconds, bool last = false)
+            public void Knock(Material portrait, float strike)
             {
-                root.localPosition = last ? LastMark : Mark;
-                root.localRotation = last ? Quaternion.Euler(0,23f,0) : Quaternion.identity;
+                skin.sharedMaterial = portrait;
+                Arm.Knock(strike);
+            }
+
+            public void Sample(AnimationClip clip, float seconds, bool last = false) =>
+                Sample(clip, seconds, last ? LastMark : Mark, last ? 23 : 0);
+
+            public void Sample(AnimationClip clip, float seconds, Vector3 origin, float yaw)
+            {
+                if (skin.sharedMaterial != shared) skin.sharedMaterial = shared;
+                Arm.ResetLength();
+                root.localPosition = origin;
+                root.localRotation = Quaternion.Euler(0,yaw,0);
                 if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
                 clip.SampleAnimation(model, seconds);
             }

@@ -40,6 +40,7 @@ namespace Winda
                     pair = null;
                 }
                 HelenaPassenger.Check(stage, material);
+                BusinessPassenger.Check(stage, material);
                 if (!RoomRunner.Ready()) throw new InvalidOperationException("Brak klipów Do01 i Do02.");
                 var guest = new RoomRunner(stage, material);
                 foreach (bool right in new[] { true, false })
@@ -87,7 +88,7 @@ namespace Winda
                         throw new InvalidOperationException("Stopy Zmiennika zeszły z osi drzwi.");
                 }
                 if (range < .45f) throw new InvalidOperationException("Brak pełnego kroku w klipie biegu.");
-                Debug.Log($"Sprawdzono Helenę, przebieg 01–02, deformację postaci na piętrze 2 i bieg Zmiennika. Wzrost w oczekiwaniu {y:F2} m.");
+                Debug.Log($"Sprawdzono biznesmena i odbicie, Helenę, przebieg 01–02, deformację postaci na piętrze 2 i bieg Zmiennika. Wzrost w oczekiwaniu {y:F2} m.");
             }
             finally
             {

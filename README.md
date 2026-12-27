@@ -20,9 +20,11 @@ git sparse-checkout set Horror
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.0.40f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game**. Na parterze naciśnij **B**, żeby zobaczyć przebieg Zszytego między pokojami 01 i 02. Przy otwartych drzwiach **G** uruchamia szarżę Zmiennika. Klawisz **F** kieruje wzrok na lustro.
+3. Kliknij okno **Game**. Biznesmen wsiada na parterze. W kabinie jest człowiekiem, w lustrze od początku widzisz demona. Wybierz **4**, żeby zobaczyć również wyjście. Przełączaj widok klawiszami **F** i **R**.
 
-**Kurs Heleny** · Z parteru wybierz **3**. Kiedy pasażerka wsiądzie, wybierz **0**, naciśnij **F** i obserwuj odbicie przez co najmniej 3,5 s. Klawisz **R** przerywa przemianę. Przy zamykaniu drzwi na parterze spójrz jeszcze raz w lustro. [Opis zdarzenia](Horror/README.md#helena).
+**Szybkie testy** · Naciśnij **K**, aby otworzyć [konsolę administratora](Horror/README.md#konsola-administratora). Wybierz jedno z 16 ustawień. **Backspace** odtwarza je od początku. **Nowa zwykła zmiana** przywraca pełną kolejność zdarzeń.
+
+**Pierwszy kurs Heleny** · Z parteru wybierz **3**. Kiedy pasażerka wsiądzie, wybierz **0**, naciśnij **F** i obserwuj odbicie przez co najmniej 3,5 s. Klawisz **R** przerywa przemianę. Przy zamykaniu drzwi na parterze spójrz jeszcze raz w lustro. [Opis zdarzenia](Horror/README.md#helena).
 
 ## Gdzie co jest
 

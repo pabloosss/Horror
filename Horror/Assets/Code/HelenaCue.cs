@@ -4,8 +4,17 @@ namespace Winda
     // still belongs to the porter. Crossing the landing always takes priority.
     public sealed class HelenaCue
     {
-        public enum Phase { Quiet, Reserved, Boarding, Riding, Exiting, Farewell }
+        public enum Phase { Quiet, Reserved, Boarding, Riding, Exiting, Farewell, Knocking, Choice, Declined, Echo, Remnant }
         public const float BoardingSeconds = 3.6f, ExitSeconds = 3.6f, Threshold = 3.5f;
+        public const float KnockSeconds = 5f;
+        static readonly TestEvent[] Sequence =
+            { TestEvent.Helena, TestEvent.Knock, TestEvent.Twins, TestEvent.Remains, TestEvent.Arm };
+        readonly TestEvent requested;
+        readonly bool enabled;
+        int next;
+        bool refused;
+        public TestEvent Variant { get; private set; }
+        public bool Solo { get; private set; }
         public Phase State { get; private set; }
         public bool Active => State != Phase.Quiet;
         public int Queued { get; private set; } = -1;
@@ -13,22 +22,57 @@ namespace Winda
         public float Time => (float)time;
         public float Gaze => (float)gaze;
 
+        public HelenaCue(TestEvent requested = TestEvent.None)
+        {
+            this.requested = requested;
+            enabled = requested == TestEvent.None || System.Array.IndexOf(Sequence, requested) >= 0;
+        }
+
+        TestEvent Upcoming => refused ? TestEvent.Twins :
+            requested == TestEvent.None ? Sequence[next] : requested;
+
+        void Reserve()
+        {
+            Variant = Upcoming;
+            Solo = refused;
+            refused = false;
+            if (!Solo && requested == TestEvent.None) next = (next + 1) % Sequence.Length;
+            Enter(Phase.Reserved);
+        }
+
+        public bool Decide(bool accept)
+        {
+            if (State != Phase.Choice) return false;
+            refused = !accept;
+            Enter(accept ? Phase.Boarding : Phase.Declined);
+            return true;
+        }
+
         void Enter(Phase phase)
         {
             State = phase;
             time = gaze = 0;
+            if (phase == Phase.Quiet)
+            {
+                Variant = TestEvent.None;
+                Solo = false;
+            }
         }
 
         public bool Select(LiftMotion ride, int floor)
         {
-            if (State == Phase.Boarding || State == Phase.Exiting || State == Phase.Farewell)
+            if (State == Phase.Boarding || State == Phase.Exiting || State == Phase.Farewell ||
+                State == Phase.Choice || State == Phase.Declined)
             {
                 if (floor < 0 || floor >= ride.Count || floor == ride.Current) return false;
                 Queued = floor;
                 return true;
             }
-            if (!ride.Select(floor)) return false;
-            if (State == Phase.Quiet && ride.Current == 0 && floor == 3) Enter(Phase.Reserved);
+            bool trip = enabled && ride.Current == 0 && floor == 3 &&
+                (State == Phase.Quiet || State == Phase.Remnant);
+            if (!ride.Select(floor, trip && Upcoming == TestEvent.Knock)) return false;
+            // A lingering reflection owns the mirror right up to the next stop.
+            if (trip && State == Phase.Quiet) Reserve();
             return true;
         }
 
@@ -45,10 +89,33 @@ namespace Winda
             if (dt < 0f) dt = 0f;
             time += dt;
             bool open = ride.State == LiftMotion.Phase.Open;
+            if (State == Phase.Remnant && ride.Current != 0 &&
+                (open || ride.State == LiftMotion.Phase.Opening || ride.State == LiftMotion.Phase.Held))
+            {
+                if (ride.Current == 3) Reserve();
+                else Enter(Phase.Quiet);
+            }
             switch (State)
             {
                 case Phase.Reserved:
-                    if (open && ride.Current == 3) Enter(Phase.Boarding);
+                    if (ride.State == LiftMotion.Phase.Held) Enter(Phase.Knocking);
+                    else if (open && ride.Current == 3)
+                        Enter(Solo ? Phase.Echo : Variant == TestEvent.Twins ? Phase.Choice : Phase.Boarding);
+                    break;
+                case Phase.Knocking:
+                    if (Time >= KnockSeconds)
+                    {
+                        ride.OpenHeldDoors();
+                        Enter(Phase.Quiet);
+                    }
+                    break;
+                case Phase.Declined:
+                    if (open) ride.CloseAtStop();
+                    else if (ride.State == LiftMotion.Phase.Closed) Release(ride, Phase.Quiet);
+                    break;
+                case Phase.Echo:
+                    if (ride.State != LiftMotion.Phase.Closing && !(open && ride.Current == 3))
+                        Enter(Phase.Quiet);
                     break;
                 case Phase.Boarding:
                     if (Time >= BoardingSeconds) Release(ride, Phase.Riding);
@@ -61,7 +128,8 @@ namespace Winda
                     if (Time >= ExitSeconds && ride.CloseAtStop()) Enter(Phase.Farewell);
                     break;
                 case Phase.Farewell:
-                    if (ride.State == LiftMotion.Phase.Closed) Release(ride, Phase.Quiet);
+                    if (ride.State == LiftMotion.Phase.Closed)
+                        Release(ride, Variant == TestEvent.Remains ? Phase.Remnant : Phase.Quiet);
                     break;
             }
         }

@@ -4,9 +4,13 @@
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
+## Biznesmen
+
+[Oryginalny biznesmen](../Horror/Assets/Resources/Guests/Biznesmen.fbx) z 52 kośćmi jest źródłem obu wersji. [Generator](Animacje/biznesmen.py) tworzy odbicie z paszczą, zębami, językiem i pazurami. [Animacje](Animacje/biznesmen_ruch.py) trafiają do dwóch FBX w [Guests](../Horror/Assets/Resources/Guests). Zachowaj źródłowy FBX i JPG. [Eksport i testy](../ANIMACJE.md#biznesmen).
+
 ## Helena
 
-Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [wersjach do gry](../Horror/Assets/Resources/Helena) jest łącznie pięć klipów. [Instrukcja eksportu i testy](../ANIMACJE.md#helena).
+Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [wersjach do gry](../Horror/Assets/Resources/Helena) jest łącznie siedem klipów, w tym dwie różne ścieżki wejścia `Razem`. [Instrukcja eksportu i testy](../ANIMACJE.md#helena).
 
 | Źródło | Model w Meshy | Szkielet w Meshy |
 | --- | --- | --- |

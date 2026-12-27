@@ -1,0 +1,43 @@
+namespace Winda
+{
+    // One setup per button. The same clocks drive a regular shift and tests.
+    public enum TestEvent
+    {
+        None, Helena, Knock, Twins, Remains, Arm,
+        Watch, Unblinking, Fingers, BusinessRide,
+        Passage, Charge, Spider, Nurse, Stalker, Porter, Answer
+    }
+
+    public static class TestPlan
+    {
+        public static bool Business(TestEvent id) => id == TestEvent.None || id == TestEvent.Watch ||
+            id == TestEvent.Unblinking || id == TestEvent.Fingers || id == TestEvent.BusinessRide;
+        public static bool Corridor(TestEvent id) => id == TestEvent.None || id == TestEvent.Passage ||
+            id == TestEvent.Charge || id == TestEvent.Spider || id == TestEvent.Nurse || id == TestEvent.Stalker;
+        public static bool Porter(TestEvent id) =>
+            id == TestEvent.None || id == TestEvent.Porter || id == TestEvent.Answer;
+
+        public static void Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan)
+        {
+            if (Business(id))
+            {
+                if (!hasMan) return;
+                man.Tick(0f, lift, woman);
+                if (id == TestEvent.BusinessRide) man.Select(lift, woman, 4);
+                else if (id != TestEvent.None) man.Tick(BusinessCue.Duration, lift, woman);
+                return;
+            }
+            if (id == TestEvent.Passage) return;
+            if (Porter(id))
+            {
+                // Departure activates the porter. Bypass the 0 → 3 reservation.
+                lift.Select(3);
+                return;
+            }
+            if (Corridor(id)) lift.Select(id == TestEvent.Charge ? 1 : id == TestEvent.Stalker ? 4 : 2);
+            else if (woman == null || !woman.Select(lift, 3)) return;
+            // Keep the genuine arrival edge, including the delay before the knock.
+            lift.ApproachStop();
+        }
+    }
+}

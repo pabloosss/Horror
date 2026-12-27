@@ -15,7 +15,11 @@ namespace Winda
         bool moving, nextAnswer;
         float attention, away;
 
-        public MirrorCue(int floor) { this.floor = floor; }
+        public MirrorCue(int floor, bool answerFirst = false)
+        {
+            this.floor = floor;
+            nextAnswer = answerFirst;
+        }
 
         void Enter(Phase phase)
         {

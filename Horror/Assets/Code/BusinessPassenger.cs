@@ -1,10 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Phase = Winda.BusinessCue.Phase;
 
 namespace Winda
 {
-    // Pose after the operator and the encounter, before CabinMirror renders its camera.
+    // Pose after the operator and other encounters, before CabinMirror renders.
     [DefaultExecutionOrder(150), DisallowMultipleComponent]
     public sealed class BusinessPassenger : MonoBehaviour
     {
@@ -16,20 +17,29 @@ namespace Winda
         [SerializeField] Vector2 interval = new Vector2(16f, 35f);
         [SerializeField] Vector2 hold = new Vector2(2.6f, 3.5f);
 
-        const string Resource = "Guests/Biznesmen";
-        readonly WatchGesture gesture = new WatchGesture();
+        const string Human = "Guests/BiznesmenRuch", Demon = "Guests/BiznesmenDemon";
+        LiftStation station;
         PassengerRig cabin, reflection;
-        float wait;
-        bool preview;
+        ContactShadow shadow;
+        AudioSource steps;
+        AudioClip heel;
+        WatchGesture gesture;
+        Phase previous;
+        TestEvent variant;
+        bool fingersNext, watchRequested;
+        float wait, gaze;
+        int contacts;
 
-        public bool Ready()
-        {
-            if (!mirror || !mirror.Ready() || !encounter || !suit || !suit.mainTexture ||
-                !transform.parent || !mirror.transform.IsChildOf(transform.parent) ||
-                mirror.Viewer.transform.parent != transform.parent || encounter.transform.parent != transform.parent) return false;
-            var model = Resources.Load<GameObject>(Resource);
-            return model && PassengerRig.Valid(model);
-        }
+        public static bool AssetsReady() =>
+            PassengerRig.Valid(Human) && PassengerRig.Valid(Demon) &&
+            Resources.Load<Texture2D>(Demon + "_Kolor") && Resources.Load<AudioClip>("Audio/heel") &&
+            Resources.Load<Shader>("Monsters/Kontakt");
+
+        public bool Ready() =>
+            mirror && mirror.Ready() && encounter && suit && suit.mainTexture &&
+            transform.parent && GetComponentInParent<LiftStation>() && mirror.transform.IsChildOf(transform.parent) &&
+            mirror.Viewer.transform.parent == transform.parent && encounter.transform.parent == transform.parent &&
+            AssetsReady();
 
         static float Seconds(Vector2 range) => Random.Range(Mathf.Max(.1f, range.x),
             Mathf.Max(.1f, Mathf.Max(range.x, range.y)));
@@ -38,189 +48,376 @@ namespace Winda
         {
             if (!Ready())
             {
-                Debug.LogError("Sprawdź model, szkielet i materiał biznesmena oraz lustro.", this);
+                Debug.LogError("Sprawdź oba modele biznesmena, klipy, materiały i powiązanie z windą.", this);
                 enabled = false;
                 return;
             }
-            var source = Resources.Load<GameObject>(Resource);
-            cabin = Create(source, "Pasażer", CabinMirror.CabinOnly);
-            reflection = Create(source, "Odbicie", CabinMirror.ReflectionOnly);
-            wait = Seconds(firstDelay);
+            station = GetComponentInParent<LiftStation>();
+            cabin = new PassengerRig(transform, Human, suit, CabinMirror.CabinOnly);
+            reflection = new PassengerRig(transform, Demon, suit, CabinMirror.ReflectionOnly);
+            shadow = new ContactShadow(transform);
+            heel = Resources.Load<AudioClip>("Audio/heel");
+            steps = new GameObject("Biznesmen — kroki").AddComponent<AudioSource>();
+            steps.transform.SetParent(transform, false);
+            steps.playOnAwake = false;
+            steps.spatialBlend = .9f;
+            steps.minDistance = 1.3f;
+            steps.maxDistance = 7f;
+            steps.dopplerLevel = 0f;
         }
 
-        PassengerRig Create(GameObject source, string label, int layer)
+        void Hide()
         {
-            var model = Instantiate(source, transform, false);
-            model.name = label;
-            foreach (var animator in model.GetComponentsInChildren<Animator>(true))
-                animator.enabled = false;
-            MirrorActor.SetVisualLayer(model.transform, layer);
-            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            skin.sharedMaterial = suit;
-            skin.shadowCastingMode = ShadowCastingMode.Off;
-            skin.updateWhenOffscreen = true;
-            return new PassengerRig(transform, model);
+            cabin?.Hide();
+            reflection?.Hide();
+            shadow?.Hide();
+            if (steps) steps.Stop();
+            previous = Phase.Quiet;
         }
 
-        void OnEnable() => SetVisible(true);
-        void OnDisable() => SetVisible(false);
-
-        void SetVisible(bool visible)
+        void OnDisable() => Hide();
+        void OnDestroy()
         {
-            cabin?.SetVisible(visible);
-            reflection?.SetVisible(visible);
-            preview = false;
+            shadow?.Dispose();
+            cabin?.Blink.Dispose();
+            reflection?.Anomalies.Dispose();
         }
 
-        void Update() => preview = Input.GetKeyDown(KeyCode.T);
+        internal void ResetForTest()
+        {
+            Hide();
+            contacts = 0;
+            gesture = null;
+            variant = TestEvent.None;
+            fingersNext = watchRequested = false;
+            wait = gaze = 0;
+        }
 
         void LateUpdate()
         {
-            bool busy = encounter.ReservesMirror || (corridor && corridor.Active);
-            float dt = Time.deltaTime;
-            if (!gesture.Playing && !busy)
+            if (station.AdminOpen || !TestPlan.Business(station.TestEvent)) return;
+            var cue = station.Business;
+            // On a return to the lobby he is already waiting when the doors
+            // part. Start walking only once the opening is wide enough.
+            var motion = station.Motion;
+            bool waiting = !cue.Active && motion != null && motion.Current == 0 &&
+                motion.State == LiftMotion.Phase.Opening && !station.HelenaActive;
+            if (!cue.Active && !waiting)
             {
-                wait -= dt;
-                if (preview || wait <= 0f)
+                if (previous != Phase.Quiet) Hide();
+                return;
+            }
+            if (cue.Crossing || waiting)
+            {
+                bool exiting = cue.State == Phase.Exiting;
+                float t = waiting ? 0f : cue.Time;
+                cabin.Walk(exiting, t);
+                reflection.Walk(exiting, t);
+
+                // One impact for both views. The ten plants are frames
+                // 14, 27, ..., 131 at 30 Hz, with opposite leading feet.
+                if (waiting || previous != cue.State) contacts = 0;
+                int count = Mathf.Clamp(Mathf.FloorToInt((t*30f-1f)/13f), 0, 10);
+                if (count > contacts)
+                {
+                    bool left = ((count & 1) == 1) == exiting;
+                    steps.transform.position = (left ? cabin.Left : cabin.Right).position;
+                    steps.pitch = left ? .93f : .98f;
+                    steps.PlayOneShot(heel, .34f);
+                    contacts = count;
+                }
+            }
+            else Ride(cue.ReservesHall(motion));
+            shadow.Track(cabin.Left, cabin.Right, 0, Vector3.zero);
+            previous = waiting ? Phase.Boarding : cue.State;
+        }
+
+        void Ride(bool exitingSoon)
+        {
+            if (previous != Phase.Riding)
+            {
+                gesture = new WatchGesture();
+                wait = Seconds(firstDelay);
+                gaze = 0;
+                variant = station.TestEvent;
+                if (variant == TestEvent.None || variant == TestEvent.BusinessRide)
+                {
+                    variant = fingersNext ? TestEvent.Fingers : TestEvent.Unblinking;
+                    fingersNext = !fingersNext;
+                }
+                watchRequested = variant == TestEvent.Watch;
+            }
+
+            var anomaly = reflection.Anomalies;
+            bool busy = exitingSoon || encounter.ReservesMirror || (corridor && corridor.Active);
+            float dt = Time.deltaTime;
+            if (!busy && !gesture.Playing && Input.GetKeyDown(KeyCode.T)) watchRequested = true;
+            bool watching = !busy && !gesture.Playing && !watchRequested &&
+                variant != TestEvent.Watch && station.MirrorFocused && anomaly.InView(mirror);
+            gaze = Mathf.MoveTowards(gaze, watching ? 3.6f : 0f, dt * (watching ? 1f : 6f));
+
+            // T lets the reflection lower its hand before the watch moves.
+            // Automatic gestures wait for a break in the player's gaze.
+            if (!busy && !gesture.Playing && !watching && gaze == 0)
+            {
+                if (station.TestEvent != TestEvent.Unblinking && station.TestEvent != TestEvent.Fingers)
+                    wait -= dt;
+                if (watchRequested || wait <= 0f)
                 {
                     gesture.Start(Seconds(hold));
+                    watchRequested = false;
                     wait = Seconds(interval);
                 }
             }
             gesture.Tick(dt, busy);
-            // No second physics body. Only the neck and head get a different target.
-            cabin.Pose(gesture.Arm, -9f * gesture.Glance, Mathf.Lerp(4f, 41f, gesture.Glance));
-            reflection.LookAtViewer(gesture.Arm, gesture.Stare, mirror.VirtualEye);
-        }
-    }
+            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
+            float arm = weight * gesture.Arm;
+            cabin.Pose(arm, -9f * weight * gesture.Glance, 37f * weight * gesture.Glance);
+            cabin.Blink.Pose(station.Business.Time);
 
-    // Work in the passenger's frame, not in FBX bone axes. Cache both local poses once.
-    sealed class PassengerRig
-    {
-        readonly Transform root, model, neck, head, upper, lower, hand;
-        readonly Quaternion neckBind, headBind;
-        readonly ArmPose idle, watch;
-        static readonly string[] Required = {
-            "Neck", "Head", "LeftUpperArm", "LeftLowerArm", "LeftHand", "LeftMiddleProximal",
-            "RightUpperArm", "RightLowerArm", "RightHand", "RightMiddleProximal"
-        };
-
-        static Dictionary<string, Transform> Bones(GameObject actor)
-        {
-            var result = new Dictionary<string, Transform>();
-            foreach (var joint in actor.GetComponentsInChildren<Transform>(true))
-                result[joint.name] = joint;
-            return result;
+            float Ramp(float a, float b) => weight * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a,b,gaze));
+            bool stare = variant == TestEvent.Unblinking;
+            float turn = stare ? Ramp(1.05f, 3.55f) : 0;
+            reflection.LookAtViewer(arm, weight * gesture.Stare + turn, mirror.VirtualEye);
+            anomaly.Apply(stare ? Ramp(.65f, 2.1f) : 0,
+                          variant == TestEvent.Fingers ? Ramp(.42f, 3.45f) : 0, station.Business.Time);
         }
 
-        public static bool Valid(GameObject actor)
+#if UNITY_EDITOR
+        public static void Check(Transform stage, Material material)
         {
-            var skin = actor.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            if (!skin || !skin.sharedMesh) return false;
-            var bones = Bones(actor);
-            var weighted = skin.bones;
-            foreach (string key in Required)
-                if (!bones.TryGetValue(key, out var joint) || System.Array.IndexOf(weighted, joint) < 0)
+            if (!AssetsReady()) throw new System.InvalidOperationException("Brak modeli lub klipów biznesmena.");
+            var mark = new GameObject("Miejsce biznesmena").transform;
+            mark.SetParent(stage, false);
+            mark.localPosition = new Vector3(.89f, 0, .19f);
+            mark.localRotation = Quaternion.Euler(0, 173f, 0);
+            foreach (string path in new[] { Human, Demon })
+            {
+                int layer = path == Human ? CabinMirror.CabinOnly : CabinMirror.ReflectionOnly;
+                var actor = new PassengerRig(mark, path, material, layer);
+                try { actor.Check(layer); }
+                finally
+                {
+                    actor.Hide();
+                    actor.Anomalies?.Dispose();
+                    actor.Blink?.Dispose();
+                }
+            }
+        }
+#endif
+
+        sealed class PassengerRig
+        {
+            readonly Transform frame, neck, head, upper, lower, hand;
+            readonly GameObject model;
+            readonly AnimationClip enter, exit, stand;
+            readonly Quaternion neckIdle, headIdle;
+            readonly ArmPose idle, watch;
+            bool standing;
+            public readonly Transform Left, Right;
+            public readonly BusinessAnomalies Anomalies;
+            public readonly BusinessBlink Blink;
+
+            static Dictionary<string, Transform> Bones(GameObject actor)
+            {
+                var result = new Dictionary<string, Transform>();
+                foreach (var t in actor.GetComponentsInChildren<Transform>(true))
+                    result[t.name] = t;
+                return result;
+            }
+
+            static AnimationClip Clip(AnimationClip[] clips, string name, float length)
+            {
+                foreach (var clip in clips)
+                    if (clip && clip.legacy && !clip.empty && !clip.name.StartsWith("__preview__") &&
+                        clip.name.Contains(name) && Mathf.Abs(clip.length-length) < .035f) return clip;
+                return null;
+            }
+
+            public static bool Valid(string path)
+            {
+                var source = Resources.Load<GameObject>(path);
+                var skin = source ? source.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
+                if (!skin || !skin.sharedMesh) return false;
+                var bones = Bones(source);
+                var weighted = skin.bones;
+                foreach (string name in new[] { "Head", "Neck", "LeftUpperArm", "LeftLowerArm", "LeftHand",
+                    "LeftMiddleProximal", "RightUpperArm", "RightLowerArm", "RightHand", "RightMiddleProximal",
+                    "LeftFoot", "RightFoot" })
+                    if (!bones.TryGetValue(name, out var joint) || System.Array.IndexOf(weighted, joint) < 0)
+                        return false;
+                if (!bones.ContainsKey("Sole") || !bones.ContainsKey("Forward") || !bones.ContainsKey("Vertical"))
                     return false;
-            return Vector3.Distance(bones["LeftUpperArm"].position, bones["LeftLowerArm"].position) > .00001f;
-        }
-
-        public PassengerRig(Transform parent, GameObject actor)
-        {
-            root = parent;
-            model = actor.transform;
-            var bones = Bones(actor);
-            neck = bones["Neck"];
-            head = bones["Head"];
-            upper = bones["LeftUpperArm"];
-            lower = bones["LeftLowerArm"];
-            hand = bones["LeftHand"];
-            Transform middle = bones["LeftMiddleProximal"];
-            Transform right = bones["RightUpperArm"];
-            Transform elbow = bones["RightLowerArm"];
-            Transform palm = bones["RightHand"];
-
-            // The FBX is 1.75 m tall, with the origin between the soles.
-            model.localPosition = Vector3.zero;
-            model.localScale *= .220966f / Vector3.Distance(upper.position, lower.position);
-            Vector3 forward = Vector3.Cross(right.position - upper.position, root.up);
-            model.rotation = root.rotation * Quaternion.Inverse(Quaternion.LookRotation(forward, root.up)) * model.rotation;
-            neckBind = Quaternion.Inverse(root.rotation) * neck.rotation;
-            headBind = Quaternion.Inverse(root.rotation) * head.rotation;
-            RelaxFingers(bones);
-
-            Aim(right, elbow, new Vector3(.35f, -1f, -.04f), 10f);
-            Aim(elbow, palm, new Vector3(.10f, -1f, .27f));
-            Aim(palm, bones["RightMiddleProximal"], new Vector3(-.04f, -1f, .25f));
-
-            var bind = new ArmPose(this);
-            Aim(upper, lower, new Vector3(-.35f, -1f, -.04f), -10f);
-            Aim(lower, hand, new Vector3(-.10f, -1f, .27f));
-            Aim(hand, middle, new Vector3(.04f, -1f, .25f));
-            idle = new ArmPose(this);
-
-            ApplyArm(bind, bind, 0f);
-            Aim(upper, lower, new Vector3(-.31f, -.22f, .92f), 8f);
-            Aim(lower, hand, new Vector3(.80f, .42f, .59f), -50f);
-            Aim(hand, middle, new Vector3(.91f, .15f, .40f), 5f);
-            watch = new ArmPose(this);
-            Pose(0f, 0f, 4f);
-        }
-
-        void RelaxFingers(Dictionary<string, Transform> joints)
-        {
-            // Compute curl axes in the original T pose before moving the parent joints.
-            foreach (string side in new[] { "Left", "Right" })
-            foreach (string finger in new[] { "Index", "Middle", "Ring", "Little" })
-            foreach (string segment in new[] { "Distal", "Intermediate", "Proximal" })
-            {
-                if (!joints.TryGetValue(side + finger + segment, out var joint)) continue;
-                float curl = segment == "Proximal" ? 21f : 26f;
-                joint.rotation = Quaternion.AngleAxis(side == "Left" ? curl : -curl, root.forward) * joint.rotation;
+                if (path == Demon && !BusinessAnomalies.Ready(bones)) return false;
+                var clips = Resources.LoadAll<AnimationClip>(path);
+                return Clip(clips, "Wejscie", BusinessCue.Duration) && Clip(clips, "Wyjscie", BusinessCue.Duration) &&
+                    Clip(clips, "Stoi", 1f) && Clip(clips, "Zegarek", 1f);
             }
-        }
 
-        void Aim(Transform joint, Transform child, Vector3 target, float twist = 0f)
-        {
-            Vector3 axis = root.TransformDirection(target.normalized);
-            Quaternion swing = Quaternion.FromToRotation(child.position - joint.position, axis);
-            joint.rotation = Quaternion.AngleAxis(twist, axis) * swing * joint.rotation;
-        }
-
-        readonly struct ArmPose
-        {
-            public readonly Quaternion upper, lower, hand;
-            public ArmPose(PassengerRig actor)
+            public PassengerRig(Transform mark, string path, Material suit, int layer)
             {
-                upper = actor.upper.localRotation;
-                lower = actor.lower.localRotation;
-                hand = actor.hand.localRotation;
+                frame = mark;
+                model = Instantiate(Resources.Load<GameObject>(path), mark, false);
+                model.name = path == Human ? "Pasażer" : "Odbicie";
+                foreach (var animation in model.GetComponentsInChildren<Animation>(true))
+                {
+                    animation.playAutomatically = false;
+                    animation.enabled = false;
+                }
+                foreach (var animator in model.GetComponentsInChildren<Animator>(true))
+                    animator.enabled = false;
+                MirrorActor.SetVisualLayer(model.transform, layer);
+                var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                skin.sharedMaterial = suit;
+                skin.shadowCastingMode = ShadowCastingMode.Off;
+                skin.updateWhenOffscreen = true;
+
+                // The authored path includes the standing mark's position and yaw.
+                // Calibrate the FBX to the cabin, keeping the mark as a gaze frame.
+                var bones = Bones(model);
+                var sole = bones["Sole"];
+                var up = bones["Vertical"].position - sole.position;
+                var front = bones["Forward"].position - sole.position;
+                var body = model.transform;
+                body.rotation = mark.parent.rotation * Quaternion.Inverse(Quaternion.LookRotation(front, up)) * body.rotation;
+                body.localScale /= up.magnitude;
+                body.position += mark.parent.position - sole.position;
+                if (path == Human) Blink = new BusinessBlink(mark.parent, skin);
+                head = bones["Head"];
+                neck = bones["Neck"];
+                upper = bones["LeftUpperArm"];
+                lower = bones["LeftLowerArm"];
+                hand = bones["LeftHand"];
+                Left = bones["LeftFoot"];
+                Right = bones["RightFoot"];
+                var clips = Resources.LoadAll<AnimationClip>(path);
+                enter = Clip(clips, "Wejscie", BusinessCue.Duration);
+                exit = Clip(clips, "Wyjscie", BusinessCue.Duration);
+                stand = Clip(clips, "Stoi", 1f);
+                Clip(clips, "Zegarek", 1f).SampleAnimation(model, 0);
+                watch = new ArmPose(this);
+                stand.SampleAnimation(model, 0);
+                idle = new ArmPose(this);
+                neckIdle = Quaternion.Inverse(frame.rotation) * neck.rotation;
+                headIdle = Quaternion.Inverse(frame.rotation) * head.rotation;
+                if (path == Demon)
+                {
+                    Anomalies = new BusinessAnomalies(mark, bones, skin, Resources.Load<Texture2D>(Demon + "_Kolor"));
+                    stand.SampleAnimation(model, 0);
+                }
+                Hide();
             }
-        }
 
-        void ApplyArm(ArmPose from, ArmPose to, float weight)
-        {
-            upper.localRotation = Quaternion.Slerp(from.upper, to.upper, weight);
-            lower.localRotation = Quaternion.Slerp(from.lower, to.lower, weight);
-            hand.localRotation = Quaternion.Slerp(from.hand, to.hand, weight);
-        }
+            readonly struct ArmPose
+            {
+                public readonly Quaternion upper, lower, hand;
+                public ArmPose(PassengerRig actor)
+                {
+                    upper = actor.upper.localRotation;
+                    lower = actor.lower.localRotation;
+                    hand = actor.hand.localRotation;
+                }
+            }
 
-        public void SetVisible(bool visible) => model.gameObject.SetActive(visible);
+            public void Hide()
+            {
+                Anomalies?.Apply(0, 0, 0);
+                Blink?.Pose(0);
+                standing = false;
+                model.SetActive(false);
+            }
 
-        public void Pose(float arm, float yaw, float pitch)
-        {
-            ApplyArm(idle, watch, arm);
-            neck.rotation = root.rotation * Quaternion.Euler(pitch * .35f, yaw * .37f, 0f) * neckBind;
-            head.rotation = root.rotation * Quaternion.Euler(pitch, yaw, 0f) * headBind;
-        }
+            public void Walk(bool exiting, float seconds)
+            {
+                if (!model.activeSelf) model.SetActive(true);
+                if (standing)
+                {
+                    Anomalies?.Apply(0, 0, 0);
+                    Blink?.Pose(0);
+                }
+                var clip = exiting ? exit : enter;
+                clip.SampleAnimation(model, Mathf.Clamp(seconds, 0, clip.length-.0001f));
+                standing = false;
+            }
 
-        public void LookAtViewer(float arm, float stare, Vector3 virtualEye)
-        {
-            // Aim through the glass at the mirror image of the lens, not at the real lens.
-            Vector3 delta = root.InverseTransformDirection(virtualEye - neck.position) - Vector3.up * .19f;
-            float yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
-            float pitch = -Mathf.Atan2(delta.y, new Vector2(delta.x, delta.z).magnitude) * Mathf.Rad2Deg;
-            Pose(arm, stare * Mathf.Clamp(yaw, -78f, 78f), Mathf.Lerp(4f, pitch, stare));
+            // Both static references are poses of this exact rig. Stoi already
+            // has the relaxed fingers and four degrees of downward head pitch.
+            public void Pose(float arm, float yaw, float pitchDelta)
+            {
+                if (!model.activeSelf) model.SetActive(true);
+                if (!standing)
+                {
+                    stand.SampleAnimation(model, 0);
+                    standing = true;
+                }
+                upper.localRotation = Quaternion.Slerp(idle.upper, watch.upper, arm);
+                lower.localRotation = Quaternion.Slerp(idle.lower, watch.lower, arm);
+                hand.localRotation = Quaternion.Slerp(idle.hand, watch.hand, arm);
+                neck.rotation = frame.rotation * Quaternion.Euler(pitchDelta * .35f, yaw * .37f, 0f) * neckIdle;
+                head.rotation = frame.rotation * Quaternion.Euler(pitchDelta, yaw, 0f) * headIdle;
+            }
+
+            public void LookAtViewer(float arm, float stare, Vector3 virtualEye)
+            {
+                Vector3 delta = frame.InverseTransformDirection(virtualEye - neck.position) - Vector3.up * .19f;
+                float yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
+                float pitch = -Mathf.Atan2(delta.y, new Vector2(delta.x, delta.z).magnitude) * Mathf.Rad2Deg;
+                Pose(arm, stare * Mathf.Clamp(yaw, -78f, 78f), (pitch-4f) * stare);
+            }
+
+#if UNITY_EDITOR
+            public void Check(int layer)
+            {
+                Vector3 Head() => frame.parent.InverseTransformPoint(head.position);
+                Walk(false, 0);
+                float start = Head().z;
+                Walk(false, BusinessCue.Duration);
+                Vector3 stop = head.position;
+                Pose(0, 0, 0);
+                Vector3 rest = hand.position;
+                if (start - Head().z < 1.8f || Vector3.Distance(stop, head.position) > .035f ||
+                    Vector3.Distance(head.position, frame.position + frame.up*1.49f) > .15f ||
+                    model.GetComponentInChildren<SkinnedMeshRenderer>().gameObject.layer != layer)
+                    throw new System.InvalidOperationException("Sprawdź wejście i warstwy biznesmena.");
+                Pose(1, -9, 37);
+                if (Vector3.Dot(hand.position-rest, frame.up) < .35f)
+                    throw new System.InvalidOperationException("Brak gestu zegarka.");
+                if (Anomalies != null)
+                {
+                    Pose(0, 0, 0);
+                    var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+                    var block = new MaterialPropertyBlock();
+                    var finger = Bones(model)["LeftMiddleDistal"];
+                    Vector3 joint = finger.localPosition;
+                    Quaternion neutral = head.rotation;
+                    LookAtViewer(0, 1, frame.parent.TransformPoint(2.53f,1.55f,-.52f));
+                    Anomalies.Apply(1, 0, 0);
+                    skin.GetPropertyBlock(block);
+                    if (Quaternion.Angle(neutral, head.rotation) < 45 || block.GetFloat("_Gaze") < .99f ||
+                        Vector3.Distance(rest,hand.position) > .001f)
+                        throw new System.InvalidOperationException("Sprawdź oczy i obrót głowy w lustrze.");
+                    Pose(0, 0, 0);
+                    Anomalies.Apply(0, 1, 2);
+                    skin.GetPropertyBlock(block);
+                    if (block.GetFloat("_Gaze") != 0 || finger.localPosition.magnitude < 1.9f*joint.magnitude ||
+                        Vector3.Dot(hand.position-rest, frame.up) < .45f)
+                        throw new System.InvalidOperationException("Sprawdź wyciągniętą dłoń w lustrze.");
+                    Anomalies.Apply(0, 0, 0);
+                    if (Vector3.Distance(finger.localPosition,joint) > .0001f ||
+                        Vector3.Distance(rest,hand.position) > .001f)
+                        throw new System.InvalidOperationException("Dłoń nie wróciła do pozycji wyjściowej.");
+                }
+                Walk(true, 0);
+                if (Vector3.Distance(stop, head.position) > .035f)
+                    throw new System.InvalidOperationException("Skok pozycji przy wyjściu biznesmena.");
+                Walk(true, BusinessCue.Duration);
+                // He must pass behind the right jamb (x=.51, z=1.30)
+                // as seen from the operator's seat (x=0, z=-.82).
+                Vector3 end = Head();
+                if (end.z < 1.75f || end.x < .51f * (end.z + .82f) / 2.12f)
+                    throw new System.InvalidOperationException("Biznesmen zniknął na widoku.");
+            }
+#endif
         }
     }
 }

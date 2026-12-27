@@ -89,10 +89,15 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
-                var helena = Resources.Load<Shader>("Helena/Odbicie");
-                if (!helena || ShaderUtil.ShaderHasError(helena))
-                    throw new InvalidOperationException("Sprawdź materiał odbicia Heleny.");
+                foreach (string name in new[] { "Helena/Odbicie", "Helena/Wizjer" })
+                {
+                    var shader = Resources.Load<Shader>(name);
+                    if (!shader || ShaderUtil.ShaderHasError(shader))
+                        throw new InvalidOperationException("Sprawdź shader lustra " + name + ".");
+                }
                 LiftChecks.CheckHelena();
+                LiftChecks.CheckBusiness();
+                LiftChecks.CheckTestPlans();
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckMirror();
                 LiftChecks.CheckAvatar();

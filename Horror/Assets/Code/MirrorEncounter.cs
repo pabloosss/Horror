@@ -96,7 +96,7 @@ namespace Winda
 
         void LateUpdate()
         {
-            if (cue == null || station.Motion == null) return;
+            if (cue == null || station.Motion == null || station.AdminOpen || !TestPlan.Porter(station.TestEvent)) return;
             if (!mirror.isActiveAndEnabled || station.HelenaActive)
             {
                 if (cue.State != Phase.Quiet) ResetEncounter();
@@ -190,7 +190,7 @@ namespace Winda
 
         void OnGUI()
         {
-            if (cue == null) return;
+            if (cue == null || station.AdminOpen) return;
             bool prompt = cue.State == Phase.Distant && !cue.Seen && cue.TimeInState > 1.7f && cue.TimeInState < 7f;
             if (!prompt && !(cue.State == Phase.Missing && cue.TimeInState > 1.7f)) return;
             if (hint == null)
@@ -220,10 +220,13 @@ namespace Winda
             }
         }
 
-        void ResetEncounter()
+        void ResetEncounter() => ResetForTest(TestEvent.None);
+
+        internal void ResetForTest(TestEvent id)
         {
+            if (cue == null) return;
             Restore();
-            cue = new MirrorCue(eventFloor);
+            cue = new MirrorCue(eventFloor, id == TestEvent.Answer);
         }
 
         void OnDisable()

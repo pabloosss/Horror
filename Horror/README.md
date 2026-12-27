@@ -6,16 +6,34 @@
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Na parterze wciśnij **B**, aby zobaczyć przebieg Zszytego między pokojami. Po zakończeniu zdarzenia możesz wcisnąć **B** ponownie, żeby sprawdzić drugi kierunek. **G** wywołuje szarżę Zmiennika. Możesz też wybrać **1** i patrzeć na korytarz po otwarciu drzwi.
+3. Na parterze do kabiny wchodzi [biznesmen](#biznesmen). Naciśnij **F**, żeby spojrzeć w lustro, i **R**, żeby wrócić do drzwi. Wybierz **4**, żeby zobaczyć jego wyjście. Winda zapamięta wybór nawet podczas wsiadania.
+4. Po zwolnieniu progu parteru **B** uruchamia przebieg Zszytego. Przy kolejnym naciśnięciu po zakończeniu biegu zmieni się kierunek. **G** wywołuje szarżę przy otwartych drzwiach.
+
+## Konsola administratora
+
+**K** zatrzymuje grę i dźwięk. Kliknij nazwę zdarzenia albo użyj strzałek i **Enter**. **K**, **Esc** lub **Wznów** zamyka menu i zachowuje bieżący kurs. Uruchomienie testu czyści kurs, ustawia postacie i wycisza poprzednie zdarzenie. W górnym rogu pojawia się nazwa próby i krótka instrukcja. **Backspace** powtarza próbę. Aby wrócić do zwykłej gry od parteru, wybierz **Nowa zwykła zmiana**.
+
+| Grupa | Co można uruchomić |
+| --- | --- |
+| Helena | Pierwsze spojrzenie, Pukanie z drugiej strony, Dwie na raz, Odbicie zostaje, Nie ta ręka |
+| Biznesmen | Nie mruga, Za dużo palców, Zegarek, Wsiadanie i wyjście |
+| Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę |
+
+W próbach Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. W zwykłej grze pasażerowie mogą jechać razem.
 
 ## Helena
 
-1. **0 → 3.** Wyrusz z parteru. Po otwarciu drzwi na trzecim piętrze Helena wchodzi, obraca się i staje obok operatora. Spogląda w dół. Możesz wybrać **0** jeszcze w trakcie jej wsiadania. Przycisk pozostanie podświetlony.
-2. **F.** Naciśnij raz albo kliknij taflę. W lustrze blednie twarz, ciemnieją oczy i głowa obraca się w Twoją stronę. Po chwili pojawia się uśmiech. W kabinie kobieta nadal oddycha spokojnie.
-3. **3,5 s.** Patrz bez przerwy. Tylko odbicie robi krok. **R**, ponowne **F**, środkowy przycisk myszy lub odwrócenie kamery poza widok twarzy przerywają przemianę. Kolejne spojrzenie zaczyna ją od początku.
-4. **Parter.** Helena idzie dalej korytarzem. W czasie zamykania drzwi jej drugie oblicze jeszcze przez sekundę patrzy z lustra. Wybierz następne piętro albo **0**, żeby ponownie otworzyć drzwi.
+Kolejne bezpośrednie kursy **0 → 3** uruchamiają poniższe spotkania w podanej kolejności, a potem cykl się powtarza. Po wpuszczeniu Heleny odwieź ją na **0**. Możesz po drodze zatrzymać się na innym piętrze.
 
-Możesz zrobić przystanek po drodze. Dopóki Helena jedzie windą, pozostałe zdarzenia czekają. Po jej wyjściu otwórz drzwi przyciskiem **0**, żeby zobaczyć przebieg Zszytego. Zjawa stukająca w lustro nadal pojawia się podczas jazdy na **3** z piętra **1**, **2** lub **4** bez Heleny.
+| Spotkanie | Jak je sprawdzić |
+| --- | --- |
+| Pierwsze spojrzenie | Po wejściu kobiety naciśnij **F** i obserwuj ją przez 3,5 s. Tylko odbicie blednie, uśmiecha się i podchodzi. **R** przerywa przemianę. Przy zamykaniu drzwi na parterze widać ostatnie spojrzenie. |
+| Pukanie z drugiej strony | Drzwi pozostają zamknięte przez 5 s. Podczas pukania naciśnij **F**. Tylko w odbiciu pojawia się wizjer, za którym stoi demon. Po otwarciu drzwi korytarz jest pusty. |
+| Dwie na raz | Przed windą stoi jedna kobieta. **F** pokazuje dwie. **E** wpuszcza pasażerkę. Demon idzie za nią tylko w lustrze i staje bliżej. **Q** zamyka drzwi. Po odmowie wybierz **0**, potem **3**. Przy następnym spotkaniu zobaczysz tylko demona w lustrze. |
+| Odbicie zostaje | Wróć na **0** i poczekaj na wyjście kobiety. Spójrz w lustro, wybierz inne piętro i obserwuj odbicie aż do przyjazdu. |
+| Nie ta ręka | Po wejściu Heleny przyjrzyj się dłoni w lustrze. Wydłużona ręka powoli się unosi przez około 5 s. **R** przywraca widok kabiny. |
+
+Gdy Helena przechodzi przez drzwi, ostatni wybór piętra pozostaje w kolejce. Po jej wyjściu drzwi zamykają się na postoju. Możesz je ponownie otworzyć klawiszem **0**. Zjawa stukająca w lustro pojawia się podczas jazdy na **3** z piętra **1**, **2** lub **4** bez Heleny.
 
 ## Gdzie pojawia się potwór
 
@@ -24,17 +42,20 @@ Możesz zrobić przystanek po drodze. Dopóki Helena jedzie windą, pozostałe z
 | **0** | Wróć z dowolnego piętra na parter, poczekaj na otwarcie drzwi i popatrz na korytarz przez około 0,6 s. | Słychać klamkę. Zszyty wybiega z pokoju 01, odwraca głowę w stronę windy i wpada do pokoju 02. Drzwi trzaskają. Przy kolejnym spotkaniu biegnie w drugą stronę. |
 | **1** | Po otwarciu drzwi patrz w głąb korytarza przez około 1,7 s. | Zmiennik pochyla się, przyspiesza środkiem przejścia i wyciąga ręce przy progu. Gasną kolejne lampy w korytarzu. Przy powtórce może ruszyć szybciej. |
 | **2** | Popatrz na korytarz przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Wróć na piętro drugi raz. | Pielęgniarka podnosi rękę w lustrze. W drzwiach pajęczak obniża tułów i doskakuje do kabiny. Przy powrocie zamieniają się rolami. Pielęgniarka zaczyna od dwóch wolnych kroków i przyspiesza. Jeśli cały czas patrzysz na korytarz, po około 6 s potwór też ruszy. |
-| **0 → 3 → 0** | Po wejściu Heleny wciśnij **F** i obserwuj przez 3,5 s. | Zmiana twarzy i krok w lustrze. Powrót na parter kończy [kurs Heleny](#helena). |
+| **0 → 3 → 0** | Po zatrzymaniu na trzecim piętrze porównaj drzwi i odbicie. | Jeden z [pięciu wariantów kursu Heleny](#helena). |
 | **1, 2 lub 4 → 3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
 | **4** | Spójrz na postać. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz. Gdy postać jest przy progu, patrz na nią albo po pół sekundy naciśnij **F**. | Zmiennik podchodzi, gdy odwracasz wzrok. Na końcu sięga po Ciebie albo pojawia się za Tobą w odbiciu. |
 
-Na początku gry parter jest spokojny. Przy powrocie na parter zdarzenie można przegapić, jeśli przez 18 s patrzy się poza korytarz. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
+Na początku gry Zszyty czeka na ręczne wywołanie. Po powrocie na parter poczekaj, aż biznesmen zwolni przejście. To zdarzenie można przegapić, jeśli przez 18 s patrzy się poza korytarz. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
 
 ## Sterowanie
 
 | Klawisz | Działanie |
 | --- | --- |
-| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro na postoju. Gdy Helena przekracza próg, winda zapamiętuje ostatni wybór |
+| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro na postoju. Gdy pasażer przekracza próg, winda zapamiętuje ostatni wybór |
+| K | Otwórz konsolę lub wróć bez przerywania kursu |
+| Backspace | Powtórz aktywny test |
+| E lub Q | W zdarzeniu „Dwie na raz” wpuść pasażerkę albo zamknij drzwi |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
 | B | Odtwórz przebieg między pokojami na parterze przy otwartych drzwiach, poza innym zdarzeniem |
 | G | Przy otwartych drzwiach i poza innym zdarzeniem wywołaj szarżę w korytarzu |
@@ -54,13 +75,16 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 ## Biznesmen
 
-Biznesmen jedzie z Tobą od parteru. Pierwszy raz zerka na zegarek po 4–7 sekundach od startu. Po zakończeniu gestu czeka losowo od 16 do 35 sekund. Może sprawdzać godzinę także na postoju. Gdy wybierzesz kurs Heleny lub piętro ze Zmiennikiem, pasażer spokojnie opuszcza rękę. Kolejny gest będzie możliwy po zakończeniu spotkania.
+Na parterze biznesmen podchodzi z korytarza i staje przy lustrze. **W kabinie jest człowiekiem przez cały kurs. W lustrze od pierwszego kroku widać demona.** Obaj poruszają się w tym samym rytmie, także podczas wyjścia na **4**. Biznesmen skręca za prawą framugę, a dopiero potem pojawia się Zmiennik. Przy kolejnym otwarciu drzwi na parterze biznesmen może ponownie wsiąść.
 
-Wybierz **Winda → Kabina → Biznesmen**. Parametry **First Delay**, **Interval** i **Hold** to zakresy czasów w sekundach. **Hold** określa, jak długo pasażer trzyma rękę w górze. Wartości X i Y oznaczają dolną i górną granicę.
+Przy kolejnych wejściach zmienia się reakcja odbicia na około 3,5 s patrzenia w lustro.
 
-Komponent `BusinessPassenger` wczytuje `Assets/Resources/Guests/Biznesmen.fbx` i tworzy w trybie Play dwa widoki postaci. Oba korzystają z jednej siatki i materiału, a `WatchGesture` synchronizuje ruch ramion. Głowa i szyja odbicia podążają za pozycją oczu gracza odbitą względem lustra. Odbicie utrzymuje kontakt wzrokowy odrobinę dłużej, kiedy biznesmen już opuszcza rękę.
+- **Nie mruga** — człowiek mruga, demon utrzymuje otwarte oczy. Złote punkty w oczach gasną. Odbicie powoli obraca głowę w stronę gracza.
+- **Za dużo palców** — palce wydłużają się, dłoń unosi się w stronę tafli, a palce zginają się jeden po drugim. Ręka w kabinie zachowuje zwykłe proporcje.
 
-Biznesmen ma 52 kości i 7823 trójkąty. Tarcza stanowi część modelu. Ruch nakłada kod na szkielet w pozie spoczynkowej. W ustawieniach importu pozostaw wyłączone **Optimize Game Objects**, aby zachować dostęp do kości. Tekstura 2048 × 2048 znajduje się w osobnym pliku JPG obok FBX.
+W spokojnej chwili naciśnij **T**. Kiedy człowiek sprawdza godzinę, jego odbicie patrzy na gracza. Pierwszy raz zerknie na zegarek 4–7 s po zajęciu miejsca. Następne gesty dzieli 16–35 s. Obserwacja anomalii i inne zdarzenia wstrzymują odliczanie. W **Winda → Kabina → Biznesmen** zmienisz opóźnienie pierwszego gestu (**First Delay**), odstępy (**Interval**) oraz czas uniesienia ręki (**Hold**).
+
+[Modele z animacjami](Assets/Resources/Guests) korzystają z dwóch kopii tego samego szkieletu. [Instrukcja eksportu i testy](../ANIMACJE.md#biznesmen).
 
 ## Model gracza
 
@@ -83,6 +107,6 @@ Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActo
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. Wybierz **Sprawdź kurs biznesmena** i **Sprawdź scenariusze panelu testowego**, aby sprawdzić pasażerów oraz ustawienia konsoli. W Play sprawdź odbicia, dźwięk i powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

@@ -33,11 +33,12 @@ namespace Winda
         static readonly float[] SpiderPlants = { .29f, .53f, .95f, 1.17f, 1.40f, 1.61f, 1.80f };
         static readonly float[] NursePlants = { .51f, 1.05f, 1.35f, 1.61f, 1.86f, 2.12f, 2.4f };
 
-        public CorridorCue(int chargeFloor, int stalkFloor, int pairFloor = 2)
+        public CorridorCue(int chargeFloor, int stalkFloor, int pairFloor = 2, bool nurseFirst = false)
         {
             this.chargeFloor = chargeFloor;
             this.stalkFloor = stalkFloor;
             this.pairFloor = pairFloor;
+            alternate = nurseFirst;
         }
 
         static float Ease(float x)

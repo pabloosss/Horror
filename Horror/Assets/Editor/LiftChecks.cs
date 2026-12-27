@@ -5,6 +5,7 @@ using Phase = Winda.LiftMotion.Phase;
 using Cue = Winda.MirrorCue.Phase;
 using Hall = Winda.CorridorCue.Phase;
 using Guest = Winda.HelenaCue.Phase;
+using Business = Winda.BusinessCue.Phase;
 
 namespace Winda
 {
@@ -12,6 +13,105 @@ namespace Winda
     {
         const int Count = 5;
         const float Spacing = 3.2f, Epsilon = .0001f;
+
+        [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
+        public static void CheckTestPlans()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var woman = new HelenaCue(id);
+                var man = new BusinessCue();
+                var hall = new CorridorCue(1, 4, nurseFirst: id == TestEvent.Nurse);
+                var mirror = new MirrorCue(3, answerFirst: id == TestEvent.Answer);
+                float dt = 1f / fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Panel testowy, {id}, {fps} FPS. Piętro {lift.Current}, cel {lift.Target}, drzwi {lift.State}.");
+                }
+                void Advance(float seconds)
+                {
+                    for (int i = 0; i < Mathf.CeilToInt(seconds * fps); ++i)
+                    {
+                        lift.Tick(dt);
+                        woman.Tick(dt, lift, false);
+                        if (TestPlan.Business(id)) man.Tick(dt, lift, woman);
+                        if (TestPlan.Porter(id) && !woman.Active) mirror.Tick(dt, lift.State, lift.Target, true);
+                        if (TestPlan.Corridor(id))
+                        {
+                            var state = woman.Active || man.ReservesHall(lift) ? Phase.Closed : lift.State;
+                            hall.Tick(dt, state, lift.Current, true, false);
+                        }
+                    }
+                }
+
+                TestPlan.Begin(id, lift, man, woman, true);
+                bool lobby = lift.State == Phase.Open && lift.Current == 0;
+                switch (id)
+                {
+                    case TestEvent.None:
+                    case TestEvent.BusinessRide:
+                        Check(lobby && man.State == Business.Boarding && !woman.Active);
+                        Advance(4.5f);
+                        Check(man.State == Business.Riding);
+                        if (id == TestEvent.None)
+                            Check(lift.State == Phase.Open && TestPlan.Corridor(id) && TestPlan.Porter(id));
+                        else
+                        {
+                            Check(lift.State == Phase.Closing && lift.Target == 4);
+                            Advance(9f);
+                            Check(man.State == Business.Exiting && lift.State == Phase.Open && !hall.Active);
+                        }
+                        break;
+                    case TestEvent.Watch:
+                    case TestEvent.Unblinking:
+                    case TestEvent.Fingers:
+                        Check(lobby && man.State == Business.Riding && man.Queued < 0 && !woman.Active);
+                        break;
+                    case TestEvent.Passage:
+                        Check(lobby && TestPlan.Corridor(id) && !woman.Active && !man.Active);
+                        var passage = new RoomPassageCue();
+                        passage.Tick(dt, lift.State, lift.Current, false, true, false);
+                        Check(passage.Active);
+                        break;
+                    case TestEvent.Porter:
+                    case TestEvent.Answer:
+                        Check(lift.State == Phase.Closing && lift.Target == 3 && !woman.Active && !man.Active);
+                        Advance(1.2f);
+                        Check(mirror.State == Cue.Knocking && mirror.AnswerKnocks == (id == TestEvent.Answer));
+                        Advance(5f);
+                        Check(mirror.State == Cue.Close);
+                        break;
+                    case TestEvent.Charge:
+                    case TestEvent.Stalker:
+                    case TestEvent.Spider:
+                    case TestEvent.Nurse:
+                        Check(lift.State == Phase.Moving && !woman.Active && !man.Active && lift.DoorOpen == 0f);
+                        Advance(.6f);
+                        Check(lift.State == Phase.Opening && hall.Active);
+                        if (id == TestEvent.Charge) Check(lift.Current == 1 && hall.State == Hall.Waiting);
+                        else if (id == TestEvent.Stalker) Check(lift.Current == 4 && hall.State == Hall.Stalking);
+                        else Check(lift.Current == 2 && hall.State == Hall.Pair && hall.SpiderInHall == (id == TestEvent.Spider));
+                        break;
+                    default:
+                        Check(lift.State == Phase.Moving && lift.Target == 3 && !man.Active &&
+                            woman.State == Guest.Reserved && woman.Variant == id);
+                        Advance(.6f);
+                        if (id == TestEvent.Knock)
+                            Check(lift.State == Phase.Held && woman.State == Guest.Knocking && lift.DoorOpen == 0f);
+                        else
+                        {
+                            Check(lift.State == Phase.Opening);
+                            Advance(1f);
+                            Check(woman.State == (id == TestEvent.Twins ? Guest.Choice : Guest.Boarding));
+                        }
+                        break;
+                }
+            }
+            Debug.Log("Sprawdzono start wszystkich zdarzeń panelu i powrót do zwykłej zmiany przy 24, 60 i 144 FPS.");
+        }
 
         [MenuItem("Hotel/Sprawdź model gracza")]
         public static void CheckAvatar()
@@ -70,6 +170,95 @@ namespace Winda
                 }
             }
             Debug.Log("Sprawdzono gest, spojrzenie w lustrze i przerwanie gestu przez Zmiennika.");
+        }
+
+        [MenuItem("Hotel/Sprawdź kurs biznesmena")]
+        public static void CheckBusiness()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var guest = new BusinessCue();
+                var helena = new HelenaCue();
+                var hall = new CorridorCue(1, 4);
+                var rooms = new RoomPassageCue();
+                float dt = 1f / fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Biznesmen, {fps} FPS, {lift.Current} → {lift.Target}, {lift.State}, {guest.State}, {guest.Time:F3} s.");
+                }
+                void Frame()
+                {
+                    lift.Tick(dt);
+                    helena.Tick(dt, lift, false);
+                    guest.Tick(dt, lift, helena);
+                    var state = helena.Active || guest.ReservesHall(lift) ? Phase.Closed : lift.State;
+                    hall.Tick(dt, state, lift.Current, true, false);
+                    if (!guest.Crossing) rooms.Tick(dt, lift.State, lift.Current, true, false, helena.Active);
+                    if (guest.Crossing)
+                    {
+                        Check(lift.State == Phase.Open && lift.DoorOpen == 1f && !hall.Active && !rooms.Active);
+                        Check(!helena.Active || helena.State == Guest.Riding);
+                    }
+                }
+                void Arrive(int floor, Business expected)
+                {
+                    for (int i = 0; i < fps * 12 && lift.State != Phase.Open; ++i) Frame();
+                    Check(lift.State == Phase.Open && lift.Current == floor && guest.State == expected);
+                }
+                void Cross()
+                {
+                    int frames = 0;
+                    while (guest.Crossing && frames < fps * 5) { Frame(); ++frames; }
+                    Check(!guest.Crossing && guest.Queued == -1 && Math.Abs(frames * dt - 4.4f) <= dt + Epsilon);
+                }
+                bool Select(int floor) => guest.Select(lift, helena, floor);
+
+                guest.Tick(0f, lift, helena);
+                Check(guest.State == Business.Boarding && Select(1) && Select(2));
+                Check(!Select(0) && !Select(Count) && guest.Queued == 2);
+                Cross();
+                Arrive(2, Business.Riding);
+                Check(Select(0));
+                Arrive(0, Business.Riding);
+                Check(Select(4));
+                Arrive(4, Business.Exiting);
+                Cross();
+                Check(!guest.Active && hall.State == Hall.Stalking);
+                Check(Select(1));
+                Arrive(1, Business.Quiet);
+                Check(Select(0));
+                Arrive(0, Business.Boarding);
+                Cross();
+                for (int i = 0; i < fps; i++) Frame();
+                Check(guest.State == Business.Riding && rooms.Active);
+
+                // Queue a departure during each crossing. Helena still gets the
+                // complete 0→3 reservation and an unobstructed exit at the lobby.
+                Check(Select(4));
+                Arrive(4, Business.Exiting);
+                Check(Select(0));
+                Cross();
+                Arrive(0, Business.Boarding);
+                Check(Select(3));
+                Cross();
+                Check(helena.State == Guest.Reserved);
+                Arrive(3, Business.Riding);
+                Check(helena.State == Guest.Boarding && Select(4));
+                for (int i = 0; i < fps * 5 && helena.State == Guest.Boarding; ++i) Frame();
+                Arrive(4, Business.Exiting);
+                Check(Select(0));
+                Cross();
+                Arrive(0, Business.Quiet);
+                Check(helena.State == Guest.Exiting);
+                for (int i = 0; i < fps * 6 && helena.Active; ++i) Frame();
+                Check(!guest.Active && lift.State == Phase.Closed && Select(0));
+                Arrive(0, Business.Boarding);
+                Cross();
+                Check(guest.State == Business.Riding);
+            }
+            Debug.Log("Sprawdzono wejście, wyjście i powrót biznesmena, wybór pięter, korytarz i kurs z Heleną.");
         }
 
         [MenuItem("Hotel/Sprawdź zdarzenie w lustrze")]
@@ -154,7 +343,7 @@ namespace Winda
             foreach (int fps in new[] { 24, 60, 144 })
             {
                 var lift = new LiftMotion(Count, Spacing, 1f, 2f);
-                var cue = new HelenaCue();
+                var cue = new HelenaCue(TestEvent.Helena);
                 float dt = 1f / fps;
                 void Check(bool ok)
                 {
@@ -228,7 +417,102 @@ namespace Winda
                     lift.DoorOpen == 0f && cue.Queued == -1);
                 Arrive(3, Guest.Boarding);
             }
-            Debug.Log("Sprawdzono wejście Heleny, próg spojrzenia, reset, przystanek pośredni, kolejkę i finał.");
+            CheckHelenaVariants();
+            Debug.Log("Sprawdzono pięć wariantów kursu Heleny, próg spojrzenia, kolejkę pięter i oba wybory przy drzwiach.");
+        }
+
+        static void CheckHelenaVariants()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var cue = new HelenaCue();
+                float dt = 1f / fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Wariant Heleny, {fps} FPS, {lift.Current} → {lift.Target}, {lift.State}, {cue.Variant}, {cue.State}.");
+                }
+                void Frame()
+                {
+                    lift.Tick(dt);
+                    cue.Tick(dt, lift, true);
+                    if (cue.State == Guest.Knocking)
+                        Check(lift.State == Phase.Held && lift.DoorOpen == 0f && Math.Abs(lift.Height - 3 * Spacing) < Epsilon);
+                }
+                void Until(Func<bool> done)
+                {
+                    for (int i = 0; i < fps * 16 && !done(); ++i) Frame();
+                    Check(done());
+                }
+                void Go(int floor)
+                {
+                    Check(cue.Select(lift, floor));
+                    Until(() => lift.Current == floor && lift.State == Phase.Open);
+                }
+
+                // Play a full rotation. A refused passenger adds a solo visit
+                // without consuming the next regular encounter.
+                Go(3);
+                Check(cue.Variant == TestEvent.Helena);
+                Go(0);
+                Until(() => lift.State == Phase.Closed);
+                Check(cue.Select(lift, 3) && cue.Variant == TestEvent.Knock);
+                Until(() => cue.State == Guest.Knocking);
+                Check(!cue.Select(lift, 2));
+                for (int i = 1; i < 5 * fps; ++i) Frame();
+                Check(cue.State == Guest.Knocking);
+                Frame();
+                Check(!cue.Active && lift.State == Phase.Opening && lift.DoorOpen == 0f);
+                Until(() => lift.State == Phase.Open);
+                Go(0);
+                Go(3);
+                Check(cue.State == Guest.Choice && !cue.Solo && cue.Decide(false) && !cue.Decide(true));
+                Until(() => lift.State == Phase.Closed);
+                Go(0);
+                Check(cue.Select(lift, 3) && cue.Solo && cue.Variant == TestEvent.Twins);
+                Until(() => lift.State == Phase.Open);
+                Check(cue.State == Guest.Echo && !cue.Decide(true));
+                Go(0);
+                Check(!cue.Active);
+                Go(3);
+                Check(cue.Variant == TestEvent.Remains);
+                Go(0);
+                Check(cue.Select(lift, 3));
+                Until(() => cue.State == Guest.Remnant);
+                Until(() => lift.Current == 3);
+                Check(cue.State == Guest.Remnant && lift.State == Phase.Moving);
+                Until(() => cue.State == Guest.Riding);
+                Check(cue.Variant == TestEvent.Arm);
+                Until(() => cue.Gaze >= HelenaCue.Threshold);
+                cue.Tick(dt, lift, false);
+                Check(cue.Gaze == 0f);
+                Go(0);
+                Until(() => lift.State == Phase.Closed);
+                Go(3);
+                Check(cue.Variant == TestEvent.Helena);
+
+                lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                cue = new HelenaCue(TestEvent.Twins);
+                Go(3);
+                Check(cue.Select(lift, 0) && lift.State == Phase.Open && cue.Decide(true));
+                Check(cue.State == Guest.Boarding && cue.Queued == 0);
+                Until(() => cue.State == Guest.Riding);
+                Check(lift.State == Phase.Closing && !cue.Solo && cue.Variant == TestEvent.Twins);
+                Until(() => lift.State == Phase.Closed);
+                cue = new HelenaCue(TestEvent.Remains);
+                Go(3);
+                Go(0);
+                Until(() => lift.State == Phase.Closed);
+                Go(0);
+                Check(cue.State == Guest.Remnant);
+                Go(1);
+                Check(!cue.Active);
+                cue = new HelenaCue(TestEvent.Porter);
+                Go(0);
+                Go(3);
+                Check(!cue.Active);
+            }
         }
 
         [MenuItem("Hotel/Sprawdź przebieg na parterze")]

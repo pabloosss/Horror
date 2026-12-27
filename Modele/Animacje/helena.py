@@ -1,7 +1,7 @@
 """Blender 4.3: blender -b -t 4 -P Modele/Animacje/helena.py
 Use -- Helena or -- Usmiech for one rig. Distances are in metres.
-The origin of each clip is the passenger's mark in the cabin. Footprints
-are in Unity X/Z, the Blender figure faces -Y, its anatomical left is +X.
+Razem uses the cabin origin. Other clips use the passenger's standing mark.
+Footprints use Unity X/Z. The Blender figure faces -Y, anatomical left is +X.
 """
 from math import radians, pi, sin, cos, sqrt
 from pathlib import Path
@@ -55,8 +55,16 @@ def footprint(mark, sign):
     return V((-x, -z, 0.)) + rz(yaw) @ V((sign*.092, 0., 0.)), yaw
 
 
-def walk(t, leaving):
-    marks = EXIT if leaving else ENTRY
+# Separate routes through the same opening. These marks use the cabin origin
+# for both characters. The second follows once the first has cleared the sill.
+PAIR = [(-.59,1.79,164), (-.54,1.52,166), (-.465,1.16,171),
+        (-.41,.78,173), (-.37,.39,146), (-.37,.02,68), (-.37,.02,68)]
+FOLLOW = [(-1.31,1.855,115), (-.965,1.80,90), (-.54,1.72,119),
+          (-.23,1.42,142), (-.064,1.075,125), (.27,.86,105), (.27,.86,105)]
+
+
+def walk(t, leaving, route=None):
+    marks = route or (EXIT if leaving else ENTRY)
     count = len(marks)-1
     frame = min(float(count), max(0., (t-.04)/.44))
     i = min(count-1, int(frame))
@@ -77,18 +85,20 @@ def walk(t, leaving):
     center = (a.lerp(b, u) + fixed)*.5
     yaw = .5*(yf+mix(ya, yb, ease(0, 1, u)))
     travel = min(1., (a-b).length/.68)
-    amp = ease(0, .85, frame) * (1 if leaving else 1-ease(6.6, 8, frame))
+    amp = ease(0, .85, frame) * (1 if leaving else 1-ease(count-1.4, count, frame))
     swing = moving*cos(pi*u)*amp
     center += rz(yaw) @ V((-.025*moving*sin(pi*u), 0., .020*sin(pi*u)**2*travel))
     # Head leads the turn. Keep the gaze lowered on the way in.
-    lead = -25*ease(4.5, 6, frame)*(1-ease(6, 7.6, frame)) if not leaving else -18*sin(pi*min(1., frame/2))
+    lead = -25*ease(count-3.5, count-2, frame)*(1-ease(count-2, count-.4, frame)) if not leaving else -18*sin(pi*min(1., frame/2))
     return feet, center, yaw, swing, amp, lead
 
 
 def pose(rest, label, t):
     demon = label in ('Krok', 'Spojrzenie')
-    stepping = label in ('Wejscie', 'Wyjscie')
-    if stepping:
+    if label in ('Pierwsza','Druga'):
+        behind = label == 'Druga'
+        feet, center, yaw, swing, amp, lead = walk(t-(.90 if behind else 0), False, FOLLOW if behind else PAIR)
+    elif label in ('Wejscie', 'Wyjscie'):
         feet, center, yaw, swing, amp, lead = walk(t, label == 'Wyjscie')
     else:
         feet = {k: (*footprint(STAND,k), 0) for _, k in SIDES}
@@ -177,7 +187,7 @@ def pose(rest, label, t):
     return hip,p
 
 
-def bake(obj, body, label, frames):
+def bake(obj, body, label, frames, sampler=pose):
     action = bpy.data.actions.new(label)
     action.use_fake_user = True
     obj.animation_data.action = action
@@ -186,7 +196,7 @@ def bake(obj, body, label, frames):
     basis = {b.name:b.matrix_local.to_quaternion() for b in bones}
     previous = {}
     for f in range(frames+1):
-        hip, rotations = pose(rest, label, f/FPS)
+        hip, rotations = sampler(rest, label, f/FPS)
         for bone in bones:
             n = bone.name
             if n not in rotations: continue
@@ -241,7 +251,8 @@ def build(name):
     assert len(rig.data.bones) == 52 and body.modifiers[0].object == rig
     tex = next(n for n in body.active_material.node_tree.nodes if n.type == 'TEX_IMAGE')
     path = OUT/(name+'_Kolor.png')
-    path.write_bytes(tex.image.packed_file.data)
+    raw = tex.image.packed_file.data
+    if not path.exists() or path.read_bytes() != raw: path.write_bytes(raw)
     tex.image = bpy.data.images.load(str(path), check_existing=False)
     # Measured in the original meshes. The three non-deforming locators
     # stay with the skull and make eye shading independent of FBX bone roll.
@@ -260,6 +271,9 @@ def build(name):
     rig.animation_data_create()
     actions = [('Krok',135), ('Spojrzenie',180)] if demon else [('Wejscie',108),('Postoj',180),('Wyjscie',138)]
     for label,frames in actions: bake(rig, body, label, frames)
+    role = 'Druga' if demon else 'Pierwsza'
+    def twins(rest, label, t): return pose(rest, role, t)
+    bake(rig, body, 'Razem', 108, twins)
     for tag,position in [('Sole',(0,0,0)), ('Vertical',(0,0,1)), ('Forward',(0,-1,0))]:
         locator = bpy.data.objects.new(tag,None)
         bpy.context.collection.objects.link(locator)

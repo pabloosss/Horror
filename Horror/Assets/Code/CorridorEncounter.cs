@@ -17,7 +17,7 @@ namespace Winda
 
         CorridorCue cue;
         RoomPassage passage;
-        bool previewPassage;
+        bool previewPassage, startPassage;
         BellhopModel monster;
         ContactShadow shadow;
         MonsterRig spider, nurse;
@@ -96,10 +96,11 @@ namespace Winda
 
         void Update()
         {
-            preview = Input.GetKeyDown(KeyCode.G) && !Active && !mirrorEncounter.ReservesMirror &&
+            bool free = !station.AdminOpen && TestPlan.Corridor(station.TestEvent) && !Active &&
+                !mirrorEncounter.ReservesMirror && !station.Business.Crossing &&
                 station.Motion != null && station.Motion.State == LiftMotion.Phase.Open;
-            previewPassage = !preview && Input.GetKeyDown(KeyCode.B) && !Active && !mirrorEncounter.ReservesMirror &&
-                station.Motion != null && station.Motion.State == LiftMotion.Phase.Open && station.Motion.Current == 0;
+            preview = free && Input.GetKeyDown(KeyCode.G);
+            previewPassage = free && !preview && Input.GetKeyDown(KeyCode.B) && station.Motion.Current == 0;
             if (preview || previewPassage) station.FaceDoors();
         }
 
@@ -113,13 +114,13 @@ namespace Winda
         void LateUpdate()
         {
             var ride = station.Motion;
-            if (ride == null || cue == null) return;
+            if (ride == null || cue == null || station.AdminOpen || !TestPlan.Corridor(station.TestEvent)) return;
             Phase prior = cue.State;
             int steps = cue.Steps;
             bool reflected = cue.Reflected;
-            // Intermediate stops belong to Helena. Keep the hallway clock in transit
-            // so that no other visitor starts when the doors open for her.
-            var hallState = station.HelenaActive ? LiftMotion.Phase.Closed : ride.State;
+            // Delay the hallway's arrival edge while passengers use the doorway.
+            var hallState = station.HelenaActive || station.Business.ReservesHall(ride)
+                ? LiftMotion.Phase.Closed : ride.State;
             cue.Tick(Time.deltaTime, hallState, ride.Current, cue.Active && InView(), preview,
                 cue.Active && mirrorEncounter.WatchingClose);
             bool watchingLobby = false;
@@ -129,7 +130,12 @@ namespace Winda
                     RoomPassageCue.Midpoint,1.4f,RoomPassageCue.Depth));
                 watchingLobby = p.z > 0 && p.x > .10f && p.x < .90f && p.y > .10f && p.y < .90f;
             }
-            passage?.Tick(ride,watchingLobby,previewPassage,cue.Active || mirrorEncounter.ReservesMirror);
+            // Do not consume the lobby's first open frame while the businessman boards.
+            if (!station.Business.Crossing)
+            {
+                passage?.Tick(ride,watchingLobby,previewPassage || startPassage,cue.Active || mirrorEncounter.ReservesMirror);
+                startPassage = false;
+            }
             Phase now = cue.State;
             if (now == Phase.Quiet)
             {
@@ -313,7 +319,7 @@ namespace Winda
 
         void OnGUI()
         {
-            if (cue == null || !cue.NeedsAttention && !cue.SuggestTurn) return;
+            if (cue == null || station.AdminOpen || !cue.NeedsAttention && !cue.SuggestTurn) return;
             if (hint == null)
                 hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
             hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .021f), 14, 26);
@@ -354,12 +360,16 @@ namespace Winda
             fixtures = null;
         }
 
-        void OnDisable()
+        internal void ResetForTest(TestEvent id)
         {
             Restore();
             passage?.Reset();
-            if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
+            preview = previewPassage = false;
+            startPassage = id == TestEvent.Passage;
+            if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor, id == TestEvent.Nurse);
         }
+
+        void OnDisable() => ResetForTest(TestEvent.None);
 
         void OnDestroy()
         {
