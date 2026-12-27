@@ -25,6 +25,7 @@ namespace Winda
         [Header("Kabina")]
         [SerializeField] Transform cabin;
         [SerializeField] Camera eyes;
+        [SerializeField] OperatorAvatar player;
         [SerializeField] DoorPair doors;
         [SerializeField] MeshRenderer indicator;
 
@@ -143,11 +144,17 @@ namespace Winda
             previousMouse = mouse;
             focus = Mathf.MoveTowards(focus, lookingAtMirror ? 1f : 0f, Time.deltaTime / .38f);
             float t = Mathf.SmoothStep(0f, 1f, focus);
-            eyes.transform.localPosition = Vector3.Lerp(seat, mirrorView.localPosition, t);
+            Vector3 position = Vector3.Lerp(seat, mirrorView.localPosition, t);
             Quaternion aim = Quaternion.Slerp(initialRotation, mirrorView.localRotation, t);
-            eyes.transform.localRotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch, 0, 0);
+            Quaternion rotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch, 0, 0);
+            if (player) position = player.AlignView(position, rotation);
+            eyes.transform.localPosition = position;
+            eyes.transform.localRotation = rotation;
             eyes.fieldOfView = Mathf.Lerp(normalFov, focusFov, t);
         }
+
+        public bool PlayerReady() => player && player.Ready() && player.transform.parent == cabin &&
+                                     eyes && eyes.transform.parent == cabin;
 
         void ApplyPose()
         {

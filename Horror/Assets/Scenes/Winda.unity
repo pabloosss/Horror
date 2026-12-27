@@ -75,6 +75,7 @@ MonoBehaviour:
   m_EditorClassIdentifier:
   cabin: {fileID: 100004}
   eyes: {fileID: 100007}
+  player: {fileID: 100853}
   mirrorGlass: {fileID: 100839}
   mirrorView: {fileID: 100842}
   focusFov: 56
@@ -146,6 +147,7 @@ Transform:
   - {fileID: 100798}
   - {fileID: 100842}
   - {fileID: 100844}
+  - {fileID: 100852}
   m_Father: {fileID: 100002}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &100005
@@ -175,7 +177,7 @@ Transform:
   m_GameObject: {fileID: 100005}
   serializedVersion: 2
   m_LocalRotation: {x: 0.03473883, y: 0.09578737, z: -0.00334497, w: 0.99478983}
-  m_LocalPosition: {x: 0, y: 1.51, z: -0.82}
+  m_LocalPosition: {x: 0, y: 1.5420905, z: -0.82}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15036,7 +15038,7 @@ Transform:
   m_GameObject: {fileID: 100841}
   serializedVersion: 2
   m_LocalRotation: {x: -0.03291997, y: 0.65543461, z: 0.02861689, w: 0.75399126}
-  m_LocalPosition: {x: 0.095, y: 1.55, z: -0.33}
+  m_LocalPosition: {x: 0.095, y: 1.55921802, z: -0.33}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -15156,12 +15158,59 @@ Transform:
   m_GameObject: {fileID: 100847}
   serializedVersion: 2
   m_LocalRotation: {x: 0.0, y: 0, z: 0, w: 1.0}
-  m_LocalPosition: {x: 1.01, y: 0, z: -0.55}
+  m_LocalPosition: {x: 1.01, y: 0, z: -0.73}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 100844}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &100851
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 100852}
+  - component: {fileID: 100853}
+  m_Layer: 0
+  m_Name: "Gracz"
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &100852
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100851}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.0, y: 0, z: 0, w: 1.0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 100004}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &100853
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100851}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d0f846b5c62b5859873dc8d9edcab614, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  bodyMesh: {fileID: 4900000, guid: 979d56240405500f987d49af94944520, type: 3}
+  headMesh: {fileID: 4900000, guid: 8df62429428a586cb5e4adf438f5f237, type: 3}
+  uniform: {fileID: 2100000, guid: e1e0b79c88b858bfbf1f573ed89c2c4a, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

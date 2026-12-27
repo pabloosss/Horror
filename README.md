@@ -1,10 +1,11 @@
-# Zmiennik • Lustro
+# Zmiennik • Operator windy
 
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Na parterze wybierz **3**. Po trzech stuknięciach naciśnij **F** i przez dwie sekundy patrz na odbicie. Wróć do widoku drzwi klawiszem **R**.
+3. Naciśnij **F**, żeby zobaczyć swoje odbicie. Przytrzymaj prawy przycisk myszy i lekko się rozejrzyj. **R** przywraca widok na drzwi.
+4. Na parterze wybierz **3**. Po trzech stuknięciach naciśnij **F** i przez dwie sekundy patrz na odbicie. Wróć do widoku drzwi klawiszem **R**.
 
 Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. Jeśli przytrzymasz spojrzenie przez 1,65 s, światło na moment przygaśnie i postać pojawi się przy samej tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. Potem można spokojnie jechać dalej.
 
@@ -23,7 +24,13 @@ Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. J
 
 W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
 
-W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. W obiekcie **Winda → Kabina → Zmiennik** są dwa znaczniki pozycji potwora. Pole **Event Floor** w komponencie `MirrorEncounter` ustala piętro zdarzenia. Model 3D jest nieruchomy, obrócony w stronę widza w odbiciu. Sterujesz kamerą operatora, który nie ma jeszcze własnego modelu.
+W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. W obiekcie **Winda → Kabina → Zmiennik** są dwa znaczniki pozycji potwora. Pole **Event Floor** w komponencie `MirrorEncounter` ustala piętro zdarzenia. Model 3D jest nieruchomy, obrócony w stronę widza w odbiciu.
+
+## Model gracza
+
+**Winda → Kabina → Gracz** ma komponent `OperatorAvatar`. W trybie Play powstają dwa elementy modelu. Tułów jest widoczny z perspektywy gracza oraz w odbiciu. Kamera gracza znajduje się na wysokości oczu, dlatego głowę widać tylko w lustrze.
+
+Głowa podąża za myszą, a ramiona obracają się w mniejszym zakresie przy spojrzeniu w bok. Przy dużym pochyleniu kamery głowa zatrzymuje się na 24°. Model ma około 1,70 m wysokości. Obie części korzystają z jednego materiału `Operator`. Siatki i tekstura są w `Assets/Resources/Operator`. Ruch szyi jest sterowany kodem. Model nie ma pełnego szkieletu, animacji rąk ani chodu.
 
 ## Jak działa lustro
 
@@ -40,10 +47,9 @@ Dla przyszłego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorAc
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Osobne testy są w menu **Hotel → Sprawdź ruch windy** oraz **Hotel → Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź oba warianty spotkania i powrót oświetlenia do normalnego poziomu.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź oba warianty spotkania i powrót oświetlenia do normalnego poziomu.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.
-
 
 ## Zawartość repozytorium
 

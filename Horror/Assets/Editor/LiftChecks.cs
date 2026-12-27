@@ -11,6 +11,26 @@ namespace Winda
         const int Count = 5;
         const float Spacing = 3.2f, Epsilon = .0001f;
 
+        [MenuItem("Hotel/Sprawdź model gracza")]
+        public static void CheckAvatar()
+        {
+            foreach (int pitch in new[] { -62, -24, -5, 0, 4, 24, 60 })
+            for (int yaw = -180; yaw <= 180; yaw += 2)
+            {
+                Quaternion aim = Quaternion.Euler(pitch, yaw, 0f);
+                OperatorAvatar.Solve(aim, out var body, out var face, out var eye);
+                Quaternion rotation = Quaternion.Inverse(body) * face;
+                Vector3 pivot = OperatorAvatar.Neck - rotation * OperatorAvatar.Neck;
+                Vector3 point = body * (pivot + rotation * OperatorAvatar.Eyes);
+                Vector3 forward = Quaternion.Euler(Mathf.Clamp(pitch, -24, 24), yaw, 0f) * Vector3.forward;
+                if ((point - eye).sqrMagnitude > 1e-8f ||
+                    Vector3.Dot(face * Vector3.back, forward) < .9999f ||
+                    Vector3.Angle(body * Vector3.back, face * Vector3.back) > 40.1f)
+                    throw new InvalidOperationException($"Błędna pozycja operatora przy obrocie {yaw} i pochyleniu {pitch}.");
+            }
+            Debug.Log("Sprawdzono oś obrotu głowy, kierunek spojrzenia i pozycję oczu.");
+        }
+
         [MenuItem("Hotel/Sprawdź zdarzenie w lustrze")]
         public static void CheckMirror()
         {

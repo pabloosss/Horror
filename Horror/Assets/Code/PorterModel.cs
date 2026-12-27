@@ -4,7 +4,7 @@ using UnityEngine.Rendering;
 
 namespace Winda
 {
-    // One static mesh. The instance owns the mesh, the scene owns the material.
+    // Each part owns its runtime mesh. Materials and source assets belong to the scene.
     public sealed class PorterModel : MonoBehaviour
     {
         Mesh model;
@@ -18,8 +18,14 @@ namespace Winda
                 return null;
             }
 
+            return CreatePart(parent, layer, material, data, "Zmiennik");
+        }
+
+        internal static Transform CreatePart(Transform parent, int layer, Material material,
+                                             TextAsset data, string partName)
+        {
             Mesh mesh = ReadMesh(data);
-            var go = new GameObject("Zmiennik") { layer = layer };
+            var go = new GameObject(partName) { layer = layer };
             go.transform.SetParent(parent, false);
             go.AddComponent<PorterModel>().model = mesh;
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -41,7 +47,7 @@ namespace Winda
             int triangles = reader.ReadInt32();
             if (count < 3 || count > 65535 || triangles <= 0 ||
                 8L + count * 20L + triangles * 6L != reader.BaseStream.Length)
-                throw new InvalidDataException("Nieprawidłowy rozmiar siatki Zmiennika.");
+                throw new InvalidDataException("Nieprawidłowy rozmiar siatki " + data.name);
 
             var positions = new Vector3[count];
             var uv = new Vector2[count];
@@ -55,10 +61,10 @@ namespace Winda
             {
                 indices[i] = reader.ReadUInt16();
                 if (indices[i] >= count)
-                    throw new InvalidDataException("Nieprawidłowy indeks siatki Zmiennika.");
+                    throw new InvalidDataException("Nieprawidłowy indeks siatki " + data.name);
             }
 
-            var mesh = new Mesh { name = "Zmiennik", vertices = positions, uv = uv, triangles = indices };
+            var mesh = new Mesh { name = data.name, vertices = positions, uv = uv, triangles = indices };
             mesh.RecalculateNormals();
             mesh.UploadMeshData(true);
             return mesh;

@@ -38,6 +38,8 @@ namespace Winda
                     {
                         if (!station.Ready())
                             throw new InvalidOperationException("Brak powiązań w komponencie LiftStation.");
+                        if (!station.PlayerReady())
+                            throw new InvalidOperationException("Sprawdź model operatora i powiązanie z kamerą.");
                         found++;
                     }
                     foreach (var mirror in root.GetComponentsInChildren<CabinMirror>(true))
@@ -73,6 +75,7 @@ namespace Winda
                 }
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckMirror();
+                LiftChecks.CheckAvatar();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }
             finally
