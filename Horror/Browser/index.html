@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0c0a08">
+<title>Zmiennik • Nocna zmiana</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{color-scheme:dark;--ivory:#eee1c5;--brass:#d3ad73;--edge:#ae804787}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:#050504;color:var(--ivory);font-family:Jost,Arial,sans-serif;user-select:none;display:grid;place-items:center}
+main{width:min(100vw,177.684vh);width:min(100vw,177.684dvh);aspect-ratio:1672/941;position:relative;overflow:hidden;container-type:inline-size;background:#100d08;isolation:isolate;touch-action:none}
+canvas,.veil,.layer{position:absolute;inset:0;width:100%;height:100%}
+canvas{display:block;touch-action:none}
+.veil{background:linear-gradient(90deg,rgba(8,7,5,.95) 0%,rgba(12,9,6,.83) 29%,rgba(9,8,7,.54) 49%,transparent 73%),linear-gradient(0deg,#06040290,transparent 30%);pointer-events:none}
+[hidden]{display:none!important}
+.layer{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:0 6.7cqw;pointer-events:none}
+.layer>*{pointer-events:auto}
+button{border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;padding:0;position:relative}
+button:focus-visible,input:focus-visible{outline:2px solid var(--brass);outline-offset:.4cqw}
+.micro,.action,.secondary,.who,.hint,.stamp,.endmark{font-family:Jost,sans-serif;text-transform:uppercase;letter-spacing:.21em;font-size:1.04cqw}
+.micro{display:flex;gap:1.4cqw;align-items:center;color:var(--brass);letter-spacing:.32em}
+.micro:before{content:'';display:block;width:3.3cqw;height:1px;background:var(--brass)}
+h1,h2,.phrase,.quote{font-family:CormorantGaramond,Georgia,serif;font-weight:400;margin:0}
+h1{font-size:9.25cqw;letter-spacing:.034em;line-height:1.16;margin:.3cqw 0 0 -.28cqw;text-shadow:0 .2cqw 2cqw #0009}
+h2{font-size:5.7cqw;line-height:1.15;margin:1.2cqw 0 1.6cqw}
+.stamp{opacity:.79;font-size:.98cqw;letter-spacing:.36em;padding:.6cqw 0 4.7cqw .38cqw}
+nav{display:flex;flex-direction:column;align-items:stretch;gap:1.4cqw}
+.action{display:flex;align-items:center;justify-content:center;gap:1.25cqw;min-width:21.3cqw;background:linear-gradient(112deg,#362713ad,#1b160d77);border:1px solid #c8a265b0;text-align:center;padding:1.22cqw 1.8cqw;transition:background .22s,color .22s}
+.action:hover,.action:focus-visible{background:var(--ivory);color:#32220d}
+.action svg{width:1.05cqw;height:1.25cqw;fill:currentColor}
+.secondary{align-self:flex-start;letter-spacing:.15em;font-size:1.02cqw;padding:.55cqw 0;border-bottom:1px solid #dfb37440;color:#d4be99}
+.secondary:hover{color:white;border-color:white}
+#tools{display:flex;gap:1.1cqw;position:absolute;right:3.2cqw;bottom:2.9cqw;align-items:center}
+#tools button,#pauseButton{display:grid;place-items:center;border:1px solid #c5aa7d66;height:3.45cqw;width:3.45cqw;background:#08080766;color:#eadabb;transition:background .18s,color .18s}
+#tools button:hover,#pauseButton:hover{background:#eadabb;color:#382713}
+#tools svg,#pauseButton svg{width:1.6cqw;height:1.6cqw;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+#pauseButton{position:absolute;right:1.3cqw;top:1.25cqw;opacity:0}
+#pauseButton:hover,#pauseButton:focus-visible{opacity:1}
+#sound[aria-pressed=true] .wave,#sound[aria-pressed=false] .cross{display:none}
+#pause,#how,#end{max-width:64cqw}
+.row{display:flex;width:34cqw;gap:1cqw;align-items:center;padding:.7cqw 0;border-bottom:1px solid #dfbb732e;font-size:1.34cqw;letter-spacing:.025em;justify-content:space-between}
+.row b{font-weight:400;color:var(--brass)}
+input[type=range]{accent-color:#c49c64;margin:0;width:15cqw;cursor:pointer}
+input[type=checkbox]{accent-color:#c49c64;width:1.35cqw;height:1.35cqw}
+.endmark{margin:0 0 2cqw;font-size:1.14cqw;letter-spacing:.21em;color:#e3ba84}
+.quote{font-size:2cqw;max-width:36cqw;margin:0 0 2cqw;line-height:1.22}
+#dialog{position:absolute;bottom:0;left:0;right:0;text-align:center;pointer-events:none;background:linear-gradient(0deg,#050402ec,transparent);padding:4.7cqw 10% 2.45cqw;opacity:0;transition:opacity .28s;text-shadow:0 2px 6px #000,0 0 12px #000}
+#dialog.show{opacity:1}
+.who{font-size:.96cqw;color:#e9bf81;letter-spacing:.32em;margin-bottom:.54cqw}
+.phrase{font-size:2.22cqw;line-height:1.12;color:#fff4db;text-wrap:balance;-webkit-text-stroke:.025cqw currentColor}
+.hint{margin:.77cqw 0 0;font-size:.94cqw;color:#d5c8b3;letter-spacing:.16em}
+#tooltip{position:absolute;transform:translate(-50%,0);padding:.46cqw 1cqw;background:#100d09dd;color:#f6e5c4;border-top:1px solid var(--edge);pointer-events:none;white-space:nowrap;letter-spacing:.06em;font-size:1.12cqw}
+#rot{display:none}
+@media (pointer:coarse){#pauseButton{opacity:.7}.hint,.who,.micro,.stamp,.secondary,.action{font-size:1.35cqw}.phrase{font-size:2.6cqw}.row{font-size:1.65cqw;width:42cqw}#tools button,#pauseButton{width:5cqw;height:5cqw}}
+@media (orientation:portrait){#rot{position:fixed;bottom:10vh;display:block;color:#b29b7a;font-size:15px}}
+</style>
+<main id="game">
+<canvas width="1672" height="941" aria-label="Winda hotelowa. Piętra od zera do czterech. Spacja odbiera telefon."></canvas>
+<div id="dialog" role="status" aria-live="polite"><div id="speaker" class="who"></div><div id="line" class="phrase"></div><div id="hint" class="hint"></div></div>
+<div id="tooltip" hidden></div>
+<button id="pauseButton" aria-label="Pauza" title="Pauza (Esc)" hidden><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+<div class="veil"></div>
+<section class="layer" id="title">
+<div class="micro">Hotel Polonez</div>
+<h1>ZMIENNIK</h1>
+<div class="stamp">Warszawa &nbsp;·&nbsp; Listopad 1995</div>
+<nav>
+<button class="action" id="start"><svg viewBox="0 0 16 19"><path d="M8 0L16 8H0ZM8 19L16 11H0Z"/></svg><span id="startText">Rozpocznij zmianę</span></button>
+<button class="secondary" id="fresh" hidden>Nowa zmiana</button>
+<button class="secondary" id="manual">Jak grać</button>
+</nav>
+</section>
+<section class="layer" id="pause" hidden>
+<div class="micro" id="time">Hotel Polonez</div>
+<h2>Przerwa</h2>
+<p class="quote" id="objective"></p>
+<label class="row">Głośność<input type="range" min="0" max="100" step="1" id="volume" value="80"></label>
+<label class="row">Ogranicz miganie światła<input type="checkbox" id="calm"></label>
+<div style="height:2.1cqw"></div>
+<nav><button class="action" id="resume">Wróć do windy</button><button class="secondary" id="guide">Jak grać</button><button class="secondary" id="home">Menu główne</button></nav>
+</section>
+<section class="layer" id="how" hidden>
+<div class="micro">Instrukcja dla windziarza</div><h2>Nocna zmiana</h2>
+<p class="quote">Zawoź gości na wybrane piętra. Gdy zadzwoni recepcja, podnieś słuchawkę. Miej oko na lustro.</p>
+<div class="row"><span>Wybór piętra</span><b>Kliknij przycisk lub 0 – 4</b></div>
+<div class="row"><span>Telefon</span><b>Kliknij lub Spacja</b></div>
+<div class="row"><span>Przyjrzyj się</span><b>Kliknij lustro lub korytarz</b></div>
+<div class="row"><span>Oddal widok</span><b>Kliknij ponownie</b></div>
+<div class="row"><span>Pauza i ustawienia</span><b>Esc</b></div>
+<div style="height:2cqw"></div><button class="action" id="back">Wróć</button>
+</section>
+<section class="layer" id="end" hidden>
+<div class="micro">Hotel Polonez &nbsp;·&nbsp; 06:00</div>
+<h2>Koniec zmiany</h2>
+<p class="quote">W księdze dyżurów widzisz swój podpis. Ktoś wpisał cię już na następną noc.</p>
+<div class="endmark" id="report"></div>
+<nav><button class="action" id="again">Zacznij od nowa</button><button class="secondary" id="return">Menu główne</button></nav>
+</section>
+<div id="tools">
+<button id="sound" title="Dźwięk (M)" aria-label="Wycisz" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="wave" d="M16 8a6 6 0 0 1 0 8M19 5a10 10 0 0 1 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg></button>
+<button id="fullscreen" title="Pełny ekran (F)" aria-label="Pełny ekran"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+</div>
+</main>
+<div id="rot">Obróć ekran do poziomu, żeby widzieć całą kabinę.</div>
+<!--LICENSES-->
+<script>
+'use strict';
+const assets=/*DATA*/;
+/*GAME*/
+</script>
+</html>
