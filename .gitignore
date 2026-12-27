@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+desktop.ini
+*~
+*.orig
+/Modele/Unreal/*/Binaries/
+/Modele/Unreal/*/DerivedDataCache/
+/Modele/Unreal/*/Intermediate/
+/Modele/Unreal/*/Saved/

@@ -25,12 +25,26 @@ namespace Winda
         [MenuItem("Hotel/Poprzedni prototyp/Importuj pasażera")]
         public static void ImportGuest()
         {
-            string modelFolder = "Humano_01BusinessOffice_01_Rhino";
-            string folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "..", modelFolder));
-            if (!Directory.Exists(folder)) folder = Path.GetFullPath(Path.Combine(Application.dataPath, "..", modelFolder));
-            string obj = Path.Combine(folder, "ObjFbx", "Humano_01Business_01_30K.obj");
-            string jpg = Path.Combine(folder, "Maps", "Humano_01Business_01_Diffuse01.jpg");
-            if (!File.Exists(obj) || !File.Exists(jpg)) return;
+            const string oldName = "Humano_01BusinessOffice_01_Rhino";
+            string project = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string[] candidates = {
+                Path.GetFullPath(Path.Combine(project, "..", "..", "Modele", "Humano")),
+                Path.Combine(project, "..", "..", oldName),
+                Path.Combine(project, "..", oldName),
+                Path.Combine(project, oldName)
+            };
+            const string meshFile = "Humano_01Business_01_30K.obj";
+            const string textureFile = "Humano_01Business_01_Diffuse01.jpg";
+            string folder = Array.Find(candidates, path =>
+                File.Exists(Path.Combine(path, "ObjFbx", meshFile)) &&
+                File.Exists(Path.Combine(path, "Maps", textureFile)));
+            if (folder == null)
+            {
+                Debug.LogWarning("Brak plików w Modele/Humano. Prototyp użyje grafiki zastępczej.");
+                return;
+            }
+            string obj = Path.Combine(folder, "ObjFbx", meshFile);
+            string jpg = Path.Combine(folder, "Maps", textureFile);
             try
             {
                 Mesh m = ParseObj(obj);
