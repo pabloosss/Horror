@@ -6,6 +6,6 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
-    path: Assets/Scenes/Hotel.unity
-    guid: 51ea4ae93f79bc593b3f09d5df8abbf5
+    path: Assets/Scenes/Winda.unity
+    guid: 7732f41531ca5878b15d267cac398552
   m_configObjects: {}

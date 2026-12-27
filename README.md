@@ -1,38 +1,35 @@
-# Zmiennik
+# Zmiennik • Winda
 
-Warszawa, listopad 1995. Zaczynasz nocny dyżur w windzie hotelu Polonez. Gość prosi na drugie piętro. Patrzy na zegarek. Przez chwilę masz wrażenie, że w lustrze patrzy prosto na ciebie.
+## Uruchomienie w Unity 6
 
-Pierwsza wersja obejmuje jedną zmianę od 22:00 do 06:00, pięć poziomów (0–4), 13 kursów i sześć telefonów z recepcji. Po pomyłce po prostu wybierz właściwe piętro. Gra nie ma walki, śmierci ani limitu czasu na decyzje.
+1. W Unity Hub dodaj katalog `Horror` zawierający foldery `Assets`, `Packages` i `ProjectSettings`. Wersja projektu to 6000.0.40f1 z wbudowanym rendererem.
+2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`.
+3. Naciśnij **Play**. Kabina stoi na parterze z otwartymi drzwiami. Kliknij **4** na panelu, poczekaj na otwarcie drzwi i wybierz **0**, żeby wrócić.
 
-## Szybki start w przeglądarce
+## Sterowanie
 
-W głównym katalogu repozytorium wykonaj w Node.js polecenie
+| Klawisz | Działanie |
+| --- | --- |
+| Lewy przycisk myszy lub cyfry 0–4 | Wybór piętra |
+| Przytrzymany prawy przycisk myszy i ruch myszy | Rozejrzenie się z miejsca operatora |
+| R lub środkowy przycisk myszy | Powrót do widoku na drzwi i panel |
 
-```sh
-node Horror/Browser/pack.mjs
-```
+## Scena
 
-Otwórz powstały plik `Horror/Browser/dist/Zmiennik.html` w Chrome lub Edge. Gra działa offline. Skrypt pakuje grafiki, dźwięki, czcionki i scenariusz do jednego pliku bez instalowania pakietów. Plik `Browser/index.html` jest szablonem dla skryptu.
+W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe. Obiekty można edytować przed włączeniem Play.
 
-Klikaj przyciski pięter lub użyj klawiszy **0–4**. Telefon odbierasz kliknięciem albo **spacją**. Kliknij lustro lub korytarz, żeby przyjrzeć się szczegółom. Kolejne kliknięcie oddala widok. **Esc** otwiera pauzę i ustawienia, **F** przełącza pełny ekran, a **M** wycisza dźwięk. Pauza pozwala ograniczyć miganie światła. Gra zapisuje postęp lokalnie, jeśli przeglądarka zezwala na zapis. Otwórz ponownie ten sam plik w tym samym profilu.
+Po wybraniu piętra drzwi kabiny i przystanku zamykają się razem. Kabina rusza, przyspiesza i hamuje. Wskaźnik pokazuje najbliższe piętro. Po zatrzymaniu otwierają się drzwi kabiny i tylko tego przystanku. Kolejne piętro wybierasz po pełnym otwarciu drzwi. Kamera pozostaje w kabinie.
 
-## Projekt Unity 3D
+W komponencie `LiftStation` można zmienić czas otwierania drzwi i prędkość jazdy. Rozstaw pięter i szerokość skrzydła odpowiadają geometrii sceny. Zmieniając te wymiary, dopasuj też obiekty w hierarchii.
 
-1. W Unity Hub dodaj katalog `Horror` zawierający `Assets`, `Packages` i `ProjectSettings`. Projekt jest przygotowany dla Unity 6 (6000.0.40f1) i wbudowanego renderera.
-2. Otwórz `Assets/Scenes/Hotel.unity` i wybierz **Play**. Skrypt buduje kabinę po rozpoczęciu gry. Jeśli edytor pyta o obsługę wejścia, projekt korzysta z klasycznego Input Managera.
-3. Uruchom zmianę klawiszem **Enter**. Przytrzymaj prawy przycisk myszy i przeciągnij, aby się rozejrzeć. Kółko przybliża obraz, **R** przywraca kamerę, **Tab** przypomina cel. Piętra, telefon, pauza i wyciszenie działają jak w wersji przeglądarkowej.
-4. Wybierz **Hotel → Sprawdź zasoby**. Po zainstalowaniu modułu budowania dla Windows wybierz **Hotel → Zbuduj wersję Windows x64**. Wynikiem jest katalog `Builds/Windows` z plikiem `Zmiennik.exe` i wymaganymi plikami obok niego.
+## Kontrola projektu
 
-Wersja Unity tworzy geometrię kabiny i korytarza, fizyczne przyciski i lustro z osobną kamerą. Wersja przeglądarkowa składa widok z warstw 2D i ma własne sterowanie kamerą. Oba warianty korzystają z tych samych kwestii, scenariusza i dźwięków. Wygląd i drobne zdarzenia różnią się między wersjami. Zapisy są osobne.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, siatki, materiały i shader cyfr. Test ruchu obejmuje 20 tras przy krokach czasowych odpowiadających 24, 60 i 144 FPS. Sam test ruchu uruchomisz też przez **Hotel → Sprawdź ruch windy**.
 
-Postacie są nieruchome. Edytor próbuje zaimportować model 30K OBJ z sąsiedniego folderu `Humano_01BusinessOffice_01_Rhino` do lokalnego katalogu `GuestCache`. Gdy go brakuje, gra dysponuje zastępczą sylwetką. Materiały potwora z katalogu `Monster` pozostają w formacie Unreal. Zmiennik korzysta z własnej grafiki. Dialogi są wyświetlane jako polskie napisy. Czcionki przeglądarkowe są dołączone z licencjami w `Horror/Browser/fonts`.
+**Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.
 
-## Scenariusz i sprawdzanie zmian
+## Zawartość repozytorium
 
-W `Horror/Assets/Resources/Data/night.json` każda pozycja określa godzinę, piętro odbioru i docelowe, pasażera, wydarzenie, kwestię i ewentualny telefon po dojeździe. Grafik prowadzi przez całą zmianę. Drobne dźwięki oraz czas pojawienia się części zjawisk zmieniają się pomiędzy rozgrywkami.
+Projekt Unity znajduje się w katalogu **Horror**. W ustawieniach kompilacji aktywna jest tylko scena **Winda**. W tej scenie nie ma pasażerów, telefonu, zdarzeń fabularnych ani mechanik horroru.
 
-```sh
-node Horror/Browser/check.mjs
-```
-
-Test symuluje zmianę przy krokach czasowych odpowiadających 24, 60 i 144 FPS. Sprawdza obsługę pomyłek, telefony, działanie zapisu i dotarcie do świtu. Po zmianie danych lub grafiki uruchom ponownie skrypt pakujący. Kompilację Unity i docelową wydajność trzeba zweryfikować w edytorze.
+Poprzedni prototyp pozostaje w `Assets/Scenes/Hotel.unity`. Jego narzędzia znajdziesz w menu **Hotel → Poprzedni prototyp**. Import dodatkowego modelu gościa dotyczy tylko starszego prototypu. Wcześniejsza wersja przeglądarkowa jest zachowana w katalogu `Browser`.

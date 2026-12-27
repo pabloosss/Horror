@@ -16,16 +16,13 @@ namespace Winda
         const string Cache = "Assets/Resources/GuestCache";
         const string Scene = "Assets/Scenes/Hotel.unity";
 
-        [InitializeOnLoadMethod]
-        static void Register() => EditorApplication.delayCall += ImportOnce;
-
         static void ImportOnce()
         {
             if (!EditorApplication.isPlayingOrWillChangePlaymode && !File.Exists(Cache + "/Guest.asset"))
                 ImportGuest();
         }
 
-        [MenuItem("Hotel/Importuj pasażera")]
+        [MenuItem("Hotel/Poprzedni prototyp/Importuj pasażera")]
         public static void ImportGuest()
         {
             string modelFolder = "Humano_01BusinessOffice_01_Rhino";
@@ -105,7 +102,7 @@ namespace Winda
             return m;
         }
 
-        [MenuItem("Hotel/Sprawdź zasoby")]
+        [MenuItem("Hotel/Poprzedni prototyp/Sprawdź zasoby")]
         public static void Validate()
         {
             void Require<T>(string resource) where T : UnityEngine.Object
@@ -137,7 +134,7 @@ namespace Winda
             Debug.Log("Zmiennik. Sprawdzono zasoby oraz grafik ("+night.rides.Length+" kursów).");
         }
 
-        [MenuItem("Hotel/Zbuduj wersję Windows x64")]
+        [MenuItem("Hotel/Poprzedni prototyp/Zbuduj wersję Windows x64")]
         public static void Windows()
         {
             ImportOnce();
