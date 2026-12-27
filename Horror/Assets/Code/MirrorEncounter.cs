@@ -30,7 +30,7 @@ namespace Winda
         public int EventFloor => eventFloor;
         public Vector3 ClosePosition => closeMark.position;
         public bool WatchingClose => mirror.isActiveAndEnabled && LookingAt(ClosePosition);
-        public bool ReservesMirror => isActiveAndEnabled &&
+        public bool ReservesMirror => (station && station.HelenaActive) || isActiveAndEnabled &&
             ((cue != null && cue.State != Phase.Quiet) ||
              (station && station.Motion != null && station.Motion.State == LiftMotion.Phase.Closing &&
               station.Motion.Target == eventFloor));
@@ -97,7 +97,7 @@ namespace Winda
         void LateUpdate()
         {
             if (cue == null || station.Motion == null) return;
-            if (!mirror.isActiveAndEnabled)
+            if (!mirror.isActiveAndEnabled || station.HelenaActive)
             {
                 if (cue.State != Phase.Quiet) ResetEncounter();
                 return;

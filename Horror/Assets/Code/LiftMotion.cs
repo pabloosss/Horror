@@ -4,13 +4,14 @@ namespace Winda
 {
     public sealed class LiftMotion
     {
-        public enum Phase { Open, Closing, Moving, Opening }
+        public enum Phase { Open, Closing, Moving, Opening, Closed }
 
         readonly int count;
         readonly double spacing, doorSeconds, speed;
         int origin;
         double elapsed, distance, ramp, travelSeconds;
 
+        public int Count => count;
         public int Current { get; private set; }
         public int Target { get; private set; }
         public float Height { get; private set; }
@@ -31,13 +32,30 @@ namespace Winda
 
         public bool Select(int floor)
         {
-            if (State != Phase.Open || floor < 0 || floor >= count || floor == Current) return false;
+            if ((State != Phase.Open && State != Phase.Closed) || floor < 0 || floor >= count) return false;
+            if (floor == Current)
+            {
+                if (State == Phase.Open) return false;
+                // The lobby button reopens the doors after the passenger leaves.
+                elapsed = doorSeconds;
+                State = Phase.Opening;
+                return true;
+            }
             origin = Current;
             Target = floor;
             distance = Math.Abs(Target - origin) * spacing;
             ramp = Math.Min(0.45, distance / speed);
             travelSeconds = distance / speed + ramp;
-            elapsed = 0;
+            elapsed = State == Phase.Closed ? doorSeconds : 0;
+            State = State == Phase.Closed ? Phase.Moving : Phase.Closing;
+            return true;
+        }
+
+        public bool CloseAtStop()
+        {
+            if (State != Phase.Open) return false;
+            origin = Target = Current;
+            elapsed = travelSeconds = 0;
             State = Phase.Closing;
             return true;
         }
@@ -46,7 +64,7 @@ namespace Winda
 
         public void Tick(float dt)
         {
-            if (State == Phase.Open || !(dt > 0)) return;
+            if (State == Phase.Open || State == Phase.Closed || !(dt > 0)) return;
             // One clock for the whole trip preserves time across phase boundaries.
             elapsed += dt;
             if (elapsed < doorSeconds)
@@ -55,6 +73,12 @@ namespace Winda
                 return;
             }
 
+            if (State == Phase.Closing && origin == Target)
+            {
+                State = Phase.Closed;
+                DoorOpen = 0f;
+                return;
+            }
             double t = elapsed - doorSeconds;
             if (t < travelSeconds)
             {

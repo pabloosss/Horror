@@ -6,6 +6,8 @@
 
 | Postać | Źródło i odtwarzanie |
 | --- | --- |
+| [Helena](Horror/Assets/Resources/Helena/Helena.fbx) | 30 800 trójkątów. Wchodzi, obraca się, spokojnie oddycha i wychodzi. |
+| [Uśmiech](Horror/Assets/Resources/Helena/Usmiech.fbx) | 22 612 trójkątów. W lustrze zmienia postawę, przenosi ciężar na prawą stopę i robi krok lewą. |
 | [Zszyty](Horror/Assets/Resources/Monsters/Zszyty.fbx) | 17 kości i dwa klipy Legacy, po 97 próbek przy 60 kl./s. Głowa skręca w stronę windy niezależnie od kierunku biegu. |
 | [Długoręki Zmiennik](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, oryginalny bieg w miejscu `Running` w trybie Legacy, 39 klatek przy 60 kl./s. [BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyznacza rozmiar i kierunek z pozy wiązania szkieletu, następnie łączy bieg z przygotowaniem i sięgnięciem do kabiny. |
 | [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości w FBX, 87 ścieżek obrotu w [PielegniarkaRuch.bytes](Horror/Assets/Resources/Monsters/PielegniarkaRuch.bytes). Nierówne obciążenie nóg, przechył głowy, dłoń przy twarzy, przyspieszenie i zamach. |
@@ -13,6 +15,20 @@
 | [Zjawa za ramieniem](Horror/Assets/Resources/Porter/PorterMesh.bytes) | [PorterModel](Horror/Assets/Code/PorterModel.cs) przypisuje wagi i tworzy w grze szkielet z dziewięcioma węzłami. Postać podnosi głowę, dociska dłoń do tafli lub odpowiada pukaniem. |
 | [Biznesmen](Horror/Assets/Resources/Guests/Biznesmen.fbx) | 52 kości. `BusinessPassenger` steruje gestem z zegarkiem i rozdziela kierunki spojrzenia pasażera i jego odbicia. |
 | [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia obracają się zgodnie z kamerą. Głowę widać tylko w lustrze. |
+
+## Helena
+
+[HelenaCue](Horror/Assets/Code/HelenaCue.cs) rezerwuje lustro przy wyborze **3** na parterze. Wsiadanie trwa 3,6 s. Pełny kurs powrotny daje czas na krok po 3,5 s obserwacji. Wybranie celu w trakcie wsiadania lub wysiadania ustawia kolejkę. `LiftMotion.CloseAtStop()` po wyjściu zamyka drzwi bez zmiany wysokości. Przy stanie `Closed` można wybrać inny przystanek lub ponownie otworzyć parter.
+
+[HelenaPassenger](Horror/Assets/Code/HelenaPassenger.cs) odtwarza `Wejscie`, `Postoj` i `Wyjscie` na dwóch kopiach szkieletu pasażerki. Warstwa 10 jest widoczna w kabinie, a 9 w lustrze. [Shader odbicia](Horror/Assets/Resources/Helena/Odbicie.shader) śledzi oczy, zmienia kolor skóry i przełącza piksele między modelami. W lustrze `Krok` przechodzi w `Spojrzenie`. Głowa celuje w obraz kamery za taflą. Ostatnia sekunda klipu wyjścia biegnie podczas zamykania drzwi.
+
+Zachowaj import Legacy, hierarchię i znaczniki `Sole`, `Vertical`, `Forward`. Do każdej z 52-kościowych postaci generator dodaje trzy znaczniki przy głowie. Względem kości `EyeCentre`, `EyeAxis` i `EyeUp` shader ustawia maskę oczu w metrach. Trasę zapisano w ruchu bioder przy 30 kl./s.
+
+Aby przeliczyć animacje z [oryginałów](Modele/Meshy/Helena), uruchom [generator](Modele/Animacje/helena.py) w Blenderze 4.3.2. Przy częściowym pobraniu repozytorium dołącz `Modele/Animacje` i `Modele/Meshy/Helena`. Argument `-- Helena` lub `-- Usmiech` ogranicza eksport do jednej wersji.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/helena.py
+```
 
 ## Przebieg między pokojami
 
@@ -62,6 +78,7 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 | Parter, dwa razy **B** z przerwą 4 s. Potem kurs na piętro i powrót na **0**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
 | Parter, **G**, następnie piętro **1** | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
 | Piętro **2**, sekunda obserwacji, **F**, po kroku **R**. Odjedź i wróć. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
-| Kurs na **3**, po stuknięciach **F**. Przy powtórce po zauważeniu twarzy użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |
+| **0 → 3**. Wybierz **0** podczas wsiadania. Wciśnij **F**, po 2 s **R**. Powtórz spojrzenie bez przerwy na postoju podczas kolejnego kursu. | Sprawdź kontakt stóp z progiem, narastanie przemiany, reset, pojedynczy krok po 3,5 s oraz różnicę między twarzami. Ostatnie spojrzenie powinno być widoczne w lustrze podczas zamykania drzwi na parterze. |
+| Kurs z **1**, **2** lub **4** na **3** bez Heleny, po stuknięciach **F**. Przy powtórce po zauważeniu twarzy użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |
 | Piętro **4**, dwa razy popatrz na postać, naciśnij **F**, po kroku **R**. | Jeden krok na każde odwrócenie wzroku. Przy progu patrz dalej na postać. W drugim przejściu po pół sekundy naciśnij **F** i sprawdź, czy Zmiennik pojawia się za plecami w odbiciu. |
 | Spokojny postój, **T**. Przerwij wybrane spotkanie odjazdem. | Sprawdź zegarek i spojrzenie biznesmena, zniknięcie potworów, wyciszenie dźwięków, powrót lamp do stanu początkowego i ponowny przyjazd. |

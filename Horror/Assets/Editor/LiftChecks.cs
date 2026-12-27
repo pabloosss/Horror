@@ -4,6 +4,7 @@ using UnityEngine;
 using Phase = Winda.LiftMotion.Phase;
 using Cue = Winda.MirrorCue.Phase;
 using Hall = Winda.CorridorCue.Phase;
+using Guest = Winda.HelenaCue.Phase;
 
 namespace Winda
 {
@@ -145,6 +146,89 @@ namespace Winda
                 Expect(Cue.Quiet);
             }
             Debug.Log("Sprawdzono dwa warianty lustra, powrót spojrzenia, pominięcie i przerwanie przy 24, 60 i 144 FPS.");
+        }
+
+        [MenuItem("Hotel/Sprawdź kurs Heleny")]
+        public static void CheckHelena()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var cue = new HelenaCue();
+                float dt = 1f / fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Helena, {fps} FPS, {lift.Current} → {lift.Target}, {lift.State}, {cue.State}, {cue.Time:F3} s.");
+                }
+                void Frame(bool watch = true)
+                {
+                    lift.Tick(dt);
+                    cue.Tick(dt, lift, watch);
+                    if (cue.State == Guest.Boarding || cue.State == Guest.Exiting)
+                        Check(lift.State == Phase.Open && lift.DoorOpen == 1f);
+                    if (cue.State == Guest.Farewell)
+                        Check(lift.State == Phase.Closing && lift.Height == 0f);
+                    if (cue.State != Guest.Riding) Check(cue.Gaze == 0f);
+                }
+                void Arrive(int floor, Guest state)
+                {
+                    for (int i = 0; i < fps * 12 && lift.State != Phase.Open; ++i) Frame();
+                    Check(lift.State == Phase.Open && lift.Current == floor && cue.State == state);
+                }
+                void Wait(Guest phase, float seconds)
+                {
+                    int frames = 0;
+                    while (cue.State == phase && frames < fps * 6) { Frame(); ++frames; }
+                    Check(cue.State != phase && Math.Abs(frames * dt - seconds) <= dt + Epsilon);
+                }
+
+                // Passing floor 3 or arriving from upstairs must leave the porter available.
+                foreach (int floor in new[] { 4, 3, 0 })
+                {
+                    Check(cue.Select(lift, floor) && !cue.Active);
+                    Arrive(floor, Guest.Quiet);
+                }
+                Check(cue.Select(lift, 3) && cue.State == Guest.Reserved);
+                Arrive(3, Guest.Boarding);
+                Wait(Guest.Boarding, HelenaCue.BoardingSeconds);
+                Check(cue.State == Guest.Riding && lift.State == Phase.Open);
+                for (int i = 0; i < fps * 3; ++i) Frame();
+                Check(cue.Gaze < HelenaCue.Threshold);
+                Frame(false);
+                Check(cue.Gaze == 0f && cue.Select(lift, 0));
+                for (int i = 1; i < fps * HelenaCue.Threshold; ++i) Frame();
+                Check(cue.Gaze < HelenaCue.Threshold);
+                Frame();
+                Check(cue.Gaze >= HelenaCue.Threshold && lift.State == Phase.Moving);
+                Frame(false);
+                Check(cue.Gaze == 0f);
+                Arrive(0, Guest.Exiting);
+                Wait(Guest.Exiting, HelenaCue.ExitSeconds);
+                Wait(Guest.Farewell, 1f);
+                Check(!cue.Active && lift.State == Phase.Closed && lift.DoorOpen == 0f);
+                Check(cue.Select(lift, 0) && lift.State == Phase.Opening);
+                Arrive(0, Guest.Quiet);
+
+                // A quick selection waits for the passenger. The last valid request wins.
+                Check(cue.Select(lift, 3) && cue.State == Guest.Reserved);
+                Arrive(3, Guest.Boarding);
+                Check(cue.Select(lift, 1) && cue.Select(lift, 2));
+                Check(!cue.Select(lift, 3) && !cue.Select(lift, Count) && cue.Queued == 2);
+                Wait(Guest.Boarding, HelenaCue.BoardingSeconds);
+                Check(cue.Queued == -1 && lift.Target == 2 && lift.State == Phase.Closing);
+                Arrive(2, Guest.Riding);
+                Check(cue.Select(lift, 0));
+                Arrive(0, Guest.Exiting);
+                Check(cue.Select(lift, 4));
+                Wait(Guest.Exiting, HelenaCue.ExitSeconds);
+                Check(!cue.Select(lift, 0) && cue.Queued == 4 && cue.Select(lift, 3));
+                Wait(Guest.Farewell, 1f);
+                Check(cue.State == Guest.Reserved && lift.State == Phase.Moving &&
+                    lift.DoorOpen == 0f && cue.Queued == -1);
+                Arrive(3, Guest.Boarding);
+            }
+            Debug.Log("Sprawdzono wejście Heleny, próg spojrzenia, reset, przystanek pośredni, kolejkę i finał.");
         }
 
         [MenuItem("Hotel/Sprawdź przebieg na parterze")]

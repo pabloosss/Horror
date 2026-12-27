@@ -47,6 +47,11 @@ namespace Winda
 
         LiftMotion motion;
         public LiftMotion Motion => motion;
+        HelenaCue cue;
+        HelenaPassenger helenaPassenger;
+        public bool HelenaActive => cue != null && cue.Active;
+        bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
+        bool CanSelect => AtStop || cue?.State == HelenaCue.Phase.Farewell;
         Vector3 initialPosition;
         Vector3 seat;
         Quaternion initialRotation;
@@ -76,6 +81,18 @@ namespace Winda
             Panel(-1);
         }
 
+        void Start()
+        {
+            var mirror = mirrorGlass.GetComponent<CabinMirror>();
+            if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
+            {
+                Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
+                return;
+            }
+            helenaPassenger = new HelenaPassenger(cabin, mirror);
+            cue = new HelenaCue();
+        }
+
         public bool Ready()
         {
             if (!cabin || !eyes || !indicator || !doors.left || !doors.right ||
@@ -89,6 +106,12 @@ namespace Winda
             return true;
         }
 
+        void Select(int floor)
+        {
+            if (cue != null) cue.Select(motion, floor);
+            else motion.Select(floor);
+        }
+
         void Update()
         {
             int hot = -1;
@@ -99,28 +122,43 @@ namespace Winda
                 if (Physics.Raycast(ray, out RaycastHit hit, 5f))
                 {
                     if (hit.collider == mirrorGlass) clickGlass = Input.GetMouseButtonDown(0);
-                    else if (motion.State == LiftMotion.Phase.Open)
+                    else if (CanSelect)
                         hot = System.Array.IndexOf(keys, hit.collider);
                 }
-                if (motion.State == LiftMotion.Phase.Open)
+                if (CanSelect)
                 {
-                    if (hot >= 0 && Input.GetMouseButtonDown(0)) motion.Select(hot);
+                    if (hot >= 0 && Input.GetMouseButtonDown(0)) Select(hot);
                     for (int i = 0; i < keys.Length; i++)
                         if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
                             Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
-                            motion.Select(i);
+                            Select(i);
                 }
             }
             Look(clickGlass);
 
-            if (motion.State != LiftMotion.Phase.Open)
+            if (!AtStop)
             {
                 motion.Tick(Time.deltaTime);
                 ApplyPose();
-                hot = -1;
             }
-            Panel(hot);
+            if (HelenaActive)
+            {
+                bool watching = lookingAtMirror && cue.State == HelenaCue.Phase.Riding && helenaPassenger.Watching;
+                cue.Tick(Time.deltaTime, motion, watching);
+                if (!cue.Active) helenaPassenger.Hide();
+            }
+            Panel(CanSelect ? hot : -1);
         }
+
+        // CabinMirror renders at order 200, after the passenger has been posed.
+        void LateUpdate()
+        {
+            if (HelenaActive) helenaPassenger.Pose(cue, motion);
+        }
+
+        void OnGUI() => helenaPassenger?.Hint(cue, motion);
+        void OnDisable() => helenaPassenger?.Hide();
+        void OnDestroy() => helenaPassenger?.Dispose();
 
         public void FaceDoors()
         {
@@ -180,7 +218,7 @@ namespace Winda
 
         void Panel(int hot)
         {
-            int selected = motion.State == LiftMotion.Phase.Open ? -1 : motion.Target;
+            int selected = CanSelect ? (cue?.Queued ?? -1) : motion.Target;
             if (previousHot == hot && previousSelection == selected) return;
             for (int i = 0; i < faces.Length; i++)
             {

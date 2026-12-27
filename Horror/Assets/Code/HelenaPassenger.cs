@@ -1,0 +1,301 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using Phase = Winda.HelenaCue.Phase;
+using Object = UnityEngine.Object;
+
+namespace Winda
+{
+    // One physical passenger. The glass shares her clock but can change her
+    // posture and eventually let the other skeleton take over.
+    sealed class HelenaPassenger
+    {
+        const string Human = "Helena/Helena", Smile = "Helena/Usmiech";
+        static readonly Vector3 Mark = new Vector3(-.37f, 0, .02f);
+        static readonly Vector3 LastMark = new Vector3(.01f, 0, 1.062f);
+        readonly CabinMirror mirror;
+        readonly Figure real, image, demon;
+        readonly AnimationClip boarding, idle, exit, step, stare;
+        readonly Material material;
+        readonly AudioClip heel;
+        readonly AudioSource sound;
+        readonly ContactShadow shadow;
+        Phase previous;
+        int contacts;
+        GUIStyle hint;
+
+        static AnimationClip Clip(string path, string name, float duration)
+        {
+            foreach (var clip in Resources.LoadAll<AnimationClip>(path))
+                if (clip && clip.legacy && !clip.empty && !clip.name.StartsWith("__preview__") &&
+                    clip.name.Contains(name) && Mathf.Abs(clip.length - duration) < .035f) return clip;
+            return null;
+        }
+
+        public static bool Ready()
+        {
+            return Figure.Valid(Human) && Figure.Valid(Smile) && Resources.Load<Shader>("Helena/Odbicie") &&
+                Resources.Load<Shader>("Monsters/Kontakt") && Resources.Load<AudioClip>("Audio/heel") &&
+                Clip(Human, "Wejscie", HelenaCue.BoardingSeconds) && Clip(Human, "Postoj", 6f) &&
+                Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f) &&
+                Clip(Smile, "Krok", HelenaCue.Threshold + 1f) && Clip(Smile, "Spojrzenie", 6f);
+        }
+
+        public HelenaPassenger(Transform cabin, CabinMirror mirror)
+        {
+            this.mirror = mirror;
+            material = new Material(Resources.Load<Shader>("Helena/Odbicie"));
+            real = new Figure(cabin, Human, material, CabinMirror.CabinOnly);
+            image = new Figure(cabin, Human, material, CabinMirror.ReflectionOnly);
+            demon = new Figure(cabin, Smile, material, CabinMirror.ReflectionOnly);
+            boarding = Clip(Human, "Wejscie", HelenaCue.BoardingSeconds);
+            idle = Clip(Human, "Postoj", 6f);
+            exit = Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f);
+            step = Clip(Smile, "Krok", HelenaCue.Threshold + 1f);
+            stare = Clip(Smile, "Spojrzenie", 6f);
+            shadow = new ContactShadow(cabin);
+            heel = Resources.Load<AudioClip>("Audio/heel");
+            sound = new GameObject("Helena — obcasy").AddComponent<AudioSource>();
+            sound.transform.SetParent(cabin, false);
+            sound.playOnAwake = false;
+            sound.spatialBlend = .89f;
+            sound.minDistance = 1.2f;
+            sound.maxDistance = 6f;
+            sound.dopplerLevel = 0f;
+        }
+
+        public bool Watching
+        {
+            get
+            {
+                if (!mirror.isActiveAndEnabled || !mirror.Viewer.isActiveAndEnabled) return false;
+                // F remains toggled during free look. Count only a face still in
+                // view, not time spent turning towards the opposite wall.
+                var head = mirror.Reflect(real.Eye.position);
+                Vector3 p = mirror.Viewer.WorldToViewportPoint(head);
+                return p.z > 0 && p.x > .14f && p.x < .86f && p.y > .14f && p.y < .86f;
+            }
+        }
+
+        static float Ramp(float a, float b, float t) =>
+            Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(a,b,t));
+
+        public void Pose(HelenaCue cue, LiftMotion ride)
+        {
+            Phase phase = cue.State;
+            if (phase == Phase.Quiet || phase == Phase.Reserved && ride.State != LiftMotion.Phase.Opening)
+            {
+                if (previous != Phase.Quiet) Hide();
+                return;
+            }
+
+            bool finale = phase == Phase.Farewell;
+            bool walkingOut = phase == Phase.Exiting || finale;
+            bool waiting = phase == Phase.Riding;
+            float t = phase == Phase.Reserved ? 0f : finale ? HelenaCue.ExitSeconds + cue.Time : cue.Time;
+            var clip = walkingOut ? exit : waiting ? idle : boarding;
+            float sample = waiting ? Mathf.Repeat(t, clip.length) : Mathf.Min(t, clip.length);
+            real.Sample(clip, sample);
+            shadow.Track(real.Left, real.Right, CabinMirror.CabinOnly, Vector3.zero);
+
+            // The real passenger walks on while the doors close. Fade back to
+            // the shared posture as she prepares to leave at the lobby.
+            float attention = cue.Gaze;
+            float release = ride.Target == 0 && ride.State == LiftMotion.Phase.Opening
+                ? 1f - Ramp(.04f, .97f, ride.DoorOpen) : 1f;
+            float pallor = attention > 0 ? (.21f + .79f * Ramp(0, 2.7f, attention))*release : 0f;
+            float turn = Ramp(.28f, 2.25f, attention);
+            float blend = Ramp(1.86f, 2.98f, attention) * release;
+            if (!finale && blend < 1f)
+            {
+                image.Sample(clip, sample);
+                image.Look(mirror.VirtualEye, turn * release, pallor, blend);
+            }
+            else image.Hide();
+
+            if (finale || blend > 0f)
+            {
+                bool holding = finale || attention >= step.length;
+                float age = finale ? cue.Time : attention - step.length;
+                demon.Sample(holding ? stare : step, holding ? Mathf.Repeat(age, stare.length) : attention, finale);
+                demon.Look(mirror.VirtualEye, finale ? 1f : turn, finale ? 1f : pallor, finale ? 1f : blend);
+            }
+            else demon.Hide();
+
+            int count = waiting ? (attention >= HelenaCue.Threshold + .57f ? 1 : 0) :
+                Mathf.Clamp(Mathf.FloorToInt((t-.015f)/.44f), 0, 10);
+            if (phase != previous && !finale) contacts = 0;
+            if (count > contacts && (!waiting || release > .55f))
+            {
+                var foot = waiting ? demon.Left : ((count & 1) == 1) == walkingOut ? real.Left : real.Right;
+                sound.transform.position = foot.position;
+                sound.pitch = waiting ? .69f : (count & 1) == 0 ? 1.12f : 1.04f;
+                sound.PlayOneShot(heel, waiting ? .55f : .28f);
+            }
+            if (waiting && count == 0 && contacts > 0) sound.Stop();
+            contacts = count;
+            previous = phase;
+        }
+
+        public void Hint(HelenaCue cue, LiftMotion ride)
+        {
+            if (cue.State != Phase.Riding || ride.State != LiftMotion.Phase.Open || cue.Time < .65f) return;
+            if (hint == null)
+                hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
+            hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height*.023f),14,28);
+            var box = new Rect(0, Screen.height*.87f, Screen.width, hint.fontSize*2f);
+            string text = cue.Gaze > 0 ? "[ R ]   Odwróć wzrok" : "„Na parter, proszę.”    [ 0 ]     [ F ]   Lustro";
+            hint.normal.textColor = Color.black;
+            GUI.Label(box, text, hint);
+            box.y -= 2f;
+            hint.normal.textColor = new Color(1f, .91f, .76f);
+            GUI.Label(box, text, hint);
+        }
+
+        public void Hide()
+        {
+            real.Hide();
+            image.Hide();
+            demon.Hide();
+            shadow.Hide();
+            sound.Stop();
+            previous = Phase.Quiet;
+            contacts = 0;
+        }
+
+        public void Dispose()
+        {
+            shadow.Dispose();
+            Object.Destroy(material);
+        }
+
+#if UNITY_EDITOR
+        // Runs from the preview scene. Detect dropped clips, wrong orientation
+        // and a lost eye hierarchy even if a model still opens in the Inspector.
+        public static void Check(Transform stage, Material material)
+        {
+            if (!Ready()) throw new System.InvalidOperationException("Sprawdź import obu modeli i pięciu klipów Heleny.");
+            var guest = new Figure(stage, Human, material, CabinMirror.CabinOnly);
+            var echo = new Figure(stage, Smile, material, CabinMirror.ReflectionOnly);
+            Vector3 Eyes(Figure actor) => stage.InverseTransformPoint(actor.Eye.position);
+            guest.Sample(Clip(Human, "Wejscie", HelenaCue.BoardingSeconds), 0);
+            float start = Eyes(guest).z;
+            guest.Sample(Clip(Human, "Wejscie", HelenaCue.BoardingSeconds), HelenaCue.BoardingSeconds-.01f);
+            var stop = Eyes(guest);
+            guest.Sample(Clip(Human, "Postoj", 6f), 0f);
+            if (start - stop.z < 2.3f || stop.y < 1.4f || stop.y > 1.62f ||
+                (Eyes(guest)-stop).magnitude > .025f)
+                throw new System.InvalidOperationException("Sprawdź wejście, wzrost i kierunek Heleny.");
+            guest.Sample(Clip(Human, "Wyjscie", HelenaCue.ExitSeconds+1f), HelenaCue.ExitSeconds);
+            if (Eyes(guest).z < 2f)
+                throw new System.InvalidOperationException("Helena pozostała w drzwiach.");
+            guest.Hide();
+            var step = Clip(Smile, "Krok", HelenaCue.Threshold+1f);
+            echo.Sample(step, HelenaCue.Threshold);
+            var before = Eyes(echo);
+            Vector3 foot = echo.Right.position;
+            echo.Sample(step, step.length-.01f);
+            var after = Eyes(echo);
+            echo.Sample(Clip(Smile, "Spojrzenie", 6f), 0);
+            if (after.x-before.x < .3f || (echo.Right.position-foot).magnitude > .015f ||
+                (Eyes(echo)-after).magnitude > .012f)
+                throw new System.InvalidOperationException("Sprawdź krok i zatrzymanie odbicia Heleny.");
+            echo.Hide();
+        }
+#endif
+
+        sealed class Figure
+        {
+            readonly Transform root, axis, up, head;
+            readonly GameObject model;
+            readonly SkinnedMeshRenderer skin;
+            readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+            public readonly Transform Eye, Left, Right;
+            static readonly int WorldToEyes = Shader.PropertyToID("_WorldToEyes");
+            static readonly int Gaze = Shader.PropertyToID("_Gaze");
+            static readonly int Blend = Shader.PropertyToID("_Blend");
+
+            static Transform Joint(GameObject obj, string name)
+            {
+                foreach (Transform t in obj.GetComponentsInChildren<Transform>(true))
+                    if (t.name == name) return t;
+                return null;
+            }
+
+            public static bool Valid(string path)
+            {
+                var obj = Resources.Load<GameObject>(path);
+                if (!obj || !Resources.Load<Texture2D>(path + "_Kolor")) return false;
+                var skin = obj.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                if (!skin || !skin.sharedMesh || skin.bones.Length < 20) return false;
+                foreach (string mark in new[] { "Sole", "Forward", "Vertical", "LeftFoot", "RightFoot",
+                                                "Head", "EyeCentre", "EyeAxis", "EyeUp" })
+                    if (!Joint(obj, mark)) return false;
+                return true;
+            }
+
+            public Figure(Transform cabin, string path, Material material, int layer)
+            {
+                root = new GameObject(layer == CabinMirror.CabinOnly ? "Helena" :
+                    path == Smile ? "Uśmiech w lustrze" : "Odbicie Heleny").transform;
+                root.SetParent(cabin, false);
+                Hide();
+                model = Object.Instantiate(Resources.Load<GameObject>(path), root, false);
+                foreach (var animation in model.GetComponentsInChildren<Animation>(true))
+                {
+                    animation.playAutomatically = false;
+                    animation.enabled = false;
+                }
+                foreach (var animator in model.GetComponentsInChildren<Animator>(true))
+                    animator.enabled = false;
+                MirrorActor.SetVisualLayer(model.transform, layer);
+                Transform sole = Joint(model,"Sole");
+                var vertical = Joint(model,"Vertical").position - sole.position;
+                var front = Joint(model,"Forward").position - sole.position;
+                var body = model.transform;
+                body.rotation = root.rotation * Quaternion.Inverse(Quaternion.LookRotation(front, vertical)) * body.rotation;
+                body.localScale /= vertical.magnitude;
+                body.position += root.position - sole.position;
+                Left = Joint(model,"LeftFoot");
+                Right = Joint(model,"RightFoot");
+                head = Joint(model,"Head");
+                Eye = Joint(model,"EyeCentre");
+                axis = Joint(model,"EyeAxis");
+                up = Joint(model,"EyeUp");
+                skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+                skin.sharedMaterial = material;
+                skin.shadowCastingMode = ShadowCastingMode.Off;
+                skin.updateWhenOffscreen = true;
+                block.SetTexture("_MainTex", Resources.Load<Texture2D>(path + "_Kolor"));
+                block.SetFloat("_Demon", path == Smile ? 1f : 0f);
+                block.SetFloat("_EyeSpacing", path == Smile ? .057f : .064f);
+                skin.SetPropertyBlock(block);
+            }
+
+            public void Sample(AnimationClip clip, float seconds, bool last = false)
+            {
+                root.localPosition = last ? LastMark : Mark;
+                root.localRotation = last ? Quaternion.Euler(0,23f,0) : Quaternion.identity;
+                if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
+                clip.SampleAnimation(model, seconds);
+            }
+
+            public void Look(Vector3 target, float weight, float pallor, float blend)
+            {
+                // Add only the shortest corrective rotation after sampling the
+                // authored motion, retaining the roll of the skull.
+                if (weight > 0f)
+                {
+                    var aim = Quaternion.FromToRotation(axis.position - Eye.position, target - Eye.position);
+                    head.rotation = Quaternion.Slerp(Quaternion.identity, aim, weight) * head.rotation;
+                }
+                var facing = Quaternion.LookRotation(axis.position-Eye.position, up.position-Eye.position);
+                block.SetMatrix(WorldToEyes, Matrix4x4.TRS(Eye.position, facing, Vector3.one).inverse);
+                block.SetFloat(Gaze, pallor);
+                block.SetFloat(Blend, blend);
+                skin.SetPropertyBlock(block);
+            }
+
+            public void Hide() => root.gameObject.SetActive(false);
+        }
+    }
+}

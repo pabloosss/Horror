@@ -11,6 +11,7 @@ folder = Path(__file__).resolve().parent
 sys.path.insert(0,str(folder))
 sys.dont_write_bytecode = True
 from przebieg import pose, SIDES
+from fbx_paths import portable
 
 assets = folder.parents[1] / 'Horror/Assets/Resources/Monsters'
 source = folder.parent / 'Meshy/Zszyty/Zszyty.zip'
@@ -190,24 +191,6 @@ def build():
     bpy.context.view_layer.update()
     return a,m
 
-def portable(path):
-    # Blender stores both a relative and an absolute texture path. Ship just
-    # the portable filename in both slots for a clean import on other machines.
-    from io_scene_fbx import parse_fbx, encode_bin
-    root,version=parse_fbx.parse(str(path))
-    kinds={'B':'bool','C':'char','Z':'int8','Y':'int16','I':'int32','L':'int64',
-           'F':'float32','D':'float64','R':'bytes','S':'string','i':'int32_array',
-           'l':'int64_array','f':'float32_array','d':'float64_array','b':'bool_array','c':'byte_array'}
-    def clone(n):
-        node=encode_bin.FBXElem(n.id)
-        for t,v in zip(n.props_type,n.props):
-            if chr(t)=='S' and v.replace(b'\\',b'/').endswith(b'/Zszyty_Kolor.jpg'):
-                v=b'Zszyty_Kolor.jpg'
-            getattr(node,'add_'+kinds[chr(t)])(v)
-        node.elems.extend(clone(e) for e in n.elems)
-        return node
-    encode_bin.write(str(path),clone(root),version)
-
 def export(path,embed):
     bpy.ops.export_scene.fbx(filepath=str(path),use_selection=False,
         axis_forward='-Z',axis_up='Y',object_types={'ARMATURE','MESH','EMPTY'},
@@ -215,7 +198,7 @@ def export(path,embed):
         bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,
         bake_anim_force_startend_keying=True,bake_anim_step=1.,bake_anim_simplify_factor=0.,
         path_mode='COPY' if embed else 'RELATIVE',embed_textures=embed)
-    portable(path)
+    portable(path, b'Zszyty_Kolor.jpg')
     print(path,Path(path).stat().st_size)
 
 if __name__=='__main__':

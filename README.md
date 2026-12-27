@@ -22,6 +22,8 @@ git sparse-checkout set Horror
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
 3. Kliknij okno **Game**. Na parterze naciśnij **B**, żeby zobaczyć przebieg Zszytego między pokojami 01 i 02. Przy otwartych drzwiach **G** uruchamia szarżę Zmiennika. Klawisz **F** kieruje wzrok na lustro.
 
+**Kurs Heleny** · Z parteru wybierz **3**. Kiedy pasażerka wsiądzie, wybierz **0**, naciśnij **F** i obserwuj odbicie przez co najmniej 3,5 s. Klawisz **R** przerywa przemianę. Przy zamykaniu drzwi na parterze spójrz jeszcze raz w lustro. [Opis zdarzenia](Horror/README.md#helena).
+
 ## Gdzie co jest
 
 | Folder | Zawartość |

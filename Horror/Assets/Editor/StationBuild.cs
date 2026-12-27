@@ -89,6 +89,10 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
+                var helena = Resources.Load<Shader>("Helena/Odbicie");
+                if (!helena || ShaderUtil.ShaderHasError(helena))
+                    throw new InvalidOperationException("Sprawdź materiał odbicia Heleny.");
+                LiftChecks.CheckHelena();
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckMirror();
                 LiftChecks.CheckAvatar();

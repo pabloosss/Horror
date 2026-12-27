@@ -8,6 +8,15 @@
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
 3. Na parterze wciśnij **B**, aby zobaczyć przebieg Zszytego między pokojami. Po zakończeniu zdarzenia możesz wcisnąć **B** ponownie, żeby sprawdzić drugi kierunek. **G** wywołuje szarżę Zmiennika. Możesz też wybrać **1** i patrzeć na korytarz po otwarciu drzwi.
 
+## Helena
+
+1. **0 → 3.** Wyrusz z parteru. Po otwarciu drzwi na trzecim piętrze Helena wchodzi, obraca się i staje obok operatora. Spogląda w dół. Możesz wybrać **0** jeszcze w trakcie jej wsiadania. Przycisk pozostanie podświetlony.
+2. **F.** Naciśnij raz albo kliknij taflę. W lustrze blednie twarz, ciemnieją oczy i głowa obraca się w Twoją stronę. Po chwili pojawia się uśmiech. W kabinie kobieta nadal oddycha spokojnie.
+3. **3,5 s.** Patrz bez przerwy. Tylko odbicie robi krok. **R**, ponowne **F**, środkowy przycisk myszy lub odwrócenie kamery poza widok twarzy przerywają przemianę. Kolejne spojrzenie zaczyna ją od początku.
+4. **Parter.** Helena idzie dalej korytarzem. W czasie zamykania drzwi jej drugie oblicze jeszcze przez sekundę patrzy z lustra. Wybierz następne piętro albo **0**, żeby ponownie otworzyć drzwi.
+
+Możesz zrobić przystanek po drodze. Dopóki Helena jedzie windą, pozostałe zdarzenia czekają. Po jej wyjściu otwórz drzwi przyciskiem **0**, żeby zobaczyć przebieg Zszytego. Zjawa stukająca w lustro nadal pojawia się podczas jazdy na **3** z piętra **1**, **2** lub **4** bez Heleny.
+
 ## Gdzie pojawia się potwór
 
 | Piętro | Co zrobić | Co zobaczysz |
@@ -15,7 +24,8 @@
 | **0** | Wróć z dowolnego piętra na parter, poczekaj na otwarcie drzwi i popatrz na korytarz przez około 0,6 s. | Słychać klamkę. Zszyty wybiega z pokoju 01, odwraca głowę w stronę windy i wpada do pokoju 02. Drzwi trzaskają. Przy kolejnym spotkaniu biegnie w drugą stronę. |
 | **1** | Po otwarciu drzwi patrz w głąb korytarza przez około 1,7 s. | Zmiennik pochyla się, przyspiesza środkiem przejścia i wyciąga ręce przy progu. Gasną kolejne lampy w korytarzu. Przy powtórce może ruszyć szybciej. |
 | **2** | Popatrz na korytarz przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Wróć na piętro drugi raz. | Pielęgniarka podnosi rękę w lustrze. W drzwiach pajęczak obniża tułów i doskakuje do kabiny. Przy powrocie zamieniają się rolami. Pielęgniarka zaczyna od dwóch wolnych kroków i przyspiesza. Jeśli cały czas patrzysz na korytarz, po około 6 s potwór też ruszy. |
-| **3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
+| **0 → 3 → 0** | Po wejściu Heleny wciśnij **F** i obserwuj przez 3,5 s. | Zmiana twarzy i krok w lustrze. Powrót na parter kończy [kurs Heleny](#helena). |
+| **1, 2 lub 4 → 3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
 | **4** | Spójrz na postać. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz. Gdy postać jest przy progu, patrz na nią albo po pół sekundy naciśnij **F**. | Zmiennik podchodzi, gdy odwracasz wzrok. Na końcu sięga po Ciebie albo pojawia się za Tobą w odbiciu. |
 
 Na początku gry parter jest spokojny. Przy powrocie na parter zdarzenie można przegapić, jeśli przez 18 s patrzy się poza korytarz. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
@@ -24,7 +34,7 @@ Na początku gry parter jest spokojny. Przy powrocie na parter zdarzenie można 
 
 | Klawisz | Działanie |
 | --- | --- |
-| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro przy otwartych drzwiach |
+| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro na postoju. Gdy Helena przekracza próg, winda zapamiętuje ostatni wybór |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
 | B | Odtwórz przebieg między pokojami na parterze przy otwartych drzwiach, poza innym zdarzeniem |
 | G | Przy otwartych drzwiach i poza innym zdarzeniem wywołaj szarżę w korytarzu |
@@ -44,7 +54,7 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 ## Biznesmen
 
-Biznesmen jedzie z Tobą od parteru. Pierwszy raz zerka na zegarek po 4–7 sekundach od startu. Po zakończeniu gestu czeka losowo od 16 do 35 sekund. Może sprawdzać godzinę także na postoju. Gdy wybierzesz piętro ze Zmiennikiem, pasażer spokojnie opuszcza rękę. Kolejny gest będzie możliwy po zakończeniu spotkania.
+Biznesmen jedzie z Tobą od parteru. Pierwszy raz zerka na zegarek po 4–7 sekundach od startu. Po zakończeniu gestu czeka losowo od 16 do 35 sekund. Może sprawdzać godzinę także na postoju. Gdy wybierzesz kurs Heleny lub piętro ze Zmiennikiem, pasażer spokojnie opuszcza rękę. Kolejny gest będzie możliwy po zakończeniu spotkania.
 
 Wybierz **Winda → Kabina → Biznesmen**. Parametry **First Delay**, **Interval** i **Hold** to zakresy czasów w sekundach. **Hold** określa, jak długo pasażer trzyma rękę w górze. Wartości X i Y oznaczają dolną i górną granicę.
 

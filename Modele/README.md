@@ -4,6 +4,15 @@
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
+## Helena
+
+Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [wersjach do gry](../Horror/Assets/Resources/Helena) jest łącznie pięć klipów. [Instrukcja eksportu i testy](../ANIMACJE.md#helena).
+
+| Źródło | Model w Meshy | Szkielet w Meshy |
+| --- | --- | --- |
+| [Pasażerka](Meshy/Helena/Helena.fbx) | `01a2b9c0-ff86-705e-afed-8a4493a5c767` | `01a2b9c2-55a0-7523-9d3f-c1566606eaa5` |
+| [Uśmiech](Meshy/Helena/Usmiech.fbx) | `01a2b9c2-8a08-72b3-99f4-f11c7ca7e102` | `01a2b9c3-a18a-721c-90fb-5b8d3d9776f6` |
+
 ## Zszyty z parteru
 
 [Oryginalny model Meshy z teksturą](Meshy/Zszyty/Zszyty.zip) pochodzi z grafiki postaci dostarczonej przez autora. Identyfikator modelu to `01a2b99e-da3d-75a2-85a9-e9fe8eb7b268`. [Wersja do gry](../Horror/Assets/Resources/Monsters/Zszyty.fbx) ma 21 077 trójkątów, 17 kości i dwa biegi. [Tekstura 2048 × 2048](../Horror/Assets/Resources/Monsters/Zszyty_Kolor.jpg) leży obok FBX. Szkielet, wagi i klipy powstają lokalnie w Blenderze. [Opis i odtworzenie eksportu](../ANIMACJE.md#przebieg-między-pokojami).

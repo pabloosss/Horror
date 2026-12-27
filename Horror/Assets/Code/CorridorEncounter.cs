@@ -117,10 +117,13 @@ namespace Winda
             Phase prior = cue.State;
             int steps = cue.Steps;
             bool reflected = cue.Reflected;
-            cue.Tick(Time.deltaTime, ride.State, ride.Current, cue.Active && InView(), preview,
+            // Intermediate stops belong to Helena. Keep the hallway clock in transit
+            // so that no other visitor starts when the doors open for her.
+            var hallState = station.HelenaActive ? LiftMotion.Phase.Closed : ride.State;
+            cue.Tick(Time.deltaTime, hallState, ride.Current, cue.Active && InView(), preview,
                 cue.Active && mirrorEncounter.WatchingClose);
             bool watchingLobby = false;
-            if (ride.Current == 0 && ride.State == LiftMotion.Phase.Open)
+            if (ride.Current == 0 && hallState == LiftMotion.Phase.Open)
             {
                 Vector3 p = mirror.Viewer.WorldToViewportPoint(halls[0].TransformPoint(
                     RoomPassageCue.Midpoint,1.4f,RoomPassageCue.Depth));

@@ -9,7 +9,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · Zszyty przebiega między pokojami na parterze (**B**). Długoręki Zmiennik ma 2,14 m w wyproście (**G**). Pielęgniarka i pajęczak mają po cztery klipy. Sprawdzono ruch w Blenderze i logikę w C#. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
+**Aktualny etap** · [Helena](Horror/README.md#helena) wsiada po kursie **0 → 3**. Tylko jej odbicie zmienia twarz i podchodzi. Na parterze kobieta wysiada i drzwi zamykają się na postoju. Zszyty przebiega między pokojami na parterze (**B**). Długoręki Zmiennik ma 2,14 m w wyproście (**G**). Pielęgniarka i pajęczak mają po cztery klipy. Sprawdzono ruch w Blenderze i logikę w C#. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
 
 ## Jak ma wyglądać nocna zmiana
 
@@ -31,7 +31,8 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 | Parter | `RoomPassageCue` wyznacza moment startu i fazę biegu. `RoomPassage` prowadzi scenę i obsługuje pokoje. `RoomRunner` próbkuje dwa klipy Legacy w [Zszyty.fbx](Horror/Assets/Resources/Monsters/Zszyty.fbx). |
 | Korytarze i drugie piętro | `CorridorCue` steruje czasem, spojrzeniem i odległością. `CorridorEncounter` ustawia postacie, światło i dźwięk. `BellhopModel` i `MonsterRig` odpowiadają za pozy. |
 | Klipy piętra 2 | [Generator w Blenderze](Modele/Animacje/bake.py) zapisuje dwa pliki ruchu. `SkeletalMotion` odtwarza je w grze, `SpiderLimbs` zgina dodatkowe odnóża. |
-| Zjawa w lustrze | `MirrorCue`, `MirrorEncounter` i `PorterModel`. Zdarzenie uruchamia się podczas jazdy na piętro 3. |
+| Helena | `HelenaCue` steruje wejściem, obserwacją i wyjściem. `HelenaPassenger` próbkuje pięć klipów i ustawia oczy. Modele, tekstury i shader są w [Resources/Helena](Horror/Assets/Resources/Helena). [Odtworzenie ruchu](ANIMACJE.md#helena). |
+| Zjawa w lustrze | `MirrorCue`, `MirrorEncounter` i `PorterModel`. Zdarzenie uruchamia się podczas jazdy na piętro 3 z pięter 1, 2 i 4 bez Heleny. |
 
 ## Zasady przy zmianach
 
