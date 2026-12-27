@@ -6,18 +6,19 @@
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Na parterze wciśnij **G**, aby od razu sprawdzić szarżę. Możesz też wybrać **1** i patrzeć na korytarz po otwarciu drzwi.
+3. Na parterze wciśnij **B**, aby zobaczyć przebieg Zszytego między pokojami. Po zakończeniu zdarzenia możesz wcisnąć **B** ponownie, żeby sprawdzić drugi kierunek. **G** wywołuje szarżę Zmiennika. Możesz też wybrać **1** i patrzeć na korytarz po otwarciu drzwi.
 
 ## Gdzie pojawia się potwór
 
 | Piętro | Co zrobić | Co zobaczysz |
 | --- | --- | --- |
+| **0** | Wróć z dowolnego piętra na parter, poczekaj na otwarcie drzwi i popatrz na korytarz przez około 0,6 s. | Słychać klamkę. Zszyty wybiega z pokoju 01, odwraca głowę w stronę windy i wpada do pokoju 02. Drzwi trzaskają. Przy kolejnym spotkaniu biegnie w drugą stronę. |
 | **1** | Po otwarciu drzwi patrz w głąb korytarza przez około 1,7 s. | Zmiennik pochyla się, przyspiesza środkiem przejścia i wyciąga ręce przy progu. Gasną kolejne lampy w korytarzu. Przy powtórce może ruszyć szybciej. |
 | **2** | Popatrz na korytarz przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Wróć na piętro drugi raz. | Pielęgniarka podnosi rękę w lustrze. W drzwiach pajęczak obniża tułów i doskakuje do kabiny. Przy powrocie zamieniają się rolami. Pielęgniarka zaczyna od dwóch wolnych kroków i przyspiesza. Jeśli cały czas patrzysz na korytarz, po około 6 s potwór też ruszy. |
 | **3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
 | **4** | Spójrz na postać. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz. Gdy postać jest przy progu, patrz na nią albo po pół sekundy naciśnij **F**. | Zmiennik podchodzi, gdy odwracasz wzrok. Na końcu sięga po Ciebie albo pojawia się za Tobą w odbiciu. |
 
-Na parterze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
+Na początku gry parter jest spokojny. Przy powrocie na parter zdarzenie można przegapić, jeśli przez 18 s patrzy się poza korytarz. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
 
 ## Sterowanie
 
@@ -25,6 +26,7 @@ Na parterze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inn
 | --- | --- |
 | Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro przy otwartych drzwiach |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
+| B | Odtwórz przebieg między pokojami na parterze przy otwartych drzwiach, poza innym zdarzeniem |
 | G | Przy otwartych drzwiach i poza innym zdarzeniem wywołaj szarżę w korytarzu |
 | T | Wywołaj gest z zegarkiem, gdy pasażer odpoczywa i nie trwa spotkanie ze Zmiennikiem |
 | Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie |
@@ -35,6 +37,8 @@ Na parterze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inn
 W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
 
 W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz cztery różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. **Pair Floor** wybiera piętro pielęgniarki i pajęczaka. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
+
+Na parterze obiekty `Pokoj01` i `Pokoj02` są dziećmi korytarza. `RoomPassage` obraca ich skrzydła `Drzwi` i steruje światłami `Wnętrze/Światło`. `RoomPassageCue` wyznacza czasy, kierunek oraz tor biegu. `RoomRunner` próbkuje oba klipy z `Assets/Resources/Monsters/Zszyty.fbx`. Zachowaj import Legacy i nazwy klipów zawierające `Do01` oraz `Do02`.
 
 Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bellhop01.jpg`. Plik zawiera animację biegu w miejscu z oryginalnego FBX. Pozostaw włączone **Import Animation**, **Read/Write Enabled** i tryb **Legacy**. `BellhopModel` dobiera fazę kroku do przebytej drogi, a `CorridorCue` steruje czasem, ruchem i reakcją na spojrzenie. Postać za drzwiami pojawia się już w trakcie ich otwierania. Przy wyjeździe znika, a korytarz odzyskuje pierwotne światło.
 
@@ -69,6 +73,6 @@ Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActo
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie cztery spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

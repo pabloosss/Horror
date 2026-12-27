@@ -147,6 +147,68 @@ namespace Winda
             Debug.Log("Sprawdzono dwa warianty lustra, powrót spojrzenia, pominięcie i przerwanie przy 24, 60 i 144 FPS.");
         }
 
+        [MenuItem("Hotel/Sprawdź przebieg na parterze")]
+        public static void CheckPassage()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var cue = new RoomPassageCue();
+                const Phase open = Phase.Open;
+                float dt = 1f/fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException($"Przebieg 01–02, {fps} FPS, czas {cue.Time:F3} s.");
+                }
+                void Advance(float seconds, bool watch)
+                {
+                    for (int i = 0; i < Mathf.CeilToInt(seconds*fps); ++i)
+                        cue.Tick(dt,open,0,watch,false,false);
+                }
+                Advance(5f,true);
+                Check(!cue.Active);
+                foreach (bool right in new[] { true, false })
+                {
+                    cue.Tick(dt,Phase.Moving,0,true,false,false);
+                    cue.Tick(dt,Phase.Opening,0,true,false,false);
+                    Advance(2f,false);
+                    Advance(.42f,true);
+                    Check(!cue.Active);
+                    Advance(.23f,true);
+                    Check(cue.Active && cue.ToRight == right);
+                    float last = cue.X;
+                    int count = 0, contacts = 0;
+                    while (cue.Active && count++ < fps*5)
+                    {
+                        cue.Tick(dt,open,0,false,false,false);
+                        if (!cue.Visible) continue;
+                        Check((cue.X-last)*(right ? 1f : -1f) > 0);
+                        last = cue.X;
+                        if (Math.Abs(cue.X + 1.57f) < .74f) Check(cue.Opening(false) > .99f);
+                        if (Math.Abs(cue.X - 1.17f) < .74f) Check(cue.Opening(true) > .99f);
+                        Check(cue.Contacts >= contacts && cue.Contacts <= contacts+1);
+                        contacts = cue.Contacts;
+                    }
+                    Check(!cue.Active && contacts == 6 && (right ? last > 2.85f : last < -3.25f));
+                    Advance(8f,true);
+                    Check(!cue.Active && cue.Opening(false) == 0 && cue.Opening(true) == 0);
+                }
+                cue.Tick(dt,open,0,true,true,true);
+                Check(!cue.Active);
+                cue.Tick(dt,open,0,true,true,false);
+                Advance(1.6f,true);
+                Check(cue.Visible);
+                cue.Tick(dt,Phase.Closing,0,true,false,false);
+                Check(!cue.Active && !cue.Visible && cue.Opening(true) == 0 && cue.Opening(false) == 0);
+                cue.Tick(dt,open,1,true,true,false);
+                Check(!cue.Active);
+                cue.Tick(dt,Phase.Moving,0,true,false,false);
+                Advance(20f,false);
+                Advance(2f,true);
+                Check(!cue.Active);
+            }
+            Debug.Log("Sprawdzono obie strony przebiegu, otwieranie drzwi, sześć kroków, przerwanie i pominięcie.");
+        }
+
         [MenuItem("Hotel/Sprawdź potwora w korytarzu")]
         public static void CheckCorridor()
         {

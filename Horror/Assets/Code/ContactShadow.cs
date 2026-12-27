@@ -30,12 +30,15 @@ namespace Winda
             surface.receiveShadows = false;
         }
 
-        public void Track(Transform left, Transform right, int layer)
+        public void Track(Transform left, Transform right, int layer) =>
+            Track(left,right,layer,new Vector3(0,0,.065f));
+
+        public void Track(Transform left, Transform right, int layer, Vector3 offset)
         {
             var a = plane.parent.InverseTransformPoint(left.position);
             var b = plane.parent.InverseTransformPoint(right.position);
             var origin = new Vector3((a.x+b.x)*.5f, .003f, (a.z+b.z)*.5f);
-            Vector4 Foot(Vector3 v) => new Vector4(v.x-origin.x, v.z-origin.z+.065f,
+            Vector4 Foot(Vector3 v) => new Vector4(v.x-origin.x+offset.x, v.z-origin.z+offset.z,
                 Mathf.InverseLerp(.30f,.04f,v.y), 0);
             plane.localPosition = origin;
             plane.gameObject.layer = layer;

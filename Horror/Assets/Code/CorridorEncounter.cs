@@ -16,6 +16,8 @@ namespace Winda
         [SerializeField, Range(0, 4)] int chargeFloor = 1, stalkFloor = 4, pairFloor = 2;
 
         CorridorCue cue;
+        RoomPassage passage;
+        bool previewPassage;
         BellhopModel monster;
         ContactShadow shadow;
         MonsterRig spider, nurse;
@@ -35,7 +37,8 @@ namespace Winda
         Color emission, diffuse;
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
-        public bool Active => isActiveAndEnabled && cue != null && cue.Active;
+        public bool Active => isActiveAndEnabled && (cue != null && cue.Active || passage != null && passage.Active);
+        public bool PassageReady() => halls != null && halls.Length > 0 && RoomPassage.Ready(halls[0]);
 
         public bool Ready()
         {
@@ -64,6 +67,8 @@ namespace Winda
             spider = new MonsterRig(transform, "Pajeczak", uniform, 1.76377f);
             nurse = new MonsterRig(transform, "Pielegniarka", uniform, 1.66460f);
             shadow = new ContactShadow(transform);
+            if (PassageReady()) passage = new RoomPassage(halls[0],uniform);
+            else Debug.LogError("Sprawdź pokoje 01 i 02, klipy Do01 i Do02 oraz dźwięki parteru.", this);
             cover = new MaterialPropertyBlock();
             emission = lampMaterial.GetColor(Glow);
             diffuse = lampMaterial.GetColor(Tint);
@@ -93,7 +98,9 @@ namespace Winda
         {
             preview = Input.GetKeyDown(KeyCode.G) && !Active && !mirrorEncounter.ReservesMirror &&
                 station.Motion != null && station.Motion.State == LiftMotion.Phase.Open;
-            if (preview) station.FaceDoors();
+            previewPassage = !preview && Input.GetKeyDown(KeyCode.B) && !Active && !mirrorEncounter.ReservesMirror &&
+                station.Motion != null && station.Motion.State == LiftMotion.Phase.Open && station.Motion.Current == 0;
+            if (preview || previewPassage) station.FaceDoors();
         }
 
         bool InView()
@@ -112,6 +119,14 @@ namespace Winda
             bool reflected = cue.Reflected;
             cue.Tick(Time.deltaTime, ride.State, ride.Current, cue.Active && InView(), preview,
                 cue.Active && mirrorEncounter.WatchingClose);
+            bool watchingLobby = false;
+            if (ride.Current == 0 && ride.State == LiftMotion.Phase.Open)
+            {
+                Vector3 p = mirror.Viewer.WorldToViewportPoint(halls[0].TransformPoint(
+                    RoomPassageCue.Midpoint,1.4f,RoomPassageCue.Depth));
+                watchingLobby = p.z > 0 && p.x > .10f && p.x < .90f && p.y > .10f && p.y < .90f;
+            }
+            passage?.Tick(ride,watchingLobby,previewPassage,cue.Active || mirrorEncounter.ReservesMirror);
             Phase now = cue.State;
             if (now == Phase.Quiet)
             {
@@ -339,11 +354,13 @@ namespace Winda
         void OnDisable()
         {
             Restore();
+            passage?.Reset();
             if (cue != null) cue = new CorridorCue(chargeFloor, stalkFloor, pairFloor);
         }
 
         void OnDestroy()
         {
+            passage?.Dispose();
             spider?.Dispose();
             nurse?.Dispose();
             shadow?.Dispose();

@@ -4,7 +4,11 @@
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
-## Postacie ze szkieletem
+## Zszyty z parteru
+
+[Oryginalny model Meshy z teksturą](Meshy/Zszyty/Zszyty.zip) pochodzi z grafiki postaci dostarczonej przez autora. Identyfikator modelu to `01a2b99e-da3d-75a2-85a9-e9fe8eb7b268`. [Wersja do gry](../Horror/Assets/Resources/Monsters/Zszyty.fbx) ma 21 077 trójkątów, 17 kości i dwa biegi. [Tekstura 2048 × 2048](../Horror/Assets/Resources/Monsters/Zszyty_Kolor.jpg) leży obok FBX. Szkielet, wagi i klipy powstają lokalnie w Blenderze. [Opis i odtworzenie eksportu](../ANIMACJE.md#przebieg-między-pokojami).
+
+## Postacie ze szkieletem na drugim piętrze
 
 | Model | Kości | Trójkąty | Pliki |
 | --- | ---: | ---: | --- |

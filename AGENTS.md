@@ -2,7 +2,7 @@
 
 Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocnej zmianie jako operator windy w polskim hotelu z lat 90. Wybiera piętra, przewozi gości i obserwuje, co dzieje się w kabinie, w korytarzu i w lustrze.
 
-**Aktualny etap** · Długoręki Zmiennik ma wyznaczoną oś biegu i wzrost 2,14 m w wyproście. Pielęgniarka i pajęczak mają po cztery klipy na dotychczasowych szkieletach. Zmieniliśmy spotkania na piętrach 1–4. Przed kolejną zmianą przejdź [testy w Unity](ANIMACJE.md#testy-w-unity). W tej wersji sprawdzono dane w Blenderze i logikę w C#. Odbiór z kamery gracza w Play jest jeszcze otwarty.
+**Aktualny etap** · Długoręki Zmiennik ma wyznaczoną oś biegu i wzrost 2,14 m w wyproście. Pielęgniarka i pajęczak mają po cztery klipy na dotychczasowych szkieletach. Po powrocie na parter Zszyty przebiega między pokojami 01 i 02. Na starcie użyj **B**, żeby go zobaczyć. Piętra 1–4 zachowują własne zdarzenia. Przed kolejną zmianą przejdź [testy w Unity](ANIMACJE.md#testy-w-unity). W tej wersji sprawdzono dane w Blenderze i logikę w C#. Odbiór z kamery gracza w Play jest jeszcze otwarty.
 
 ## Jak ma wyglądać nocna zmiana
 
@@ -21,6 +21,7 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 | Jazda, drzwi, panel i kamera gracza | `LiftMotion` oblicza przebieg kursu. `LiftStation` obsługuje scenę i wejście gracza. `OperatorAvatar` ustawia głowę i tułów. |
 | Lustro | `CabinMirror` renderuje tę samą kabinę drugą kamerą. `MirrorActor` rozdziela widoczność modeli. |
 | Pasażer | `WatchGesture` wyznacza przebieg gestu. `BusinessPassenger` ustawia kości pasażera i jego odbicia. |
+| Parter | `RoomPassageCue` wyznacza moment startu i fazę biegu. `RoomPassage` prowadzi scenę i obsługuje pokoje. `RoomRunner` próbkuje dwa klipy Legacy w [Zszyty.fbx](Horror/Assets/Resources/Monsters/Zszyty.fbx). |
 | Korytarze i drugie piętro | `CorridorCue` steruje czasem, spojrzeniem i odległością. `CorridorEncounter` ustawia postacie, światło i dźwięk. `BellhopModel` i `MonsterRig` odpowiadają za pozy. |
 | Klipy piętra 2 | [Generator w Blenderze](Modele/Animacje/bake.py) zapisuje dwa pliki ruchu. `SkeletalMotion` odtwarza je w grze, `SpiderLimbs` zgina dodatkowe odnóża. |
 | Zjawa w lustrze | `MirrorCue`, `MirrorEncounter` i `PorterModel`. Zdarzenie uruchamia się podczas jazdy na piętro 3. |

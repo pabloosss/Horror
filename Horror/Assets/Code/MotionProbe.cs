@@ -39,6 +39,29 @@ namespace Winda
                     pair.Dispose();
                     pair = null;
                 }
+                if (!RoomRunner.Ready()) throw new InvalidOperationException("Brak klipów Do01 i Do02.");
+                var guest = new RoomRunner(stage, material);
+                foreach (bool right in new[] { true, false })
+                {
+                    float high = 0f, stride = 0f;
+                    for (int frame = 0; frame <= 96; frame += 3)
+                    {
+                        float t = frame/60f;
+                        float x = RoomPassageCue.Midpoint + (right ? 1f : -1f)*(t-.8f)*RoomPassageCue.Speed;
+                        guest.Pose(x,t,right);
+                        var head = guest.Head.position;
+                        if ((head.x-x)*(right ? 1 : -1) < .12f || Mathf.Abs(head.z - RoomPassageCue.Depth) > .35f)
+                            throw new InvalidOperationException("Błędna orientacja Zszytego.");
+                        stride = Mathf.Max(stride,Mathf.Abs(guest.LeftFoot.position.x-guest.RightFoot.position.x));
+                        if (frame % 12 != 0) continue;
+                        guest.Skin.BakeMesh(baked);
+                        foreach (var vertex in baked.vertices)
+                            high = Mathf.Max(high,guest.Skin.transform.TransformPoint(vertex).y);
+                    }
+                    if (stride < .45f || high < 1.5f || high > 1.92f)
+                        throw new InvalidOperationException("Sprawdź skalę lub pracę nóg Zszytego.");
+                }
+                guest.Hide();
                 var runner = new BellhopModel(stage, material);
                 runner.Begin(false);
                 var model = stage.GetComponentInChildren<SkinnedMeshRenderer>();
@@ -63,7 +86,7 @@ namespace Winda
                         throw new InvalidOperationException("Stopy Zmiennika zeszły z osi drzwi.");
                 }
                 if (range < .45f) throw new InvalidOperationException("Brak pełnego kroku w klipie biegu.");
-                Debug.Log($"Sprawdzono deformację postaci na piętrze 2 i bieg Zmiennika. Wzrost w oczekiwaniu {y:F2} m.");
+                Debug.Log($"Sprawdzono przebieg 01–02, deformację postaci na piętrze 2 i bieg Zmiennika. Wzrost w oczekiwaniu {y:F2} m.");
             }
             finally
             {

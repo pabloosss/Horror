@@ -63,6 +63,8 @@ namespace Winda
                     {
                         if (!hall.enabled || !hall.gameObject.activeInHierarchy || !hall.Ready())
                             throw new InvalidOperationException("Sprawdź model Bellhop, klip biegu i korytarze.");
+                        if (!hall.PassageReady())
+                            throw new InvalidOperationException("Brak wejść do pokoi, dźwięków lub animacji Zszytego.");
                         corridors++;
                     }
                     foreach (var passenger in root.GetComponentsInChildren<BusinessPassenger>(true))
@@ -92,6 +94,7 @@ namespace Winda
                 LiftChecks.CheckAvatar();
                 LiftChecks.CheckWatch();
                 LiftChecks.CheckCorridor();
+                LiftChecks.CheckPassage();
                 CheckAnimations();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }

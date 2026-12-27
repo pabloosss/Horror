@@ -6,12 +6,27 @@
 
 | Postać | Źródło i odtwarzanie |
 | --- | --- |
+| [Zszyty](Horror/Assets/Resources/Monsters/Zszyty.fbx) | 17 kości i dwa klipy Legacy, po 97 próbek przy 60 kl./s. Głowa skręca w stronę windy niezależnie od kierunku biegu. |
 | [Długoręki Zmiennik](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, oryginalny bieg w miejscu `Running` w trybie Legacy, 39 klatek przy 60 kl./s. [BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyznacza rozmiar i kierunek z pozy wiązania szkieletu, następnie łączy bieg z przygotowaniem i sięgnięciem do kabiny. |
 | [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości w FBX, 87 ścieżek obrotu w [PielegniarkaRuch.bytes](Horror/Assets/Resources/Monsters/PielegniarkaRuch.bytes). Nierówne obciążenie nóg, przechył głowy, dłoń przy twarzy, przyspieszenie i zamach. |
 | [Pajęczak](Horror/Assets/Resources/Monsters/Pajeczak.fbx) | 52 kości w FBX i w [PajeczakRuch.bytes](Horror/Assets/Resources/Monsters/PajeczakRuch.bytes). Niskie podejście w dwóch zrywach i wyrzut tułowia. [SpiderLimbs](Horror/Assets/Code/SpiderLimbs.cs) dodaje 24 kości do kopii siatki w pamięci. Wszystkie 12 odnóży zgina się niezależnie. |
 | [Zjawa za ramieniem](Horror/Assets/Resources/Porter/PorterMesh.bytes) | [PorterModel](Horror/Assets/Code/PorterModel.cs) przypisuje wagi i tworzy w grze szkielet z dziewięcioma węzłami. Postać podnosi głowę, dociska dłoń do tafli lub odpowiada pukaniem. |
 | [Biznesmen](Horror/Assets/Resources/Guests/Biznesmen.fbx) | 52 kości. `BusinessPassenger` steruje gestem z zegarkiem i rozdziela kierunki spojrzenia pasażera i jego odbicia. |
 | [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia obracają się zgodnie z kamerą. Głowę widać tylko w lustrze. |
+
+## Przebieg między pokojami
+
+[RoomPassageCue](Horror/Assets/Code/RoomPassageCue.cs) czeka na powrót na parter i 0,58 s patrzenia w korytarz. Po odgłosie klamki otwierają się pierwsze drzwi. Zszyty rusza w 0,80 s i przebiega 6,56 m w 1,60 s. Druga klamka odzywa się w 0,91 s. Drugie drzwi zatrzaskują się w 2,64 s, pierwsze powoli wracają do ościeżnicy. Odjazd przerywa scenę i przywraca stan początkowy.
+
+- Oś ruchu w lokalnych współrzędnych korytarza biegnie od X = −3,48 m do X = 3,08 m przy Z = 4,40 m. Lewy i prawy zawias obracają się odpowiednio o −90° i +90°. [RoomPassage](Horror/Assets/Code/RoomPassage.cs) synchronizuje drzwi, światła i dźwięk. Położenie źródła kroków zmienia się razem z postacią.
+- [RoomRunner](Horror/Assets/Code/RoomRunner.cs) używa klipów `Do02` i `Do01` zapisanych w miejscu. Pozycję i orientację ustala na podstawie stałych znaczników `Sole`, `Forward` i `Vertical`. Przy imporcie zachowaj **Legacy**, **Import Animation** i hierarchię. Odstęp między krokami wynosi 0,30 s.
+- [Generator szkieletu i wag](Modele/Animacje/zszyty.py) czyta [źródłowy ZIP](Modele/Meshy/Zszyty/Zszyty.zip). [Generator ruchu](Modele/Animacje/przebieg.py) oblicza pracę nóg, bioder i ramion. Podczas mijania windy głowa odwraca się do 80°. Zapisz oba skrypty obok siebie. Uruchom polecenie z katalogu głównego repozytorium.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/zszyty.py
+```
+
+Dodatkowy argument `-- /pełna/ścieżka/Zszyty_Bieg.fbx` zapisze też osobny FBX z osadzoną teksturą. W grze wystarcza wersja z teksturą JPG obok pliku modelu.
 
 ### Kierunek i skala Zmiennika
 
@@ -42,6 +57,7 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 
 | Próba w Play | Co obserwować z kamery operatora |
 | --- | --- |
+| Parter, dwa razy **B** z przerwą 4 s. Potem kurs na piętro i powrót na **0**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
 | Parter, **G**, następnie piętro **1** | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
 | Piętro **2**, sekunda obserwacji, **F**, po kroku **R**. Odjedź i wróć. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
 | Kurs na **3**, po stuknięciach **F**. Przy powtórce po zauważeniu twarzy użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |

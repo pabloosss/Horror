@@ -8,7 +8,7 @@ Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z l
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.0.40f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game**. Przy otwartych drzwiach naciśnij **G**, aby zobaczyć szarżę potwora. Klawisz **F** kieruje wzrok na lustro.
+3. Kliknij okno **Game**. Na parterze naciśnij **B**, żeby zobaczyć przebieg Zszytego między pokojami 01 i 02. Przy otwartych drzwiach **G** uruchamia szarżę Zmiennika. Klawisz **F** kieruje wzrok na lustro.
 
 ## Gdzie co jest
 
