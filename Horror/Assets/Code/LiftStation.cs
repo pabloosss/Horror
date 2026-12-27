@@ -122,6 +122,12 @@ namespace Winda
             Panel(hot);
         }
 
+        public void FaceDoors()
+        {
+            lookingAtMirror = false;
+            yaw = pitch = 0f;
+        }
+
         void Look(bool clickGlass)
         {
             if (Input.GetKeyDown(KeyCode.F) || clickGlass)
@@ -129,11 +135,7 @@ namespace Winda
                 lookingAtMirror = !lookingAtMirror;
                 yaw = pitch = 0f;
             }
-            if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(2))
-            {
-                lookingAtMirror = false;
-                yaw = pitch = 0f;
-            }
+            if (Input.GetKeyDown(KeyCode.R) || Input.GetMouseButtonDown(2)) FaceDoors();
             Vector3 mouse = Input.mousePosition;
             if (Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
             {

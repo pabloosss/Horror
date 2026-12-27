@@ -10,6 +10,7 @@ namespace Winda
     {
         [SerializeField] CabinMirror mirror;
         [SerializeField] MirrorEncounter encounter;
+        [SerializeField] CorridorEncounter corridor;
         [SerializeField] Material suit;
         [SerializeField] Vector2 firstDelay = new Vector2(4f, 7f);
         [SerializeField] Vector2 interval = new Vector2(16f, 35f);
@@ -75,7 +76,7 @@ namespace Winda
 
         void LateUpdate()
         {
-            bool busy = encounter.ReservesMirror;
+            bool busy = encounter.ReservesMirror || (corridor && corridor.Active);
             float dt = Time.deltaTime;
             if (!gesture.Playing && !busy)
             {

@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using Phase = Winda.LiftMotion.Phase;
 using Cue = Winda.MirrorCue.Phase;
+using Hall = Winda.CorridorCue.Phase;
 
 namespace Winda
 {
@@ -112,6 +113,55 @@ namespace Winda
                 Expect(Cue.Quiet);
             }
             Debug.Log("Sprawdzono reakcję na spojrzenie, odwrócenie głowy i zmianę piętra.");
+        }
+
+        [MenuItem("Hotel/Sprawdź potwora w korytarzu")]
+        public static void CheckCorridor()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                var cue = new CorridorCue(1, 4);
+                float dt = 1f / fps;
+                void Hold(Phase ride, int floor, bool looking, float seconds)
+                {
+                    for (int i = 0; i < Mathf.CeilToInt(seconds * fps); i++)
+                        cue.Tick(dt, ride, floor, looking, false);
+                }
+                void Expect(Hall state, int steps = -1)
+                {
+                    if (cue.State != state || (steps >= 0 && cue.Steps != steps))
+                        throw new InvalidOperationException($"Korytarz przy {fps} FPS. Oczekiwano {state}, jest {cue.State}.");
+                }
+                Hold(Phase.Open, 0, true, 1f);
+                Expect(Hall.Quiet);
+                cue.Tick(dt, Phase.Open, 0, true, true);
+                Expect(Hall.Waiting);
+                Hold(Phase.Closing, 0, false, .1f);
+                Expect(Hall.Quiet);
+                Hold(Phase.Moving, 1, true, 2f);
+                Expect(Hall.Quiet);
+                Hold(Phase.Opening, 1, true, 1f);
+                Hold(Phase.Open, 1, false, 4f);
+                Expect(Hall.Waiting);
+                Hold(Phase.Open, 1, true, 1.5f);
+                Expect(Hall.Running);
+                Hold(Phase.Open, 1, true, .82f);
+                Expect(Hall.Reach);
+                Hold(Phase.Open, 1, true, 4f);
+                Expect(Hall.Quiet);
+                Hold(Phase.Moving, 4, false, 1f);
+                Hold(Phase.Open, 4, false, 2f);
+                Expect(Hall.Stalking, 0);
+                for (int step = 1; step <= 2; step++)
+                {
+                    Hold(Phase.Open, 4, true, .6f);
+                    Hold(Phase.Open, 4, false, 2f);
+                    Expect(Hall.Stalking, step);
+                }
+                Hold(Phase.Open, 4, true, 3f);
+                Expect(Hall.Quiet);
+            }
+            Debug.Log("Sprawdzono bieg, dwa podejścia poza kadrem i przerwanie zdarzenia.");
         }
 
         [MenuItem("Hotel/Sprawdź ruch windy")]

@@ -1,15 +1,20 @@
-# Zmiennik • Pasażer w lustrze
+# Zmiennik • Potwór w korytarzu
 
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Naciśnij **F**, a następnie **T**. Biznesmen podniesie rękę i zerknie na zegarek. Jego odbicie odwróci głowę w Twoją stronę. **R** przywraca widok na drzwi.
-4. Wróć do drzwi klawiszem **R**. Na parterze wybierz **3**. Po trzech stuknięciach naciśnij **F** i przez dwie sekundy patrz na odbicie. Wróć do widoku drzwi klawiszem **R**.
+3. Na parterze wciśnij **G**, aby od razu sprawdzić szarżę. Możesz też wybrać **1** i patrzeć na korytarz po otwarciu drzwi.
 
-Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. Jeśli przytrzymasz spojrzenie przez 1,65 s, światło na moment przygaśnie i postać pojawi się przy samej tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. Potem można spokojnie jechać dalej.
+## Gdzie pojawia się potwór
 
-Żeby powtórzyć spotkanie, pojedź na inne piętro i ponownie wybierz **3**. Sam przejazd obok trzeciego piętra w drodze na czwarte nie uruchamia zdarzenia. W tej wersji nie ma walki ani śmierci.
+| Piętro | Co zrobić | Co zobaczysz |
+| --- | --- | --- |
+| **1** | Po otwarciu drzwi patrz w głąb korytarza przez 1,25 s. | Zmiennik rusza w stronę windy. Przy progu obraz na chwilę ciemnieje i postać znika. |
+| **3** | Po trzech stuknięciach naciśnij **F** i obserwuj lustro przez około 2 s. | Postać za ramieniem operatora pojawia się tuż przy tafli. Jeśli odwrócisz wzrok wcześniej, zniknie. |
+| **4** | Popatrz na postać przez sekundę. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz tę sekwencję. | Przy każdym odwróceniu wzroku potwór podchodzi o jeden odcinek. Nie ma go w lustrze. Na końcu stoi tuż przy drzwiach. |
+
+Na parterze i na drugim piętrze potwór nie pojawia się sam. Zdarzenie powtórzysz, wybierając inne piętro i wracając. Sam przejazd obok piętra nie wystarczy. Możesz w każdej chwili po otwarciu drzwi wybrać kolejne piętro. Nie ma walki ani śmierci gracza.
 
 ## Sterowanie
 
@@ -17,6 +22,7 @@ Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. J
 | --- | --- |
 | Kliknięcie przycisku w kabinie lub cyfry 0–4 | Wybierz piętro przy otwartych drzwiach |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
+| G | Przy otwartych drzwiach i poza innym zdarzeniem wywołaj szarżę w korytarzu |
 | T | Wywołaj gest z zegarkiem, gdy pasażer odpoczywa i nie trwa spotkanie ze Zmiennikiem |
 | Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie |
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi i panel |
@@ -25,7 +31,9 @@ Zmiennik pojawia się za lewym ramieniem operatora. Widać go tylko w lustrze. J
 
 W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
 
-W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. W obiekcie **Winda → Kabina → Zmiennik** są dwa znaczniki pozycji potwora. Pole **Event Floor** w komponencie `MirrorEncounter` ustala piętro zdarzenia. Model 3D jest nieruchomy, obrócony w stronę widza w odbiciu.
+W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz trzy różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
+
+Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bellhop01.jpg`. Plik zawiera animację biegu w miejscu z oryginalnego FBX. Pozostaw włączone **Import Animation** i tryb **Legacy**. `BellhopModel` dobiera fazę kroku do przebytej drogi, a `CorridorCue` steruje czasem, ruchem i reakcją na spojrzenie. Postać za drzwiami pojawia się już w trakcie ich otwierania. Przy wyjeździe znika, a korytarz odzyskuje pierwotne światło.
 
 ## Biznesmen
 
@@ -54,11 +62,11 @@ Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w try
 | 9  Tylko lustro | Nie | Tak |
 | 10  Tylko kabina | Tak | Nie |
 
-Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActor` do wspólnego obiektu postaci. Podepnij do niego dwa modele jako bezpośrednie dzieci, **In Cabin** i **In Mirror**. Przemieszczaj wspólny obiekt, a każdy model może niezależnie obracać głowę lub odtwarzać własną animację. Kolizje i sterowanie ruchem trzymaj na wspólnym obiekcie. Zmiennik korzysta wyłącznie z warstwy 9.
+Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActor` do wspólnego obiektu postaci. Podepnij do niego dwa modele jako bezpośrednie dzieci, **In Cabin** i **In Mirror**. Przemieszczaj wspólny obiekt, a każdy model może niezależnie obracać głowę lub odtwarzać własną animację. Kolizje i sterowanie ruchem trzymaj na wspólnym obiekcie. Zjawa w lustrze korzysta z warstwy 9. Biegnącego potwora widać w obu kamerach, a podczas skradania używa tylko warstwy 10.
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź oba warianty spotkania i powrót oświetlenia do normalnego poziomu.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. W trybie Play sprawdź wszystkie trzy spotkania oraz powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.
 
