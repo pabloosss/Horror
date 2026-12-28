@@ -26,7 +26,7 @@ namespace Winda
         WatchGesture gesture;
         Phase previous;
         TestEvent variant;
-        bool fingersNext, watchRequested;
+        bool fingersNext, watchRequested, ordinary;
         float wait, gaze;
         int contacts;
 
@@ -97,22 +97,30 @@ namespace Winda
         {
             if (station.AdminOpen || !TestPlan.Business(station.TestEvent)) return;
             var cue = station.Business;
-            // On a return to the lobby he is already waiting when the doors
-            // part. Start walking only once the opening is wide enough.
+            // The guest is already visible as the doors part, but starts
+            // walking only once the opening is wide enough.
             var motion = station.Motion;
-            bool waiting = !cue.Active && motion != null && motion.Current == 0 &&
-                motion.State == LiftMotion.Phase.Opening && !station.HelenaActive;
+            bool waiting = station.Shift?.WaitingMan ?? (!cue.Active && motion != null && motion.Current == 0 &&
+                motion.State == LiftMotion.Phase.Opening && !station.HelenaActive);
             if (!cue.Active && !waiting)
             {
                 if (previous != Phase.Quiet) Hide();
                 return;
+            }
+            if (previous == Phase.Quiet)
+            {
+                // Keep one reflection for the entire walk, ride and exit.
+                variant = station.Shift?.Variant ?? station.TestEvent;
+                ordinary = station.Shift != null && (variant == TestEvent.None || !TestPlan.Business(variant));
+                cabin.SetLayer(ordinary ? 0 : CabinMirror.CabinOnly);
+                if (ordinary) reflection.Hide();
             }
             if (cue.Crossing || waiting)
             {
                 bool exiting = cue.State == Phase.Exiting;
                 float t = waiting ? 0f : cue.Time;
                 cabin.Walk(exiting, t);
-                reflection.Walk(exiting, t);
+                if (!ordinary) reflection.Walk(exiting, t);
 
                 // One impact for both views. The ten plants are frames
                 // 14, 27, ..., 131 at 30 Hz, with opposite leading feet.
@@ -139,8 +147,7 @@ namespace Winda
                 gesture = new WatchGesture();
                 wait = Seconds(firstDelay);
                 gaze = 0;
-                variant = station.TestEvent;
-                if (variant == TestEvent.None || variant == TestEvent.BusinessRide)
+                if (!ordinary && (variant == TestEvent.None || variant == TestEvent.BusinessRide))
                 {
                     variant = fingersNext ? TestEvent.Fingers : TestEvent.Unblinking;
                     fingersNext = !fingersNext;
@@ -152,7 +159,7 @@ namespace Winda
             bool busy = exitingSoon || encounter.ReservesMirror || (corridor && corridor.Active);
             float dt = Time.deltaTime;
             if (!busy && !gesture.Playing && Input.GetKeyDown(KeyCode.T)) watchRequested = true;
-            bool watching = !busy && !gesture.Playing && !watchRequested &&
+            bool watching = !ordinary && !busy && !gesture.Playing && !watchRequested &&
                 variant != TestEvent.Watch && station.MirrorFocused && anomaly.InView(mirror);
             gaze = Mathf.MoveTowards(gaze, watching ? 3.6f : 0f, dt * (watching ? 1f : 6f));
 
@@ -160,7 +167,8 @@ namespace Winda
             // Automatic gestures wait for a break in the player's gaze.
             if (!busy && !gesture.Playing && !watching && gaze == 0)
             {
-                if (station.TestEvent != TestEvent.Unblinking && station.TestEvent != TestEvent.Fingers)
+                var requested = station.Shift?.Variant ?? station.TestEvent;
+                if (requested != TestEvent.Unblinking && requested != TestEvent.Fingers)
                     wait -= dt;
                 if (watchRequested || wait <= 0f)
                 {
@@ -174,6 +182,7 @@ namespace Winda
             float arm = weight * gesture.Arm;
             cabin.Pose(arm, -9f * weight * gesture.Glance, 37f * weight * gesture.Glance);
             cabin.Blink.Pose(station.Business.Time);
+            if (ordinary) return;
 
             float Ramp(float a, float b) => weight * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a,b,gaze));
             bool stare = variant == TestEvent.Unblinking;
@@ -266,7 +275,7 @@ namespace Winda
                 }
                 foreach (var animator in model.GetComponentsInChildren<Animator>(true))
                     animator.enabled = false;
-                MirrorActor.SetVisualLayer(model.transform, layer);
+                SetLayer(layer);
                 var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 skin.sharedMaterial = suit;
                 skin.shadowCastingMode = ShadowCastingMode.Off;
@@ -318,6 +327,8 @@ namespace Winda
                     hand = actor.hand.localRotation;
                 }
             }
+
+            public void SetLayer(int layer) => MirrorActor.SetVisualLayer(model.transform, layer);
 
             public void Hide()
             {

@@ -10,13 +10,20 @@ namespace Winda
         public bool Active => State != Phase.Quiet;
         public bool Crossing => State == Phase.Boarding || State == Phase.Exiting;
         public int Queued { get; private set; } = -1;
+        public int Destination { get; private set; } = 4;
         double elapsed;
         public float Time => (float)elapsed;
 
         // The stalker usually appears as soon as the doors start to slide.
         // Keep the landing clear until the last frame of the passenger's exit.
         public bool ReservesHall(LiftMotion ride) => Crossing ||
-            (State == Phase.Riding && ride.Current == 4 && ride.State == LiftMotion.Phase.Opening);
+            (State == Phase.Riding && ride.Current == Destination && ride.State == LiftMotion.Phase.Opening);
+
+        internal void Board(int destination)
+        {
+            Destination = destination;
+            Enter(Phase.Boarding);
+        }
 
         public bool Select(LiftMotion ride, HelenaCue helena, int floor)
         {
@@ -48,7 +55,7 @@ namespace Winda
             if (ride.State != LiftMotion.Phase.Open) return;
             if (State == Phase.Quiet && ride.Current == 0 && helena?.Active != true)
                 Enter(Phase.Boarding);
-            else if (State == Phase.Riding && ride.Current == 4)
+            else if (State == Phase.Riding && ride.Current == Destination)
                 Enter(Phase.Exiting);
         }
     }

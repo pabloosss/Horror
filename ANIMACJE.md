@@ -17,9 +17,17 @@
 | [Odbicie biznesmena](Horror/Assets/Resources/Guests/BiznesmenDemon.fbx) | 19 887 trójkątów. Wspólny ruch 52 kości, osobna geometria oczu, paszczy i pazurów oraz [tekstura 2048 × 2048](Horror/Assets/Resources/Guests/BiznesmenDemon_Kolor.png). |
 | [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia obracają się zgodnie z kamerą. Głowę widać tylko w lustrze. |
 
+## Nocna zmiana
+
+[NightShift](Horror/Assets/Code/NightShift.cs) zaczyna od spokojnego kursu z biznesmenem na parterze. Pasażer wsiada sam. Kiedy zajmie miejsce, [na ekranie pojawia się prośba o piętro](Horror/Assets/Code/RidePrompt.cs). Na błędnym przystanku gość zostaje w kabinie i przypomina cel. Na właściwym dziękuje i wysiada.
+
+Po wyjściu gościa i zamknięciu drzwi gra raz losuje, czy coś się wydarzy. Domyślna szansa wynosi **30%** (`LiftStation.anomalyChance`). Anomalia może pojawić się w pustej windzie, w korytarzu lub w odbiciu kolejnego pasażera. Winda sama jedzie po jednego gościa na inne, losowo wybrane piętro.
+
+Na spokojnym kursie obie kamery widzą ten sam model i cień na warstwie 0. Gdy odbicie ma zachowywać się inaczej, postać w kabinie trafia na warstwę 10, a jej odbicie na 9.
+
 ## Biznesmen
 
-[BusinessCue](Horror/Assets/Code/BusinessCue.cs) zaczyna kurs po otwarciu drzwi na parterze. Na 4. piętrze wstrzymuje zdarzenie w korytarzu do końca wyjścia. Podczas każdego przejścia przez próg zapamiętuje ostatni wybrany cel. [BusinessPassenger](Horror/Assets/Code/BusinessPassenger.cs) odtwarza równocześnie postać w kabinie (warstwa 10) i demona (9). Dźwięki kroków i cień mają jedno źródło.
+[BusinessCue](Horror/Assets/Code/BusinessCue.cs) steruje wejściem, postojem i wyjściem na wskazanym piętrze. W wariancie z demonem [BusinessPassenger](Horror/Assets/Code/BusinessPassenger.cs) prowadzi oba modele w tym samym rytmie od wejścia do wyjścia. Dźwięki kroków i cień mają jedno źródło. Stałą trasę **0 → 4** uruchomisz przez **K → Wsiadanie i wyjście**.
 
 - `Wejscie` i `Wyjscie` trwają po 4,4 s przy 30 kl./s. Dziesięć kontaktów stóp wypada od klatki 14 do 131 co 13 klatek. Trasa jest zapisana względem początku kabiny. Punkt postoju ma współrzędne X = 0,89 m, Z = 0,19 m i obrót 173°.
 - `Chod` to osobna pętla dwóch kroków w miejscu, 26/30 s na metr. `Stoi` i `Zegarek` są pozami odniesienia. `WatchGesture` steruje przejściem między nimi. Podczas gestu człowiek spogląda na nadgarstek, a demon w oczy operatora.
@@ -33,11 +41,15 @@ blender -b -t 6 --python-exit-code 1 -P Modele/Animacje/biznesmen.py
 
 ## Helena
 
-[HelenaCue](Horror/Assets/Code/HelenaCue.cs) rezerwuje lustro przy wyborze **3** na parterze. Wsiadanie trwa 3,6 s. Pełny kurs powrotny daje czas na krok po 3,5 s obserwacji. Wybranie celu w trakcie wsiadania lub wysiadania ustawia kolejkę. `LiftMotion.CloseAtStop()` po wyjściu zamyka drzwi bez zmiany wysokości. Przy stanie `Closed` można wybrać inny przystanek lub ponownie otworzyć parter.
+[HelenaCue](Horror/Assets/Code/HelenaCue.cs) rozpoczyna wsiadanie po pełnym otwarciu drzwi. Trwa ono 3,6 s. Gdy Helena wysiada na swoim piętrze, po 3,6 s `LiftMotion.CloseAtStop()` zaczyna zamykać drzwi. W tym czasie odtwarzana jest ostatnia sekunda klipu. Trasę **3 → 0** z przemianą po dłuższym spojrzeniu uruchomisz przez **K → Pierwsze spojrzenie**.
 
-[HelenaPassenger](Horror/Assets/Code/HelenaPassenger.cs) odtwarza `Wejscie`, `Postoj` i `Wyjscie` na dwóch kopiach szkieletu pasażerki. Warstwa 10 jest widoczna w kabinie, a 9 w lustrze. [Shader odbicia](Horror/Assets/Resources/Helena/Odbicie.shader) śledzi oczy, zmienia kolor skóry i przełącza piksele między modelami. W lustrze `Krok` przechodzi w `Spojrzenie`. Głowa celuje w obraz kamery za taflą. Ostatnia sekunda klipu wyjścia biegnie podczas zamykania drzwi.
+[HelenaPassenger](Horror/Assets/Code/HelenaPassenger.cs) odtwarza `Wejscie`, `Postoj` i `Wyjscie`. Przy przemianie [shader odbicia](Horror/Assets/Resources/Helena/Odbicie.shader) śledzi oczy, zmienia kolor skóry i przełącza piksele między modelami. W lustrze `Krok` przechodzi w `Spojrzenie`. Głowa celuje w obraz kamery za taflą.
 
-Przy kolejnych rezerwacjach [warianty](Horror/README.md#helena) zmieniają się cyklicznie. `Held` wstrzymuje otwieranie przez 5 s przy pukaniu. [Wizjer](Horror/Assets/Resources/Helena/Wizjer.shader) pokazuje Helenę za zamkniętymi drzwiami tylko w odbiciu. [HelenaArm](Horror/Assets/Code/HelenaArm.cs) prowadzi dłoń do drzwi w rytmie stuknięć i steruje wydłużeniem ręki w ostatnim wariancie. W „Dwóch na raz” odrębne klipy `Razem` prowadzą pasażerkę i demona różnymi ścieżkami w ciągu 3,6 s. Odmowa zapisuje powrót samego odbicia przy kolejnym kursie 0 → 3. W „Odbicie zostaje” faza `Remnant` utrzymuje demona po zamknięciu drzwi aż do przyjazdu na inne piętro.
+[Warianty Heleny](Horror/README.md#helena) mają osobne ustawienia w konsoli.
+
+- **Pukanie z drugiej strony**. Stan `Held` wstrzymuje otwieranie przez 5 s. [Wizjer](Horror/Assets/Resources/Helena/Wizjer.shader) pokazuje Helenę za drzwiami tylko w odbiciu. [HelenaArm](Horror/Assets/Code/HelenaArm.cs) prowadzi dłoń do drzwi w rytmie stuknięć. Ten sam skrypt wydłuża rękę w wariancie **Nie ta ręka**.
+- **Dwie na raz**. Klipy `Razem` prowadzą pasażerkę i demona różnymi ścieżkami w ciągu 3,6 s. Helena wsiada sama. W teście pod **K** można jej też odmówić i przy kolejnym kursie **0 → 3** zobaczyć samo odbicie.
+- **Odbicie zostaje**. Podczas zwykłej zmiany odbicie oddziela się od Heleny dopiero przy wysiadaniu. Faza `Remnant` utrzymuje demona aż do przyjazdu na inne piętro.
 
 Zachowaj import Legacy, hierarchię i znaczniki `Sole`, `Vertical`, `Forward`. Do każdej z 52-kościowych postaci generator dodaje trzy znaczniki przy głowie. Względem kości `EyeCentre`, `EyeAxis` i `EyeUp` shader ustawia maskę oczu w metrach. Trasę zapisano w ruchu bioder przy 30 kl./s.
 
@@ -49,7 +61,7 @@ blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/helena.py
 
 ## Przebieg między pokojami
 
-[RoomPassageCue](Horror/Assets/Code/RoomPassageCue.cs) czeka na powrót na parter i 0,58 s patrzenia w korytarz. Po odgłosie klamki otwierają się pierwsze drzwi. Zszyty rusza w 0,80 s i przebiega 6,56 m w 1,60 s. Druga klamka odzywa się w 0,91 s. Drugie drzwi zatrzaskują się w 2,64 s, pierwsze powoli wracają do ościeżnicy. Odjazd przerywa scenę i przywraca stan początkowy.
+[RoomPassageCue](Horror/Assets/Code/RoomPassageCue.cs) po wylosowaniu tego zdarzenia na parterze czeka na 0,58 s patrzenia w korytarz. Po odgłosie klamki otwierają się pierwsze drzwi. Zszyty rusza w 0,80 s i przebiega 6,56 m w 1,60 s. Druga klamka odzywa się w 0,91 s. Drugie drzwi zatrzaskują się w 2,64 s, pierwsze powoli wracają do ościeżnicy. Odjazd przerywa scenę i przywraca stan początkowy.
 
 - Oś ruchu w lokalnych współrzędnych korytarza biegnie od X = −3,48 m do X = 3,08 m przy Z = 4,40 m. Lewy i prawy zawias obracają się odpowiednio o −90° i +90°. [RoomPassage](Horror/Assets/Code/RoomPassage.cs) synchronizuje drzwi, światła i dźwięk. Położenie źródła kroków zmienia się razem z postacią.
 - [RoomRunner](Horror/Assets/Code/RoomRunner.cs) używa klipów `Do02` i `Do01` zapisanych w miejscu. Pozycję i orientację ustala na podstawie stałych znaczników `Sole`, `Forward` i `Vertical`. Przy imporcie zachowaj **Legacy**, **Import Animation** i hierarchię. Odstęp między krokami wynosi 0,30 s.
@@ -88,19 +100,22 @@ Każda postać ma osobny plik `*Ruch.bytes` w formacie `ZMK1` z 30 próbkami na 
 
 ## Testy w Unity
 
-W Play naciśnij **K**, aby wybrać zdarzenie bez poprzednich przejazdów. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
+W Play naciśnij **K**, aby wybrać jeden z 16 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
 
-Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź scenę windy**. Zawiera test przebiegu zdarzeń przy 24, 60 i 144 FPS oraz [sprawdzenie importowanych modeli](Horror/Assets/Code/MotionProbe.cs). Sam test modeli uruchomisz przez **Hotel → Sprawdź animacje szkieletowe**. Mierzy wysokość, zakres kroku, odchylenie od osi, drogę pary i zmianę położenia wierzchołków podczas ataku.
+Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź nocną zmianę**. [CheckShift](Horror/Assets/Editor/LiftChecks.cs) sprawdza m.in. błędne przystanki i moment losowania dla szans 0%, 30% i 100% przy 24, 60 i 144 FPS.
+
+**Hotel → Sprawdź scenę windy** obejmuje też [sprawdzenie importowanych modeli](Horror/Assets/Code/MotionProbe.cs). Sam test modeli uruchomisz przez **Hotel → Sprawdź animacje szkieletowe**. Mierzy wysokość, zakres kroku, odchylenie od osi, drogę pary i zmianę położenia wierzchołków podczas ataku.
 
 | Próba w Play | Co obserwować z kamery operatora |
 | --- | --- |
-| **K** → Wsiadanie i wyjście. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
-| **K** → Pukanie z drugiej strony, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
-| **K** → Odbicie zostaje, potem Nie ta ręka | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
-| Parter po wejściu biznesmena, dwa razy **B** z przerwą 4 s. Potem kurs na piętro i powrót na **0**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
-| Parter, **G**, następnie piętro **1** | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
-| Piętro **2**, sekunda obserwacji, **F**, po kroku **R**. Odjedź i wróć. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
-| **0 → 3**. Wybierz **0** podczas wsiadania. Wciśnij **F**, po 2 s **R**. Powtórz spojrzenie bez przerwy na postoju podczas kolejnego kursu. | Sprawdź kontakt stóp z progiem, narastanie przemiany, reset, pojedynczy krok po 3,5 s oraz różnicę między twarzami. Ostatnie spojrzenie powinno być widoczne w lustrze podczas zamykania drzwi na parterze. |
-| Kurs z **1**, **2** lub **4** na **3** bez Heleny, po stuknięciach **F**. Przy powtórce po zauważeniu twarzy użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |
-| Piętro **4**, dwa razy popatrz na postać, naciśnij **F**, po kroku **R**. | Jeden krok na każde odwrócenie wzroku. Przy progu patrz dalej na postać. W drugim przejściu po pół sekundy naciśnij **F** i sprawdź, czy Zmiennik pojawia się za plecami w odbiciu. |
-| Spokojny postój, **T**. Przerwij wybrane spotkanie odjazdem. | Sprawdź zegarek i spojrzenie biznesmena, zniknięcie potworów, wyciszenie dźwięków, powrót lamp do stanu początkowego i ponowny przyjazd. |
+| **K → Nowa zwykła zmiana**. Poczekaj na prośbę, naciśnij **T**, potem wybierz błędne piętro i właściwy cel. | Sprawdź, czy biznesmen mruga i zerka na zegarek tak samo w obu widokach. Powinien przypomnieć cel, wysiąść tylko na swoim piętrze i zostawić kabinę pustą do kolejnego wezwania. |
+| **K → Wsiadanie i wyjście**. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
+| **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
+| **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
+| **K → Zszyty między pokojami**. Po 4 s naciśnij **B**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
+| **K → Szarża Zmiennika**. Po zakończeniu jedź na parter i naciśnij **G**. | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
+| **K → Pajęczak w korytarzu**, potem Pielęgniarka w korytarzu. Sekunda obserwacji, **F**, po kroku **R**. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
+| **K → Pierwsze spojrzenie**. Podczas wsiadania wybierz **0**. Po wejściu naciśnij **F**, po 2 s **R**. Powtórz test przez **Backspace**, patrząc w lustro na postoju. | Sprawdź kontakt stóp z progiem, narastanie przemiany, reset, pojedynczy krok po 3,5 s oraz różnicę między twarzami. Ostatnie spojrzenie powinno być widoczne w lustrze podczas zamykania drzwi na parterze. |
+| **K → Zjawa za ramieniem**, potem Trzy stuknięcia w taflę. Po stuknięciach **F**. Gdy zobaczysz twarz, użyj **R**, potem **F**. | Puste odbicie poprzedza zbliżenie. Sprawdź kontakt dłoni ze szkłem i rytm trzech stuknięć podczas drugiego finału. Zjawa ma być widoczna wyłącznie w odbiciu. |
+| **K → Zmiennik podchodzi**. Dwa razy popatrz na postać, naciśnij **F**, po kroku **R**. | Jeden krok na każde odwrócenie wzroku. Przy progu patrz dalej na postać. W drugim przejściu po pół sekundy naciśnij **F** i sprawdź, czy Zmiennik pojawia się za plecami w odbiciu. |
+| Przerwij spotkanie w korytarzu odjazdem. Wróć przez **K → Nowa zwykła zmiana**. | Sprawdź zniknięcie potworów, wyciszenie dźwięków, powrót lamp do stanu początkowego i zwyczajne odbicie pierwszego pasażera. |

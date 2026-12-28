@@ -19,12 +19,13 @@ namespace Winda
 
         public static void Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan)
         {
+            if (id == TestEvent.None) return; // Normal gameplay is owned by NightShift.
             if (Business(id))
             {
                 if (!hasMan) return;
                 man.Tick(0f, lift, woman);
                 if (id == TestEvent.BusinessRide) man.Select(lift, woman, 4);
-                else if (id != TestEvent.None) man.Tick(BusinessCue.Duration, lift, woman);
+                else man.Tick(BusinessCue.Duration, lift, woman);
                 return;
             }
             if (id == TestEvent.Passage) return;

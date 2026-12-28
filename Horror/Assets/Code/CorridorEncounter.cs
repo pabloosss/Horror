@@ -97,6 +97,7 @@ namespace Winda
         void Update()
         {
             bool free = !station.AdminOpen && TestPlan.Corridor(station.TestEvent) && !Active &&
+                (station.Shift == null || station.Shift.Requesting) &&
                 !mirrorEncounter.ReservesMirror && !station.Business.Crossing &&
                 station.Motion != null && station.Motion.State == LiftMotion.Phase.Open;
             preview = free && Input.GetKeyDown(KeyCode.G);
@@ -119,7 +120,9 @@ namespace Winda
             int steps = cue.Steps;
             bool reflected = cue.Reflected;
             // Delay the hallway's arrival edge while passengers use the doorway.
-            var hallState = station.HelenaActive || station.Business.ReservesHall(ride)
+            bool scheduled = station.Shift == null || station.Shift.HallEnabled;
+            var hallState = (!scheduled && !preview && !cue.Active) ||
+                station.HelenaActive || station.Business.ReservesHall(ride)
                 ? LiftMotion.Phase.Closed : ride.State;
             cue.Tick(Time.deltaTime, hallState, ride.Current, cue.Active && InView(), preview,
                 cue.Active && mirrorEncounter.WatchingClose);
@@ -133,7 +136,9 @@ namespace Winda
             // Do not consume the lobby's first open frame while the businessman boards.
             if (!station.Business.Crossing)
             {
-                passage?.Tick(ride,watchingLobby,previewPassage || startPassage,cue.Active || mirrorEncounter.ReservesMirror);
+                bool blocked = !scheduled && !previewPassage && passage?.Active != true;
+                passage?.Tick(ride,watchingLobby,previewPassage || startPassage,
+                    blocked || cue.Active || mirrorEncounter.ReservesMirror);
                 startPassage = false;
             }
             Phase now = cue.State;

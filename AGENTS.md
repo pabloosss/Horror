@@ -9,7 +9,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 ustawieniami. [Biznesmen](Horror/README.md#biznesmen) wsiada na parterze i wysiada na 4. piętrze. W kabinie jest człowiekiem, w lustrze pozostaje demonem od wejścia do wyjścia. Kolejne kursy **0 → 3** uruchamiają pięć wariantów [Heleny](Horror/README.md#helena). Zszyty przebiega między pokojami na parterze (**B**), a długoręki Zmiennik szarżuje (**G**) po zwolnieniu progu. Pielęgniarka i pajęczak mają po cztery klipy. Sprawdzono ruch w Blenderze i logikę w C#. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
+**Aktualny etap** · [Nocna zmiana](Horror/README.md#pierwszy-kurs) zaczyna się na parterze od spokojnego kursu biznesmena. Jeden gość sam wchodzi, podaje cel w napisach i wychodzi na odpowiednim piętrze. Pusta winda jedzie po następnego. Po każdym zakończonym kursie gra losuje jedno możliwe zdarzenie z prawdopodobieństwem 30%. **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 powtarzalnymi próbami. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
 
 ## Jak ma wyglądać nocna zmiana
 
@@ -17,7 +17,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 - Lustro ma znaczenie dla rozgrywki. W kabinie biznesmen zerka na zegarek. W tej samej chwili jego odbicie patrzy graczowi w oczy. To wzorzec dla kolejnych anomalii.
 - Gracz decyduje, gdzie patrzy. Kiedy obserwuje lustro, może przeoczyć zmianę w korytarzu. Dźwięk kroku lub pukanie daje mu powód, by się odwrócić.
 - Na tym etapie nie ma walki, śmierci gracza ani kar za przegapienie zdarzenia. Można wybrać następne piętro i przerwać spotkanie.
-- Docelowo anomalie mają zaskakiwać podczas różnych kursów. W prototypie przypisujemy je do stałych pięter, żeby dało się powtarzać testy. Losowy jest m.in. moment gestu biznesmena.
+- Na zwykłej zmianie losowanie następuje dopiero po wysiadaniu i zamknięciu drzwi. Błędne przystanki zachowują cel i pasażera. Stałe trasy oraz zaproszenie Heleny przez E/Q służą do prób w konsoli.
 
 ## Gdzie pracować
 
@@ -25,6 +25,7 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 
 | Obszar | Gdzie zacząć w [Horror/Assets/Code](Horror/Assets/Code) |
 | --- | --- |
+| Nocna zmiana | `NightShift` wybiera gościa, trasę i zdarzenie. `RidePrompt` wyświetla prośby, przypomnienia i wezwania. Sprawdź przez **Hotel → Sprawdź nocną zmianę**. |
 | Jazda, drzwi, panel i kamera gracza | `LiftMotion` oblicza przebieg kursu. `LiftStation` obsługuje scenę i wejście gracza. `OperatorAvatar` ustawia głowę i tułów. |
 | Lustro | `CabinMirror` renderuje tę samą kabinę drugą kamerą. `MirrorActor` rozdziela widoczność modeli. |
 | Biznesmen | `BusinessCue` steruje kursem. `BusinessPassenger` próbkuje oba FBX, `WatchGesture` synchronizuje zegarek, a `BusinessAnomalies` steruje oczami i palcami w lustrze. [Opis eksportu](ANIMACJE.md#biznesmen). |
@@ -33,7 +34,7 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 | Korytarze i drugie piętro | `CorridorCue` steruje czasem, spojrzeniem i odległością. `CorridorEncounter` ustawia postacie, światło i dźwięk. `BellhopModel` i `MonsterRig` odpowiadają za pozy. |
 | Klipy piętra 2 | [Generator w Blenderze](Modele/Animacje/bake.py) zapisuje dwa pliki ruchu. `SkeletalMotion` odtwarza je w grze, `SpiderLimbs` zgina dodatkowe odnóża. |
 | Helena | `HelenaCue` steruje wejściem, obserwacją i wyjściem. `HelenaPassenger` korzysta z siedmiu klipów obu modeli i steruje wzrokiem. Modele, tekstury i shader są w [Resources/Helena](Horror/Assets/Resources/Helena). [Odtworzenie ruchu](ANIMACJE.md#helena). |
-| Zjawa w lustrze | `MirrorCue`, `MirrorEncounter` i `PorterModel`. Zdarzenie uruchamia się podczas jazdy na piętro 3 z pięter 1, 2 i 4 bez Heleny. |
+| Zjawa w lustrze | `MirrorCue`, `MirrorEncounter` i `PorterModel`. Na zmianie zjawa pojawia się tylko po wylosowaniu pustego kursu na piętro 3. |
 
 ## Zasady przy zmianach
 

@@ -14,6 +14,8 @@ namespace Winda
         int next;
         bool refused;
         public TestEvent Variant { get; private set; }
+        public bool Dispatched { get; private set; }
+        public int Destination { get; private set; }
         public bool Solo { get; private set; }
         public Phase State { get; private set; }
         public bool Active => State != Phase.Quiet;
@@ -30,6 +32,16 @@ namespace Winda
 
         TestEvent Upcoming => refused ? TestEvent.Twins :
             requested == TestEvent.None ? Sequence[next] : requested;
+
+        // The shift supplies both stops. Only console rehearsals use the
+        // fixed 0 → 3 → 0 itinerary and wait for an invitation.
+        internal void Dispatch(int destination, TestEvent variant)
+        {
+            Dispatched = true;
+            Destination = destination;
+            Variant = variant;
+            Enter(Phase.Reserved);
+        }
 
         void Reserve()
         {
@@ -89,18 +101,18 @@ namespace Winda
             if (dt < 0f) dt = 0f;
             time += dt;
             bool open = ride.State == LiftMotion.Phase.Open;
-            if (State == Phase.Remnant && ride.Current != 0 &&
+            if (State == Phase.Remnant && ride.Current != Destination &&
                 (open || ride.State == LiftMotion.Phase.Opening || ride.State == LiftMotion.Phase.Held))
             {
-                if (ride.Current == 3) Reserve();
+                if (!Dispatched && ride.Current == 3) Reserve();
                 else Enter(Phase.Quiet);
             }
             switch (State)
             {
                 case Phase.Reserved:
                     if (ride.State == LiftMotion.Phase.Held) Enter(Phase.Knocking);
-                    else if (open && ride.Current == 3)
-                        Enter(Solo ? Phase.Echo : Variant == TestEvent.Twins ? Phase.Choice : Phase.Boarding);
+                    else if (open && (Dispatched || ride.Current == 3))
+                        Enter(Solo ? Phase.Echo : !Dispatched && Variant == TestEvent.Twins ? Phase.Choice : Phase.Boarding);
                     break;
                 case Phase.Knocking:
                     if (Time >= KnockSeconds)
@@ -122,7 +134,7 @@ namespace Winda
                     break;
                 case Phase.Riding:
                     gaze = watching ? gaze + dt : 0;
-                    if (open && ride.Current == 0) Enter(Phase.Exiting);
+                    if (open && ride.Current == Destination) Enter(Phase.Exiting);
                     break;
                 case Phase.Exiting:
                     if (Time >= ExitSeconds && ride.CloseAtStop()) Enter(Phase.Farewell);

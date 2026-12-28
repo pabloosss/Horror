@@ -36,7 +36,7 @@ namespace Winda
             new Entry(TestEvent.Stalker, "Zmiennik podchodzi", "Dwa razy spójrz na postać, naciśnij F i po kroku R. Przy progu patrz dalej lub wybierz F."),
             new Entry(TestEvent.Porter, "Zjawa za ramieniem", "Po stuknięciach naciśnij F. Patrz dalej, aż dłoń dotknie lustra."),
             new Entry(TestEvent.Answer, "Trzy stuknięcia w taflę", "Po stuknięciach naciśnij F. Zaczekaj na powrót zjawy i odpowiedź dłonią."),
-            new Entry(TestEvent.None, "Nowa zwykła zmiana", "Wróć do gry od parteru. Wszystkie spotkania znów pojawiają się w normalnej kolejności.")
+            new Entry(TestEvent.None, "Nowa zwykła zmiana", "Zacznij na parterze. Odwoź gości na wskazane piętra. Po każdym kursie gra losuje, czy coś się wydarzy.")
         };
 
         static readonly Color Ink = new Color(.93f,.90f,.82f);

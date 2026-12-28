@@ -45,9 +45,17 @@ namespace Winda
         [SerializeField, Min(.1f)] float doorSeconds = 1f;
         [SerializeField, Min(.1f)] float speed = 2f;
 
+        [Header("Nocna zmiana")]
+        [SerializeField, Range(0, 100), Tooltip("Szansa na zdarzenie po odwiezieniu gościa (%)")]
+        int anomalyChance = 30;
+
         LiftMotion motion;
         public LiftMotion Motion => motion;
         public BusinessCue Business { get; private set; } = new BusinessCue();
+        public NightShift Shift { get; private set; }
+        readonly RidePrompt prompt = new RidePrompt();
+        CorridorEncounter hall;
+        MirrorEncounter pane;
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
         public bool AdminOpen => console.Open;
@@ -58,8 +66,8 @@ namespace Winda
         HelenaPassenger helenaPassenger;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
-        bool CanSelect => AtStop || cue?.State == HelenaCue.Phase.Farewell ||
-            cue?.State == HelenaCue.Phase.Declined;
+        bool CanSelect => Shift?.CanSelect ?? (AtStop || cue?.State == HelenaCue.Phase.Farewell ||
+            cue?.State == HelenaCue.Phase.Declined);
         Vector3 initialPosition;
         Vector3 seat;
         Quaternion initialRotation;
@@ -91,19 +99,28 @@ namespace Winda
 
         void Start()
         {
+            hall = cabin.GetComponentInChildren<CorridorEncounter>();
+            pane = cabin.GetComponentInChildren<MirrorEncounter>();
             guest = cabin.GetComponentInChildren<BusinessPassenger>();
             businessReady = guest && guest.isActiveAndEnabled;
-            if (businessReady) Business.Tick(0f, motion, null);
-            else Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i modele obu postaci.", this);
+            if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i modele obu postaci.", this);
 
             var mirror = mirrorGlass.GetComponent<CabinMirror>();
             if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
-            {
                 Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
-                return;
+            else
+            {
+                helenaPassenger = new HelenaPassenger(cabin, mirror);
+                cue = new HelenaCue();
             }
-            helenaPassenger = new HelenaPassenger(cabin, mirror);
-            cue = new HelenaCue();
+            StartShift();
+        }
+
+        void StartShift()
+        {
+            if (businessReady || cue != null)
+                Shift = new NightShift(motion, businessReady ? Business : null, cue,
+                    anomalyChance, new System.Random(), pane ? pane.EventFloor : 3);
         }
 
         public bool Ready()
@@ -119,15 +136,17 @@ namespace Winda
             return true;
         }
 
-        void Select(int floor) => Business.Select(motion, cue, floor);
+        void Select(int floor)
+        {
+            if (Shift != null) Shift.Select(floor);
+            else Business.Select(motion, cue, floor);
+        }
 
         void BeginTest(TestEvent id)
         {
             // Clear the previous scene effects before replacing the clocks.
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
-            var hall = cabin.GetComponentInChildren<CorridorEncounter>();
-            var pane = cabin.GetComponentInChildren<MirrorEncounter>();
             if (hall) hall.ResetForTest(id);
             if (pane) pane.ResetForTest(id);
 
@@ -135,7 +154,9 @@ namespace Winda
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             Business = new BusinessCue();
             cue = helenaPassenger != null ? new HelenaCue(id) : null;
-            TestPlan.Begin(id, motion, Business, cue, businessReady);
+            Shift = null;
+            if (id == TestEvent.None) StartShift();
+            else TestPlan.Begin(id, motion, Business, cue, businessReady);
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
@@ -185,13 +206,16 @@ namespace Winda
                 motion.Tick(Time.deltaTime);
                 ApplyPose();
             }
-            if (HelenaActive)
+            bool watching = MirrorFocused && cue?.State == HelenaCue.Phase.Riding && helenaPassenger.Watching;
+            bool hadHelena = HelenaActive;
+            if (Shift != null)
+                Shift.Tick(Time.deltaTime, watching, hall && hall.Active, pane && pane.Active);
+            else
             {
-                bool watching = MirrorFocused && cue.State == HelenaCue.Phase.Riding && helenaPassenger.Watching;
-                cue.Tick(Time.deltaTime, motion, watching);
-                if (!cue.Active) helenaPassenger.Hide();
+                if (HelenaActive) cue.Tick(Time.deltaTime, motion, watching);
+                if (businessReady && TestPlan.Business(TestEvent)) Business.Tick(Time.deltaTime, motion, cue);
             }
-            if (businessReady && TestPlan.Business(TestEvent)) Business.Tick(Time.deltaTime, motion, cue);
+            if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
 
@@ -203,7 +227,11 @@ namespace Winda
 
         void OnGUI()
         {
-            if (!AdminOpen) helenaPassenger?.Hint(cue, motion);
+            if (!AdminOpen)
+            {
+                if (Shift == null || Shift.Knocking) helenaPassenger?.Hint(cue, motion);
+                else if (Shift.CanSkip || !hall || !hall.Active) prompt.Draw(Shift, motion, MirrorFocused);
+            }
             console.Draw();
         }
 
@@ -273,7 +301,7 @@ namespace Winda
         void Panel(int hot)
         {
             int queued = Business.Crossing ? Business.Queued : (cue?.Queued ?? -1);
-            int selected = CanSelect ? queued : motion.Target;
+            int selected = CanSelect || (Shift != null && AtStop) ? queued : motion.Target;
             if (previousHot == hot && previousSelection == selected) return;
             for (int i = 0; i < faces.Length; i++)
             {

@@ -28,11 +28,13 @@ namespace Winda
         static readonly int Tint = Shader.PropertyToID("_Color");
 
         public int EventFloor => eventFloor;
+        public bool Active => isActiveAndEnabled && cue != null && cue.State != Phase.Quiet;
+        bool Allowed => station.Shift == null || station.Shift.PorterEnabled;
         public Vector3 ClosePosition => closeMark.position;
         public bool WatchingClose => mirror.isActiveAndEnabled && LookingAt(ClosePosition);
         public bool ReservesMirror => (station && station.HelenaActive) || isActiveAndEnabled &&
             ((cue != null && cue.State != Phase.Quiet) ||
-             (station && station.Motion != null && station.Motion.State == LiftMotion.Phase.Closing &&
+             (station && Allowed && station.Motion != null && station.Motion.State == LiftMotion.Phase.Closing &&
               station.Motion.Target == eventFloor));
 
         public bool Ready()
@@ -97,7 +99,7 @@ namespace Winda
         void LateUpdate()
         {
             if (cue == null || station.Motion == null || station.AdminOpen || !TestPlan.Porter(station.TestEvent)) return;
-            if (!mirror.isActiveAndEnabled || station.HelenaActive)
+            if (!Allowed || !mirror.isActiveAndEnabled || station.HelenaActive)
             {
                 if (cue.State != Phase.Quiet) ResetEncounter();
                 return;

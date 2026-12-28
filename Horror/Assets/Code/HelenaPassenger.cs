@@ -145,10 +145,24 @@ namespace Winda
                 return;
             }
             var origin = pairAtDoor ? Vector3.zero : Mark;
+            // In a regular shift the lingering passenger only breaks away
+            // from her reflection when she starts walking out.
+            bool ordinary = cue.Variant == TestEvent.None ||
+                cue.Dispatched && cue.Variant == TestEvent.Remains && !walkingOut;
+            int layer = ordinary ? 0 : CabinMirror.CabinOnly;
+            if (changed) real.SetLayer(layer);
             real.Sample(clip, sample, origin, 0);
-            shadow.Track(real.Left, real.Right, CabinMirror.CabinOnly, Vector3.zero);
+            shadow.Track(real.Left, real.Right, layer, Vector3.zero);
 
-            if (twins)
+            if (ordinary)
+            {
+                if (changed)
+                {
+                    image.Hide();
+                    demon.Hide();
+                }
+            }
+            else if (twins)
             {
                 image.Sample(clip, sample, origin, 0);
                 image.Look(mirror.VirtualEye, 0, 0, 0);
@@ -169,7 +183,7 @@ namespace Winda
                 if (waiting)
                 {
                     float entering = Ramp(0,.6f,t);
-                    float leaving = ride.Target == 0 && ride.State == LiftMotion.Phase.Opening ? ride.DoorOpen : 0;
+                    float leaving = ride.Target == cue.Destination && ride.State == LiftMotion.Phase.Opening ? ride.DoorOpen : 0;
                     image.Arm.Reach(mirror.VirtualEye, entering * (1f - leaving), Ramp(.45f,4.7f,cue.Gaze));
                     if (cue.Gaze > 1.55f && contacts == 0)
                     {
@@ -252,9 +266,9 @@ namespace Winda
         void Original(HelenaCue cue, LiftMotion ride, AnimationClip clip, float sample, bool finale)
         {
             // The real passenger walks on while the doors close. Fade back to
-            // the shared posture as she prepares to leave at the lobby.
+            // the shared posture as she prepares to leave at her destination.
             float attention = cue.Gaze;
-            float release = ride.Target == 0 && ride.State == LiftMotion.Phase.Opening
+            float release = ride.Target == cue.Destination && ride.State == LiftMotion.Phase.Opening
                 ? 1f - Ramp(.04f, .97f, ride.DoorOpen) : 1f;
             float pallor = attention > 0 ? (.21f + .79f * Ramp(0, 2.7f, attention))*release : 0f;
             float turn = Ramp(.28f, 2.25f, attention);
@@ -440,7 +454,7 @@ namespace Winda
                 }
                 foreach (var animator in model.GetComponentsInChildren<Animator>(true))
                     animator.enabled = false;
-                MirrorActor.SetVisualLayer(model.transform, layer);
+                SetLayer(layer);
                 Transform sole = Joint(model,"Sole");
                 var vertical = Joint(model,"Vertical").position - sole.position;
                 var front = Joint(model,"Forward").position - sole.position;
@@ -464,6 +478,8 @@ namespace Winda
                 block.SetFloat("_EyeSpacing", path == Smile ? .057f : .064f);
                 skin.SetPropertyBlock(block);
             }
+
+            public void SetLayer(int layer) => MirrorActor.SetVisualLayer(model.transform, layer);
 
             public void Knock(Material portrait, float strike)
             {

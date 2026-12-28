@@ -20,11 +20,12 @@ git sparse-checkout set Horror
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.0.40f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game**. Biznesmen wsiada na parterze. W kabinie jest człowiekiem, w lustrze od początku widzisz demona. Wybierz **4**, żeby zobaczyć również wyjście. Przełączaj widok klawiszami **F** i **R**.
+3. Kliknij okno **Game**. Zaczekaj, aż biznesmen wsiądzie i poprosi o piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–4**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
+4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi. Zwróć uwagę, czy po wyjściu gościa jego odbicie też zniknęło.
 
-**Szybkie testy** · Naciśnij **K**, aby otworzyć [konsolę administratora](Horror/README.md#konsola-administratora). Wybierz jedno z 16 ustawień. **Backspace** odtwarza je od początku. **Nowa zwykła zmiana** przywraca pełną kolejność zdarzeń.
+**Nocna zmiana** · Pierwszy przejazd jest spokojny. Po każdym zakończonym kursie gra daje 30% szansy na jedno zdarzenie. Może się ono ujawnić w korytarzu, podczas pustego przejazdu albo w odbiciu kolejnego pasażera. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**Pierwszy kurs Heleny** · Z parteru wybierz **3**. Kiedy pasażerka wsiądzie, wybierz **0**, naciśnij **F** i obserwuj odbicie przez co najmniej 3,5 s. Klawisz **R** przerywa przemianę. Przy zamykaniu drzwi na parterze spójrz jeszcze raz w lustro. [Opis zdarzenia](Horror/README.md#helena).
+**Szybkie testy** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 ustawieniami. **Backspace** odtwarza próbę od początku. **Nowa zwykła zmiana** zaczyna grę na parterze z losowymi zleceniami.
 
 ## Gdzie co jest
 
@@ -34,4 +35,4 @@ git sparse-checkout set Horror
 | [Modele](Modele/README.md) | Oryginały modeli i postacie przygotowane do animowania. Tutaj trafiają kolejne pliki z Meshy. |
 | [Archiwum/Hotel](Archiwum/Hotel/README.md) | Wcześniejszy projekt Unity i jego wersja przeglądarkowa. |
 
-Sam folder `Horror` wystarcza do uruchomienia gry. Na drugim piętrze spotkasz [pajęczaka i pielęgniarkę](Horror/README.md). Po otwarciu drzwi spójrz na korytarz, potem w lustro (**F**). Po usłyszeniu kroku wróć do drzwi (**R**).
+Sam folder `Horror` wystarcza do uruchomienia gry. Aby od razu zobaczyć [pajęczaka i pielęgniarkę](Horror/README.md), wybierz **K → Pajęczak w korytarzu**. Po otwarciu drzwi spójrz na korytarz, potem w lustro (**F**). Po usłyszeniu kroku wróć do drzwi (**R**).

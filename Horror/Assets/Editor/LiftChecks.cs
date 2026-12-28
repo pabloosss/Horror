@@ -14,12 +14,93 @@ namespace Winda
         const int Count = 5;
         const float Spacing = 3.2f, Epsilon = .0001f;
 
+        [MenuItem("Hotel/Sprawdź nocną zmianę")]
+        public static void CheckShift()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            foreach (int chance in new[] { 0, 30, 100 })
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var man = new BusinessCue();
+                var woman = new HelenaCue();
+                var shift = new NightShift(lift, man, woman, chance, new System.Random(1989));
+                var hall = new CorridorCue(1, 4);
+                var passage = new RoomPassageCue();
+                var porter = new MirrorCue(3);
+                float dt = 1f / fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Nocna zmiana, {fps} FPS, {chance}%, kurs {shift.Completed + 1}. " +
+                        $"{lift.Current} → {lift.Target}, {lift.State}, {man.State}, {woman.State}, {shift.Variant}.");
+                }
+                void Frame()
+                {
+                    lift.Tick(dt);
+                    shift.Tick(dt, true, hall.Active || passage.Active, porter.State != Cue.Quiet);
+                    hall.Tick(dt, shift.HallEnabled ? lift.State : Phase.Closed, lift.Current, true, false);
+                    passage.Tick(dt, lift.State, lift.Current, true, false, !shift.HallEnabled);
+                    porter.Tick(dt, lift.State, shift.PorterEnabled ? lift.Target : -1, true);
+                    Check(!man.Active || !woman.Active);
+                    if (man.Active || woman.Active)
+                        Check(!hall.Active && !passage.Active && porter.State == Cue.Quiet);
+                    if (man.Crossing || woman.State == Guest.Boarding || woman.State == Guest.Exiting)
+                    {
+                        Check(lift.State == Phase.Open && !shift.CanSelect && !shift.Select((lift.Current + 1) % Count));
+                        Check(!shift.HallEnabled && !shift.PorterEnabled);
+                    }
+                    if (chance == 0)
+                        Check(shift.Variant == TestEvent.None && !shift.HallEnabled && !shift.PorterEnabled &&
+                            !shift.Knocking && woman.Variant == TestEvent.None);
+                }
+                void Until(Func<bool> done)
+                {
+                    for (int i = 0; i < fps * 60 && !done(); ++i) Frame();
+                    Check(done());
+                }
+
+                Check(lift.Current == 0 && man.State == Business.Boarding && shift.Variant == TestEvent.None);
+                for (int trip = 0; trip < 24; ++trip)
+                {
+                    Until(() => shift.Requesting);
+                    int from = lift.Current, to = shift.Destination, events = shift.Events;
+                    bool businessman = man.State == Business.Riding;
+                    Check(businessman || woman.State == Guest.Riding);
+                    Check(to >= 0 && to < Count && to != from && !shift.WrongStop);
+                    Check(!shift.Select(-1) && !shift.Select(Count) && !shift.Select(from));
+                    for (int i = 0; i < fps * 2; ++i) Frame();
+                    Check(shift.Requesting && shift.CanSelect && lift.Current == from && lift.State == Phase.Open);
+
+                    // A detour must keep the original passenger, request and event roll.
+                    if (trip % 2 == 0)
+                    {
+                        int wrong = (from + 1) % Count;
+                        if (wrong == to) wrong = (from + 2) % Count;
+                        Check(shift.Select(wrong));
+                        Until(() => shift.Requesting && lift.Current == wrong);
+                        Check(shift.WrongStop && shift.Destination == to && shift.Completed == trip && shift.Events == events);
+                        Check(businessman ? man.State == Business.Riding : woman.State == Guest.Riding);
+                    }
+                    Check(shift.Select(to));
+                    Until(() => businessman ? man.State == Business.Exiting : woman.State == Guest.Exiting);
+                    Check(lift.Current == to && shift.Completed == trip && shift.Events == events);
+                    Until(() => shift.Completed > trip);
+                    Check(shift.Completed == trip + 1 && lift.DoorOpen == 0f);
+                    int rolls = shift.Events - events;
+                    Check((rolls == 0 && chance < 100) || (rolls == 1 && chance > 0));
+                }
+                if (chance == 30) Check(shift.Events > 0 && shift.Events < shift.Completed);
+            }
+            Debug.Log("Sprawdzono nocną zmianę, błędne przystanki i losowanie po wyjściu przy 24, 60 i 144 FPS.");
+        }
+
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
             foreach (int fps in new[] { 24, 60, 144 })
             foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
             {
+                if (id == TestEvent.None) continue; // Covered by CheckShift.
                 var lift = new LiftMotion(Count, Spacing, 1f, 2f);
                 var woman = new HelenaCue(id);
                 var man = new BusinessCue();
@@ -51,19 +132,13 @@ namespace Winda
                 bool lobby = lift.State == Phase.Open && lift.Current == 0;
                 switch (id)
                 {
-                    case TestEvent.None:
                     case TestEvent.BusinessRide:
                         Check(lobby && man.State == Business.Boarding && !woman.Active);
                         Advance(4.5f);
                         Check(man.State == Business.Riding);
-                        if (id == TestEvent.None)
-                            Check(lift.State == Phase.Open && TestPlan.Corridor(id) && TestPlan.Porter(id));
-                        else
-                        {
-                            Check(lift.State == Phase.Closing && lift.Target == 4);
-                            Advance(9f);
-                            Check(man.State == Business.Exiting && lift.State == Phase.Open && !hall.Active);
-                        }
+                        Check(lift.State == Phase.Closing && lift.Target == 4);
+                        Advance(9f);
+                        Check(man.State == Business.Exiting && lift.State == Phase.Open && !hall.Active);
                         break;
                     case TestEvent.Watch:
                     case TestEvent.Unblinking:
@@ -110,7 +185,7 @@ namespace Winda
                         break;
                 }
             }
-            Debug.Log("Sprawdzono start wszystkich zdarzeń panelu i powrót do zwykłej zmiany przy 24, 60 i 144 FPS.");
+            Debug.Log("Sprawdzono start wszystkich zdarzeń panelu przy 24, 60 i 144 FPS.");
         }
 
         [MenuItem("Hotel/Sprawdź model gracza")]
