@@ -40,7 +40,7 @@ namespace Winda
 
         public void Tick(BusinessCue cue, NightShift shift, TestEvent test)
         {
-            if (shift == null && test != TestEvent.BusinessRide) return;
+            if (shift == null && !TestPlan.SpokenRide(test)) return;
             // Prepare the first request while walking. Speak on exactly the
             // same frame as the subtitle if the system has finished by then.
             if (cue.State == BusinessCue.Phase.Boarding && pending == null)
@@ -94,7 +94,8 @@ namespace Winda
         }
 #else
         public PassengerVoice(Transform head) { }
-        public void Tick(BusinessCue cue, NightShift shift, TestEvent test) { }
+        // Subtitles still trigger the encounter when speech isn't available.
+        public void Tick(BusinessCue cue, NightShift shift, TestEvent test) => cue.TakeLine(shift, test);
         public void Stop() { }
 #endif
     }

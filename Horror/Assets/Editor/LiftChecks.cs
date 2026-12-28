@@ -47,6 +47,7 @@ namespace Winda
                         expected = PassengerLines.Thanks(shift.Line);
                     Check(man.TakeLine(shift, TestEvent.None) == expected);
                     Check(man.TakeLine(shift, TestEvent.None) == null);
+                    Check(man.Asked == (man.State == Business.Riding || man.State == Business.Exiting));
                     hall.Tick(dt, shift.HallEnabled ? lift.State : Phase.Closed, lift.Current, true, false);
                     passage.Tick(dt, lift.State, lift.Current, true, false, !shift.HallEnabled);
                     porter.Tick(dt, lift.State, shift.PorterEnabled ? lift.Target : -1, true);
@@ -107,6 +108,44 @@ namespace Winda
             Debug.Log("Sprawdzono nocną zmianę, kwestie biznesmena, błędne przystanki i losowanie po wyjściu przy 24, 60 i 144 FPS.");
         }
 
+        [MenuItem("Hotel/Sprawdź Nasłuchującego")]
+        public static void CheckListener()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            foreach (bool interrupt in new[] { false, true })
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var man = new BusinessCue();
+                var woman = new HelenaCue(TestEvent.Listener);
+                var actor = new ListenerCue();
+                TestPlan.Begin(TestEvent.Listener,lift,man,woman,true);
+                float dt = 1f/fps;
+                int requests = 0, turns = 0, steps = 0;
+                bool reached = false;
+                void Frame()
+                {
+                    lift.Tick(dt);
+                    man.Tick(dt,lift,woman);
+                    var state = actor.State;
+                    actor.Tick(dt,true,false,man,lift);
+                    if (actor.State == ListenerCue.Phase.Turning && actor.State != state) turns++;
+                    if (actor.Active && (lift.State == Phase.Moving || !man.Asked && actor.State != ListenerCue.Phase.Listening))
+                        throw new InvalidOperationException("Nasłuchujący ruszył przed prośbą lub po odjeździe.");
+                    if (man.TakeLine(null,TestEvent.Listener) != null) requests++;
+                    steps = Math.Max(steps, actor.Contacts);
+                    reached |= actor.Reaching;
+                }
+                for (int i=0; i<fps*5; i++) Frame();
+                if (requests != 1 || actor.State != ListenerCue.Phase.Turning)
+                    throw new InvalidOperationException("Brak reakcji na pierwszą prośbę.");
+                if (interrupt) lift.Select(1);
+                for (int i=0; i<fps*6; i++) Frame();
+                if (turns != 1 || reached == interrupt || actor.Active || !interrupt && steps != 5)
+                    throw new InvalidOperationException($"Sprawdź szarżę i przerwanie przy {fps} FPS.");
+            }
+            Debug.Log("Sprawdzono reakcję na głos, pięć kroków i przerwanie szarży odjazdem.");
+        }
+
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
@@ -145,6 +184,22 @@ namespace Winda
                 bool lobby = lift.State == Phase.Open && lift.Current == 0;
                 switch (id)
                 {
+                    case TestEvent.Listener:
+                        Check(lobby && man.State == Business.Boarding && !man.Asked && man.Queued < 0);
+                        Check(!TestPlan.Corridor(id) && !TestPlan.Porter(id) && !woman.Active);
+                        Advance(4.5f);
+                        Check(man.State == Business.Riding && man.TakeLine(null,id) == PassengerLines.Request(4,0,false));
+                        Advance(5f);
+                        Check(man.Asked && lift.State == Phase.Open && lift.Current == 0 && man.TakeLine(null,id) == null);
+                        Check(man.Select(lift,woman,1));
+                        Advance(4.5f);
+                        Check(man.Asked && lift.Current == 1 && man.TakeLine(null,id) == null);
+                        Check(man.Select(lift,woman,4));
+                        Advance(7.5f);
+                        Check(man.State == Business.Exiting && man.Asked && man.TakeLine(null,id) == PassengerLines.Thanks(0));
+                        Advance(4.5f);
+                        Check(!man.Active && !man.Asked);
+                        break;
                     case TestEvent.BusinessRide:
                         Check(lobby && man.State == Business.Boarding && !woman.Active);
                         Check(man.TakeLine(null, id) == null);

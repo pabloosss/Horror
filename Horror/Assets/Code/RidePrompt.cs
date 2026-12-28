@@ -44,6 +44,15 @@ namespace Winda
             }
         }
 
+        public void DrawListenerTest(BusinessCue cue, LiftMotion lift)
+        {
+            if (Event.current.type != EventType.Repaint || lift.State != LiftMotion.Phase.Open) return;
+            if (cue.State == BusinessCue.Phase.Riding && cue.Asked)
+                Caption($"„{PassengerLines.Request(cue.Destination, 0, false)}”", .845f, 1f, true);
+            else if (cue.State == BusinessCue.Phase.Exiting && cue.Time < 1.8f)
+                Caption($"„{PassengerLines.Thanks(0)}”", .845f, 1f, true);
+        }
+
         void Caption(string text, float y, float scale, bool dialogue)
         {
             if (style == null) style = new GUIStyle(GUI.skin.label)

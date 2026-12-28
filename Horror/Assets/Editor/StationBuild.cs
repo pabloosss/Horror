@@ -98,6 +98,7 @@ namespace Winda
                 LiftChecks.CheckHelena();
                 LiftChecks.CheckBusiness();
                 LiftChecks.CheckShift();
+                LiftChecks.CheckListener();
                 LiftChecks.CheckTestPlans();
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckMirror();

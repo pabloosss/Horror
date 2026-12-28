@@ -114,7 +114,8 @@ namespace Winda
             {
                 // Keep one reflection for the entire walk, ride and exit.
                 variant = station.Shift?.Variant ?? station.TestEvent;
-                ordinary = station.Shift != null && (variant == TestEvent.None || !TestPlan.Business(variant));
+                ordinary = variant == TestEvent.Listener ||
+                    station.Shift != null && (variant == TestEvent.None || !TestPlan.Business(variant));
                 cabin.SetLayer(ordinary ? 0 : CabinMirror.CabinOnly);
                 if (ordinary) reflection.Hide();
             }

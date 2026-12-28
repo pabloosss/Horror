@@ -11,6 +11,8 @@ namespace Winda
         public bool Crossing => State == Phase.Boarding || State == Phase.Exiting;
         public int Queued { get; private set; } = -1;
         public int Destination { get; private set; } = 4;
+        // The listener reacts once to the first request, never to a reminder.
+        public bool Asked { get; private set; }
         bool spoke;
         double elapsed;
         public float Time => (float)elapsed;
@@ -30,13 +32,14 @@ namespace Winda
         // passenger in Riding, so reset the latch when the doors close.
         public string TakeLine(NightShift shift, TestEvent test)
         {
-            bool ask = State == Phase.Riding && (shift?.Requesting ?? test == TestEvent.BusinessRide);
-            bool thanks = State == Phase.Exiting && (shift != null || test == TestEvent.BusinessRide);
+            bool ask = State == Phase.Riding && (shift?.Requesting ?? TestPlan.SpokenRide(test));
+            bool thanks = State == Phase.Exiting && (shift != null || TestPlan.SpokenRide(test));
             if (!ask && !thanks) { spoke = false; return null; }
             if (spoke) return null;
             spoke = true;
             int line = shift?.Line ?? 0;
             if (thanks) return PassengerLines.Thanks(line);
+            Asked = true;
             return PassengerLines.Request(Destination, line, shift?.WrongStop == true);
         }
 
@@ -51,6 +54,7 @@ namespace Winda
         void Enter(Phase phase)
         {
             State = phase;
+            if (phase == Phase.Quiet) Asked = false;
             spoke = false;
             elapsed = 0;
         }

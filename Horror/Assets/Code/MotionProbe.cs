@@ -41,6 +41,19 @@ namespace Winda
                 }
                 HelenaPassenger.Check(stage, material);
                 BusinessPassenger.Check(stage, material);
+                if (!ListenerModel.Ready()) throw new InvalidOperationException("Brak modelu, tekstury lub klipów Nasłuchującego.");
+                var listener = new ListenerModel(stage,material);
+                listener.Pose(ListenerCue.Phase.Listening,ListenerCue.Listen);
+                var neutral = listener.Head.rotation;
+                var shoe = listener.Left.position;
+                listener.Pose(ListenerCue.Phase.Turning,.30f);
+                if (Quaternion.Angle(neutral,listener.Head.rotation) < 28f || (shoe-listener.Left.position).magnitude > .025f)
+                    throw new InvalidOperationException("Sprawdź odruch głowy i podparcie stóp Nasłuchującego.");
+                listener.Pose(ListenerCue.Phase.Rushing,ListenerCue.Charge);
+                var stop = stage.InverseTransformPoint(.5f*(listener.Left.position+listener.Right.position));
+                if (Mathf.Abs(stop.x+.22f) > .12f || stop.z < 1.48f || stop.z > 1.92f)
+                    throw new InvalidOperationException("Sprawdź kierunek i koniec szarży Nasłuchującego.");
+                listener.Hide();
                 if (!RoomRunner.Ready()) throw new InvalidOperationException("Brak klipów Do01 i Do02.");
                 var guest = new RoomRunner(stage, material);
                 foreach (bool right in new[] { true, false })

@@ -66,8 +66,8 @@ namespace Winda
         HelenaPassenger helenaPassenger;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
-        bool CanSelect => Shift?.CanSelect ?? (AtStop || cue?.State == HelenaCue.Phase.Farewell ||
-            cue?.State == HelenaCue.Phase.Declined);
+        bool CanSelect => Shift?.CanSelect ?? ((TestEvent != TestEvent.Listener || !Business.Crossing) &&
+            (AtStop || cue?.State == HelenaCue.Phase.Farewell || cue?.State == HelenaCue.Phase.Declined));
         Vector3 initialPosition;
         Vector3 seat;
         Quaternion initialRotation;
@@ -229,8 +229,10 @@ namespace Winda
         {
             if (!AdminOpen)
             {
-                if (Shift == null || Shift.Knocking) helenaPassenger?.Hint(cue, motion);
-                else if (Shift.CanSkip || !hall || !hall.Active) prompt.Draw(Shift, motion, MirrorFocused);
+                if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
+                else if (Shift == null || Shift.Knocking) helenaPassenger?.Hint(cue, motion);
+                else if (Shift.Variant == TestEvent.Listener || Shift.CanSkip || !hall || !hall.Active)
+                    prompt.Draw(Shift, motion, MirrorFocused);
             }
             console.Draw();
         }

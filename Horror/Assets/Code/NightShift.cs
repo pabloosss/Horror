@@ -10,7 +10,7 @@ namespace Winda
     public sealed class NightShift
     {
         enum Stage { Pickup, Boarding, Riding, Exiting, Pause, Hall, Porter, Knock }
-        static readonly TestEvent[] His = { TestEvent.Watch, TestEvent.Unblinking, TestEvent.Fingers };
+        static readonly TestEvent[] His = { TestEvent.Watch, TestEvent.Unblinking, TestEvent.Fingers, TestEvent.Listener };
         static readonly TestEvent[] Hers = { TestEvent.Helena, TestEvent.Arm, TestEvent.Remains, TestEvent.Twins };
         readonly LiftMotion lift;
         readonly BusinessCue man;

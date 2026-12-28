@@ -2,6 +2,22 @@
 
 **Do sprawdzenia w Unity 6** · Ruch modeli przeliczono w Blenderze 4.3.2, a logikę spotkań przetestowano poza edytorem. Import w Unity, widok z kamery operatora, światło i dźwięk w trybie Play wymagają jeszcze oceny. [Instrukcja uruchomienia gry](Horror/README.md).
 
+## Nasłuchujący
+
+**W przygotowaniu.** Dostępne są [grafika postaci](Modele/Meshy/Nasluchujacy/Koncepcja.png), [generator animacji](Modele/Animacje/nasluchujacy.py) oraz [scenariusz spotkania](Horror/Assets/Code/ListenerCue.cs). Do uruchomienia postaci potrzebny jest jeszcze model z Meshy ze szkieletem i teksturą. Przejścia między trzema klipami sprawdzono na testowym szkielecie Unity Humanoid o 52 kościach. Zanim połączysz tę gałąź z grą, sprawdź eksport na właściwym modelu.
+
+1. Źródłowy FBX z osadzoną teksturą umieść w `Modele/Meshy/Nasluchujacy/Nasluchujacy.fbx`. Generator korzysta z hierarchii Unity Humanoid i pozy T.
+2. Uruchom z katalogu repozytorium `blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/nasluchujacy.py`. W folderze `Horror/Assets/Resources/Monsters` powstaną FBX i tekstura. Ustaw import Legacy jak w modelu Zszytego i zachowaj trzy znaczniki orientacji.
+3. Uruchom **Hotel → Sprawdź Nasłuchującego** i **Hotel → Sprawdź animacje szkieletowe**. W Play wybierz **K → Nasłuchujący**. Zostań przy otwartych drzwiach, potem powtórz próbę i odjedź w trakcie biegu.
+
+| Klip | Czas | Ruch |
+| --- | --- | --- |
+| Nasluch | 4,4 s | Oddech i powolne kołysanie w czasie wsiadania biznesmena |
+| Reakcja | 1 s | Szybkie przechylenie głowy po pierwszej prośbie o piętro i ugięcie kolan |
+| Szarza | 1,8 s | Pięć kontaktów stóp z podłożem, wyhamowanie przed kabiną i wyciągnięcie dłoni |
+
+Czas reakcji wyznacza pierwsza prośba pasażera. Przypomnienia po błędnym przystanku nie powtarzają szarży. Ruch do przodu jest zapisany w biodrach. Dodatkowe przesunięcie modelu w Unity podwoiłoby długość biegu.
+
 ## Co jest zapisane w repozytorium
 
 | Postać | Źródło i odtwarzanie |

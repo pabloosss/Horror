@@ -16,6 +16,9 @@ namespace Winda
         [SerializeField, Range(0, 4)] int chargeFloor = 1, stalkFloor = 4, pairFloor = 2;
 
         CorridorCue cue;
+        readonly ListenerCue listening = new ListenerCue();
+        ListenerModel listener;
+        bool ListenerSelected => (station.Shift?.Variant ?? station.TestEvent) == TestEvent.Listener;
         RoomPassage passage;
         bool previewPassage, startPassage;
         BellhopModel monster;
@@ -37,7 +40,7 @@ namespace Winda
         Color emission, diffuse;
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
-        public bool Active => isActiveAndEnabled && (cue != null && cue.Active || passage != null && passage.Active);
+        public bool Active => isActiveAndEnabled && (listening.Active || cue != null && cue.Active || passage != null && passage.Active);
         public bool PassageReady() => halls != null && halls.Length > 0 && RoomPassage.Ready(halls[0]);
 
         public bool Ready()
@@ -67,6 +70,8 @@ namespace Winda
             spider = new MonsterRig(transform, "Pajeczak", uniform, 1.76377f);
             nurse = new MonsterRig(transform, "Pielegniarka", uniform, 1.66460f);
             shadow = new ContactShadow(transform);
+            if (ListenerModel.Ready()) listener = new ListenerModel(transform, uniform);
+            else Debug.LogWarning("Sprawdź model, teksturę i trzy klipy Nasłuchującego.", this);
             if (PassageReady()) passage = new RoomPassage(halls[0],uniform);
             else Debug.LogError("Sprawdź pokoje 01 i 02, klipy Do01 i Do02 oraz dźwięki parteru.", this);
             cover = new MaterialPropertyBlock();
@@ -96,7 +101,7 @@ namespace Winda
 
         void Update()
         {
-            bool free = !station.AdminOpen && TestPlan.Corridor(station.TestEvent) && !Active &&
+            bool free = !station.AdminOpen && !ListenerSelected && TestPlan.Corridor(station.TestEvent) && !Active &&
                 (station.Shift == null || station.Shift.Requesting) &&
                 !mirrorEncounter.ReservesMirror && !station.Business.Crossing &&
                 station.Motion != null && station.Motion.State == LiftMotion.Phase.Open;
@@ -115,7 +120,13 @@ namespace Winda
         void LateUpdate()
         {
             var ride = station.Motion;
-            if (ride == null || cue == null || station.AdminOpen || !TestPlan.Corridor(station.TestEvent)) return;
+            if (ride == null || cue == null || station.AdminOpen) return;
+            if (listener != null && (ListenerSelected || listening.Active))
+            {
+                UpdateListener(ride);
+                return;
+            }
+            if (!TestPlan.Corridor(station.TestEvent)) return;
             Phase prior = cue.State;
             int steps = cue.Steps;
             bool reflected = cue.Reflected;
@@ -191,6 +202,44 @@ namespace Winda
                 cue.MirrorTurn ? .43f : .82f;
             fadeFrom = Mathf.Clamp01(light);
             SetLight(fadeFrom, progress);
+        }
+
+        void UpdateListener(LiftMotion ride)
+        {
+            var before = listening.State;
+            bool strike = listening.Reaching;
+            int steps = listening.Contacts;
+            listening.Tick(Time.deltaTime, ListenerSelected, station.Shift?.WaitingMan == true,
+                station.Business, ride);
+            if (!listening.Active)
+            {
+                if (before != ListenerCue.Phase.Quiet) Restore();
+                return;
+            }
+            if (before == ListenerCue.Phase.Quiet) CaptureLights(halls[ride.Current]);
+            float t = listening.Time;
+            if (listening.State == ListenerCue.Phase.Fading)
+            {
+                listener.Hide();
+                shadow.Hide();
+                SetLight(Mathf.SmoothStep(0f,1f,t / ListenerCue.Recovery),0f);
+                return;
+            }
+            listener.Pose(listening.State,t);
+            shadow.Track(listener.Left,listener.Right,0,Vector3.zero);
+            voice.transform.position = listener.Head.position;
+            if (listening.State != ListenerCue.Phase.Rushing) return;
+            if (before != listening.State) voice.PlayOneShot(breath,.68f);
+            if (listening.Contacts > steps)
+            {
+                bool left = (listening.Contacts & 1) == 1;
+                footsteps.transform.position = (left ? listener.Left : listener.Right).position;
+                footsteps.pitch = left ? .84f : .91f;
+                footsteps.PlayOneShot(heel,.40f+.09f*listening.Contacts);
+            }
+            if (listening.Reaching && !strike) impact.PlayOneShot(shock,.65f);
+            SetLight(1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.63f,1.79f,t)),
+                .56f * Mathf.InverseLerp(.2f,1.2f,t));
         }
 
         void PosePair()
@@ -283,6 +332,12 @@ namespace Winda
                 Glass.SetLayer(CabinMirror.ReflectionOnly);
             }
             else monster.Begin(cue.State == Phase.Stalking);
+            CaptureLights(hall);
+            voice.PlayOneShot(breath, .59f);
+        }
+
+        void CaptureLights(Transform hall)
+        {
             lights = hall.GetComponentsInChildren<Light>();
             brightness = new float[lights.Length];
             colours = new Color[lights.Length];
@@ -294,7 +349,6 @@ namespace Winda
             fixtures = System.Array.FindAll(hall.GetComponentsInChildren<MeshRenderer>(),
                 part => part.sharedMaterial == lampMaterial);
             voice.volume = footsteps.volume = pane.volume = impact.volume = 1f;
-            voice.PlayOneShot(breath, .59f);
         }
 
         float Lamp(Transform source, float baseLevel, float advance)
@@ -339,6 +393,7 @@ namespace Winda
 
         void HideActors()
         {
+            listener?.Hide();
             monster?.Hide();
             shadow?.Hide();
             spider?.Hide();
@@ -367,6 +422,7 @@ namespace Winda
 
         internal void ResetForTest(TestEvent id)
         {
+            listening.Reset();
             Restore();
             passage?.Reset();
             preview = previewPassage = false;

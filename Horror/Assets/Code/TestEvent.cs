@@ -5,13 +5,14 @@ namespace Winda
     {
         None, Helena, Knock, Twins, Remains, Arm,
         Watch, Unblinking, Fingers, BusinessRide,
-        Passage, Charge, Spider, Nurse, Stalker, Porter, Answer
+        Passage, Charge, Spider, Nurse, Stalker, Porter, Answer, Listener
     }
 
     public static class TestPlan
     {
         public static bool Business(TestEvent id) => id == TestEvent.None || id == TestEvent.Watch ||
-            id == TestEvent.Unblinking || id == TestEvent.Fingers || id == TestEvent.BusinessRide;
+            id == TestEvent.Unblinking || id == TestEvent.Fingers || SpokenRide(id);
+        public static bool SpokenRide(TestEvent id) => id == TestEvent.BusinessRide || id == TestEvent.Listener;
         public static bool Corridor(TestEvent id) => id == TestEvent.None || id == TestEvent.Passage ||
             id == TestEvent.Charge || id == TestEvent.Spider || id == TestEvent.Nurse || id == TestEvent.Stalker;
         public static bool Porter(TestEvent id) =>
@@ -25,7 +26,7 @@ namespace Winda
                 if (!hasMan) return;
                 man.Tick(0f, lift, woman);
                 if (id == TestEvent.BusinessRide) man.Select(lift, woman, 4);
-                else man.Tick(BusinessCue.Duration, lift, woman);
+                else if (id != TestEvent.Listener) man.Tick(BusinessCue.Duration, lift, woman);
                 return;
             }
             if (id == TestEvent.Passage) return;
