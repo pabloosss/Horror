@@ -117,10 +117,43 @@ def sample(rest,label,t):
         for n,finger in enumerate(('Index','Middle','Ring','Little')):
             q=p[side+'Hand']
             for j,part in enumerate(('Proximal','Intermediate','Distal')):
-                flex=11+3*n+8*coil+4*stride+8*sin(pi*catch)-16*reach+7*attack*j
+                # The ring and little fingers share a narrow web of triangles.
+                flex=11+2*min(n,2)+8*coil+4*stride+8*sin(pi*catch)-16*reach+7*attack*j
+                if n >= 2: flex *= .72
                 q=q @ Q((0,1,0),radians(k*flex))
                 p[side+finger+part]=q
     return hip,p
+
+
+def smooth_weights(m):
+    # Soften the abrupt weight boundaries across the webbed fingertips
+    # and under the sleeves. Do not mix weights between disjoint surfaces.
+    verts=m.data.vertices
+    weights=np.zeros((len(verts),len(m.vertex_groups)))
+    for v in verts:
+        for g in v.groups: weights[v.index,g.group]=g.weight
+    x,y,z=np.array([v.co[:] for v in verts]).T
+    hands=abs(x)>.705
+    sleeve=(abs(x)>.13)&(abs(x)<.31)&(z>1.31)&(z<1.53)
+    a,b=np.array([e.vertices[:] for e in m.data.edges]).T
+    src,dst=np.r_[a,b],np.r_[b,a]
+    take=(hands|sleeve)[dst]
+    src,dst=src[take],dst[take]
+    count=np.bincount(dst,minlength=len(verts))
+    for i in range(5):
+        ids=np.flatnonzero((count>0)&(hands|(sleeve&(i<2))))
+        total=np.zeros_like(weights)
+        np.add.at(total,dst,weights[src])
+        weights[ids]=.48*weights[ids]+.52*total[ids]/count[ids,None]
+    for idx in np.flatnonzero(count).tolist():
+        ids=weights[idx].argsort()[-4:]
+        ids=ids[weights[idx,ids]>.001]
+        if not len(ids): continue
+        norm=weights[idx,ids].sum()
+        for j in [g.group for g in verts[idx].groups]:
+            m.vertex_groups[j].remove([idx])
+        for j in ids.tolist():
+            m.vertex_groups[j].add([idx],float(weights[idx,j]/norm),'REPLACE')
 
 
 def build(source, out):
@@ -145,6 +178,7 @@ def build(source, out):
     m.name='Nasluchujacy'
     rig.name='Szkielet'
     bpy.context.view_layer.update()
+    smooth_weights(m)
     tex=next(n for n in m.active_material.node_tree.nodes if n.type=='TEX_IMAGE')
     path=out/('Nasluchujacy_Kolor.'+('png' if tex.image.file_format=='PNG' else 'jpg'))
     path.write_bytes(tex.image.packed_file.data)
@@ -152,6 +186,16 @@ def build(source, out):
     rig.animation_data_create()
     for label,frames in TAKES:
         bake(rig,m,label,frames,sample)
+    # The walking baker plants the lowest sole on every frame. In Szarza
+    # both shoes leave the floor briefly between toe-off and impact.
+    # One free frame between two contacts, with a ballistic rise of g*dt²/2.
+    assert rig.animation_data.action.name == 'Szarza'
+    hips = rig.pose.bones['Hips']
+    rise = hips.bone.matrix_local.to_quaternion().inverted() @ (UP * (4.905 / FPS**2))
+    for frame in (7,14,21):
+        s.frame_set(frame)
+        hips.location += rise
+        hips.keyframe_insert('location',frame=frame,group='Hips')
     for tag,pos in [('Sole',(0,0,0)),('Vertical',(0,0,1)),('Forward',(0,-1,0))]:
         marker=bpy.data.objects.new(tag,None)
         bpy.context.collection.objects.link(marker)

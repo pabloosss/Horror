@@ -25,7 +25,7 @@ git sparse-checkout set Horror
 
 **Nocna zmiana** · Pierwszy przejazd jest spokojny. Po każdym zakończonym kursie gra daje 30% szansy na jedno zdarzenie. Może się ono ujawnić w korytarzu, podczas pustego przejazdu albo w odbiciu kolejnego pasażera. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**Szybkie testy** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 ustawieniami. **Backspace** odtwarza próbę od początku. **Nowa zwykła zmiana** zaczyna grę na parterze z losowymi zleceniami.
+**Szybkie testy** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 17 próbami. Wybierz **Nasłuchujący** i patrz w głąb korytarza, gdy biznesmen prosi o piętro. **Backspace** odtwarza próbę od początku. **Nowa zwykła zmiana** zaczyna grę na parterze z losowymi zleceniami.
 
 ## Gdzie co jest
 

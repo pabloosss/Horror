@@ -112,7 +112,8 @@ namespace Winda
         public static void CheckListener()
         {
             foreach (int fps in new[] { 24, 60, 144 })
-            foreach (bool interrupt in new[] { false, true })
+            // Depart during the head turn, during the sprint, or with a hand in the doorway.
+            foreach (float leaveAfter in new[] { -1f, 0f, 1.15f, 1.50f, 1.85f })
             {
                 var lift = new LiftMotion(Count, Spacing, 1f, 2f);
                 var man = new BusinessCue();
@@ -121,7 +122,7 @@ namespace Winda
                 TestPlan.Begin(TestEvent.Listener,lift,man,woman,true);
                 float dt = 1f/fps;
                 int requests = 0, turns = 0, steps = 0;
-                bool reached = false;
+                bool reached = false, cutShort = false;
                 void Frame()
                 {
                     lift.Tick(dt);
@@ -129,6 +130,10 @@ namespace Winda
                     var state = actor.State;
                     actor.Tick(dt,true,false,man,lift);
                     if (actor.State == ListenerCue.Phase.Turning && actor.State != state) turns++;
+                    if (actor.State == ListenerCue.Phase.Rushing && actor.Time >= .93f && lift.DoorOpen <= .80f)
+                        throw new InvalidOperationException("Nasłuchujący przecina zamykające się drzwi.");
+                    if (actor.State == ListenerCue.Phase.Fading && state == ListenerCue.Phase.Rushing &&
+                        lift.State == Phase.Closing) cutShort = true;
                     if (actor.Active && (lift.State == Phase.Moving || !man.Asked && actor.State != ListenerCue.Phase.Listening))
                         throw new InvalidOperationException("Nasłuchujący ruszył przed prośbą lub po odjeździe.");
                     if (man.TakeLine(null,TestEvent.Listener) != null) requests++;
@@ -138,9 +143,14 @@ namespace Winda
                 for (int i=0; i<fps*5; i++) Frame();
                 if (requests != 1 || actor.State != ListenerCue.Phase.Turning)
                     throw new InvalidOperationException("Brak reakcji na pierwszą prośbę.");
-                if (interrupt) lift.Select(1);
+                if (leaveAfter >= 0f)
+                {
+                    for (int i=0; i<fps*leaveAfter; ++i) Frame();
+                    if (!lift.Select(1)) throw new InvalidOperationException("Nie można przerwać próby odjazdem.");
+                }
                 for (int i=0; i<fps*6; i++) Frame();
-                if (turns != 1 || reached == interrupt || actor.Active || !interrupt && steps != 5)
+                if (turns != 1 || actor.Active || leaveAfter < 0f && (!reached || steps != 5) ||
+                    leaveAfter == 0f && reached || leaveAfter > 0f && !cutShort)
                     throw new InvalidOperationException($"Sprawdź szarżę i przerwanie przy {fps} FPS.");
             }
             Debug.Log("Sprawdzono reakcję na głos, pięć kroków i przerwanie szarży odjazdem.");

@@ -25,9 +25,17 @@ W komponencie **LiftStation → Nocna zmiana → Anomaly Chance** ustaw procent 
 | --- | --- |
 | Helena | Pierwsze spojrzenie, Pukanie z drugiej strony, Dwie na raz, Odbicie zostaje, Nie ta ręka |
 | Biznesmen | Nie mruga, Za dużo palców, Zegarek, Wsiadanie i wyjście |
-| Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę |
+| Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę, [Nasłuchujący](#nasłuchujący) |
 
 W próbach Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. Stałe trasy poniżej dotyczą prób pod **K**.
+
+## Nasłuchujący
+
+1. Naciśnij **K** i wybierz **17 Nasłuchujący** w prawej kolumnie. Patrz w głąb korytarza, gdy biznesmen wsiada na parterze.
+2. Poczekaj z wyborem piętra. Gdy pasażer poprosi o czwarte piętro, potwór przechyli głowę, ruszy w stronę windy i wyciągnie rękę przy progu. Na chwilę zgasną światła w korytarzu.
+3. Naciśnij **Backspace** i tym razem wybierz **4** od razu po prośbie, żeby zamknąć drzwi przed potworem.
+
+Podczas zwykłej zmiany zdarzenie może się pojawić przy odbiorze biznesmena na dowolnym piętrze po pierwszym kursie. Wyzwala je pierwsza prośba pasażera, również przy samych napisach. Przypomnienie po pomyłce nie powtarza szarży. [Klipy i testy w Unity](../ANIMACJE.md#nasłuchujący).
 
 ## Helena
 
@@ -85,7 +93,7 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 ## Biznesmen
 
-Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. Na spokojnym kursie widać tę samą osobę z obu stron. W zdarzeniu od pierwszego kroku aż do wyjścia w kabinie widzisz człowieka, a w lustrze demona. Obaj poruszają się w tym samym rytmie.
+Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. Na spokojnym kursie i podczas spotkania z [Nasłuchującym](#nasłuchujący) widać tę samą osobę z obu stron. Podczas anomalii w lustrze od pierwszego kroku aż do wyjścia w kabinie widzisz człowieka, a w odbiciu demona. Obaj poruszają się w tym samym rytmie.
 
 **Głos biznesmena w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
 
@@ -123,6 +131,6 @@ Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActo
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. Wybierz **Sprawdź nocną zmianę**, **Sprawdź kurs biznesmena** i **Sprawdź scenariusze panelu testowego**, aby sprawdzić pasażerów oraz ustawienia konsoli. W Play sprawdź odbicia, dźwięk i powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. W przypadku Nasłuchującego kontroluje też ruch głowy, podparcie stopy i miejsce zatrzymania. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź Nasłuchującego**, **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. Wybierz **Sprawdź nocną zmianę**, **Sprawdź kurs biznesmena** i **Sprawdź scenariusze panelu testowego**, aby sprawdzić pasażerów oraz ustawienia konsoli. W Play sprawdź odbicia, dźwięk i powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

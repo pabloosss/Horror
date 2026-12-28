@@ -1,0 +1,29 @@
+fileFormatVersion: 2
+guid: 0e7d7fd21b8b43159078a19471763ae0
+ModelImporter:
+  serializedVersion: 22200
+  internalIDToNameTable: []
+  externalObjects: {}
+  materials:
+    materialImportMode: 0
+  animations:
+    optimizeGameObjects: 0
+    legacyGenerateAnimations: 4
+    animationCompression: 0
+    resampleCurves: 1
+    clipAnimations: []
+    importConstraints: 0
+    isReadable: 1
+  meshes:
+    globalScale: 1
+    useFileUnits: 1
+    useFileScale: 1
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    preserveHierarchy: 1
+  importAnimation: 1
+  animationType: 1
+  avatarSetup: 0
+  userData:
+  assetBundleName:
+  assetBundleVariant:

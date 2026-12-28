@@ -11,6 +11,9 @@ namespace Winda
         public float Time { get; private set; }
         public bool Active => State != Phase.Quiet;
         public bool Reaching => State == Phase.Rushing && Time >= 1.36f;
+        // The leading shoe enters the door plane at 0.93 s. Later the sleeve
+        // needs up to 54 cm on one side of the opening (73 cm when fully open).
+        public float Blackout { get; private set; }
         // Shoe contacts in the baked charge, sampled at 30 Hz.
         public int Contacts => State != Phase.Rushing ? 0 :
             Time < 8/30f ? 0 : Time < 15/30f ? 1 : Time < 22/30f ? 2 : Time < 30/30f ? 3 : Time < 39/30f ? 4 : 5;
@@ -19,12 +22,12 @@ namespace Winda
         {
             State = Phase.Quiet;
             Time = 0f;
+            Blackout = 0f;
         }
 
         public void Tick(float dt, bool wanted, bool waiting, BusinessCue man, LiftMotion lift)
         {
-            // The player can close the doors on the figure. Keep it on the landing
-            // until the doors actually meet. It never follows the car up the shaft.
+            // Never carry the figure to the next landing.
             if (!wanted || lift.State == LiftMotion.Phase.Moving || lift.State == LiftMotion.Phase.Closed)
             {
                 Reset();
@@ -48,10 +51,16 @@ namespace Winda
                 Time -= Turn;
                 State = Phase.Rushing;
             }
-            if (State == Phase.Rushing && Time >= Charge)
+            if (State == Phase.Rushing)
             {
-                Time -= Charge;
-                State = Phase.Fading;
+                float end = (Time - (Charge - .17f)) / .17f;
+                float blocked = Math.Min((Time - .74f) / .16f, (.98f - lift.DoorOpen) / .16f);
+                Blackout = Math.Min(1f, Math.Max(0f, Math.Max(end, blocked)));
+                if (Time >= Charge || (Time >= .9f && lift.DoorOpen <= .82f))
+                {
+                    Time = Math.Max(0f, Time - Charge);
+                    State = Phase.Fading;
+                }
             }
             if (State == Phase.Fading && Time >= Recovery) Reset();
         }

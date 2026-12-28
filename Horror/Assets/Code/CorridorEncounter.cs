@@ -238,7 +238,7 @@ namespace Winda
                 footsteps.PlayOneShot(heel,.40f+.09f*listening.Contacts);
             }
             if (listening.Reaching && !strike) impact.PlayOneShot(shock,.65f);
-            SetLight(1f - Mathf.SmoothStep(0,1,Mathf.InverseLerp(1.63f,1.79f,t)),
+            SetLight(Mathf.SmoothStep(1f,0f,listening.Blackout),
                 .56f * Mathf.InverseLerp(.2f,1.2f,t));
         }
 

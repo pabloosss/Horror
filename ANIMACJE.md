@@ -4,11 +4,17 @@
 
 ## Nasłuchujący
 
-**W przygotowaniu.** Dostępne są [grafika postaci](Modele/Meshy/Nasluchujacy/Koncepcja.png), [generator animacji](Modele/Animacje/nasluchujacy.py) oraz [scenariusz spotkania](Horror/Assets/Code/ListenerCue.cs). Do uruchomienia postaci potrzebny jest jeszcze model z Meshy ze szkieletem i teksturą. Przejścia między trzema klipami sprawdzono na testowym szkielecie Unity Humanoid o 52 kościach. Zanim połączysz tę gałąź z grą, sprawdź eksport na właściwym modelu.
+W korytarzu za biznesmenem stoi Nasłuchujący. Gdy pasażer pierwszy raz prosi o piętro, potwór przechyla głowę, ugina kolana i rusza w stronę gracza. Włącz **K → 17 Nasłuchujący** i poczekaj z wyborem piętra do końca szarży. Powtórz przez **Backspace**, a następnie zamknij drzwi podczas biegu, wybierając **4**.
 
-1. Źródłowy FBX z osadzoną teksturą umieść w `Modele/Meshy/Nasluchujacy/Nasluchujacy.fbx`. Generator korzysta z hierarchii Unity Humanoid i pozy T.
-2. Uruchom z katalogu repozytorium `blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/nasluchujacy.py`. W folderze `Horror/Assets/Resources/Monsters` powstaną FBX i tekstura. Ustaw import Legacy jak w modelu Zszytego i zachowaj trzy znaczniki orientacji.
-3. Uruchom **Hotel → Sprawdź Nasłuchującego** i **Hotel → Sprawdź animacje szkieletowe**. W Play wybierz **K → Nasłuchujący**. Zostań przy otwartych drzwiach, potem powtórz próbę i odjedź w trakcie biegu.
+![Cztery pozy z trzech klipów po ponownym imporcie FBX do Blendera](Modele/Meshy/Nasluchujacy/Podglad.jpg)
+
+[Oryginalny model Meshy](Modele/Meshy/Nasluchujacy/Nasluchujacy.fbx) ma 59 kości i osadzoną teksturę. [Generator](Modele/Animacje/nasluchujacy.py) dopasowuje siłę wpływu kości przy palcach i rękawach, ustawia wysokość w pozie T na 1,96 m i zapisuje pozycje kości w 30 kl./s. W Blenderze 4.3.2 uruchom z katalogu repozytorium polecenie
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/nasluchujacy.py
+```
+
+W [katalogu gry](Horror/Assets/Resources/Monsters) zachowaj oba pliki `.meta`, import Legacy i znaczniki `Sole`, `Vertical` oraz `Forward`. [ListenerModel](Horror/Assets/Code/ListenerModel.cs) używa ich do ustawienia stóp, skali i kierunku względem kabiny.
 
 | Klip | Czas | Ruch |
 | --- | --- | --- |
@@ -16,7 +22,9 @@
 | Reakcja | 1 s | Szybkie przechylenie głowy po pierwszej prośbie o piętro i ugięcie kolan |
 | Szarza | 1,8 s | Pięć kontaktów stóp z podłożem, wyhamowanie przed kabiną i wyciągnięcie dłoni |
 
-Czas reakcji wyznacza pierwsza prośba pasażera. Przypomnienia po błędnym przystanku nie powtarzają szarży. Ruch do przodu jest zapisany w biodrach. Dodatkowe przesunięcie modelu w Unity podwoiłoby długość biegu.
+[ListenerCue](Horror/Assets/Code/ListenerCue.cs) reaguje na pierwszą prośbę pasażera, również przy samych napisach. Przypomnienia po błędnym przystanku nie powtarzają szarży. Dźwięki kroków odpowiadają klatkom 8, 15, 22, 30 i 39. Po 0,9 s biegu postać może przekroczyć próg tylko przy rozwarciu drzwi powyżej 82%. W przeciwnym razie gaśnie światło w korytarzu i postać znika przed zetknięciem ze skrzydłem drzwi.
+
+Po ponownym imporcie [FBX z gry](Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) do Blendera porównano pozycje wszystkich wierzchołków na łączeniach klipów. Różnica nie przekroczyła 0,01 mm. Głowa obraca się o 58° względem pozy początkowej. Biodra pokonują 2,67 m w osi biegu. Nie przesuwaj dodatkowo rodzica w Unity.
 
 ## Co jest zapisane w repozytorium
 
@@ -24,6 +32,7 @@ Czas reakcji wyznacza pierwsza prośba pasażera. Przypomnienia po błędnym prz
 | --- | --- |
 | [Helena](Horror/Assets/Resources/Helena/Helena.fbx) | 30 800 trójkątów. Wchodzi, obraca się, spokojnie oddycha i wychodzi. |
 | [Uśmiech](Horror/Assets/Resources/Helena/Usmiech.fbx) | 22 612 trójkątów. W lustrze zmienia postawę, przenosi ciężar na prawą stopę i robi krok lewą. |
+| [Nasłuchujący](Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) | 31 227 trójkątów, 59 kości, trzy klipy Legacy i [tekstura 2048 × 2048](Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). |
 | [Zszyty](Horror/Assets/Resources/Monsters/Zszyty.fbx) | 17 kości i dwa klipy Legacy, po 97 próbek przy 60 kl./s. Głowa skręca w stronę windy niezależnie od kierunku biegu. |
 | [Długoręki Zmiennik](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, oryginalny bieg w miejscu `Running` w trybie Legacy, 39 klatek przy 60 kl./s. [BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyznacza rozmiar i kierunek z pozy wiązania szkieletu, następnie łączy bieg z przygotowaniem i sięgnięciem do kabiny. |
 | [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości w FBX, 87 ścieżek obrotu w [PielegniarkaRuch.bytes](Horror/Assets/Resources/Monsters/PielegniarkaRuch.bytes). Nierówne obciążenie nóg, przechył głowy, dłoń przy twarzy, przyspieszenie i zamach. |
@@ -116,7 +125,7 @@ Każda postać ma osobny plik `*Ruch.bytes` w formacie `ZMK1` z 30 próbkami na 
 
 ## Testy w Unity
 
-W Play naciśnij **K**, aby wybrać jeden z 16 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
+W Play naciśnij **K**, aby wybrać jeden z 17 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
 
 Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź nocną zmianę**. [CheckShift](Horror/Assets/Editor/LiftChecks.cs) sprawdza m.in. błędne przystanki i moment losowania dla szans 0%, 30% i 100% przy 24, 60 i 144 FPS.
 
@@ -128,6 +137,7 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 | **K → Wsiadanie i wyjście**. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
 | **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
 | **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
+| **K → Nasłuchujący**. Po pełnej próbie wybierz **4** podczas szarży, a potem powtórz z błędnym piętrem. | Sprawdź ruch głowy, pięć kroków, dłoń przy progu, reakcję na zamykanie drzwi i przywrócenie światła. Po pomyłce pasażer powtarza prośbę, ale potwór nie wraca. Zegar zdarzenia sprawdza **Hotel → Sprawdź Nasłuchującego**. |
 | **K → Zszyty między pokojami**. Po 4 s naciśnij **B**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
 | **K → Szarża Zmiennika**. Po zakończeniu jedź na parter i naciśnij **G**. | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |
 | **K → Pajęczak w korytarzu**, potem Pielęgniarka w korytarzu. Sekunda obserwacji, **F**, po kroku **R**. | Obie postacie muszą odegrać obie role. Po powrocie wzroku zobaczysz podejście od końca korytarza do progu. Sprawdź dłonie, kolana, dół sukienki i odnóża przy framudze. Powtórz, patrząc tylko w korytarz około 6 s. |
