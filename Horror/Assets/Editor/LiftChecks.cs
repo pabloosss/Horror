@@ -36,8 +36,17 @@ namespace Winda
                 }
                 void Frame()
                 {
+                    bool asking = shift.Requesting, exiting = man.State == Business.Exiting;
                     lift.Tick(dt);
                     shift.Tick(dt, true, hall.Active || passage.Active, porter.State != Cue.Quiet);
+                    // Expect just one line on entering each stop, including consecutive detours.
+                    string expected = null;
+                    if (!asking && shift.Requesting && man.State == Business.Riding)
+                        expected = PassengerLines.Request(shift.Destination, shift.Line, shift.WrongStop);
+                    if (!exiting && man.State == Business.Exiting)
+                        expected = PassengerLines.Thanks(shift.Line);
+                    Check(man.TakeLine(shift, TestEvent.None) == expected);
+                    Check(man.TakeLine(shift, TestEvent.None) == null);
                     hall.Tick(dt, shift.HallEnabled ? lift.State : Phase.Closed, lift.Current, true, false);
                     passage.Tick(dt, lift.State, lift.Current, true, false, !shift.HallEnabled);
                     porter.Tick(dt, lift.State, shift.PorterEnabled ? lift.Target : -1, true);
@@ -68,7 +77,8 @@ namespace Winda
                     Check(businessman || woman.State == Guest.Riding);
                     Check(to >= 0 && to < Count && to != from && !shift.WrongStop);
                     Check(!shift.Select(-1) && !shift.Select(Count) && !shift.Select(from));
-                    for (int i = 0; i < fps * 2; ++i) Frame();
+                    // Answer the first request immediately, then also exercise long waits.
+                    if (trip > 0) for (int i = 0; i < fps * 2; ++i) Frame();
                     Check(shift.Requesting && shift.CanSelect && lift.Current == from && lift.State == Phase.Open);
 
                     // A detour must keep the original passenger, request and event roll.
@@ -80,6 +90,9 @@ namespace Winda
                         Until(() => shift.Requesting && lift.Current == wrong);
                         Check(shift.WrongStop && shift.Destination == to && shift.Completed == trip && shift.Events == events);
                         Check(businessman ? man.State == Business.Riding : woman.State == Guest.Riding);
+                        Check(shift.Select(from));
+                        Until(() => shift.Requesting && lift.Current == from);
+                        Check(shift.WrongStop && shift.Destination == to);
                     }
                     Check(shift.Select(to));
                     Until(() => businessman ? man.State == Business.Exiting : woman.State == Guest.Exiting);
@@ -91,7 +104,7 @@ namespace Winda
                 }
                 if (chance == 30) Check(shift.Events > 0 && shift.Events < shift.Completed);
             }
-            Debug.Log("Sprawdzono nocną zmianę, błędne przystanki i losowanie po wyjściu przy 24, 60 i 144 FPS.");
+            Debug.Log("Sprawdzono nocną zmianę, kwestie biznesmena, błędne przystanki i losowanie po wyjściu przy 24, 60 i 144 FPS.");
         }
 
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
@@ -134,16 +147,22 @@ namespace Winda
                 {
                     case TestEvent.BusinessRide:
                         Check(lobby && man.State == Business.Boarding && !woman.Active);
+                        Check(man.TakeLine(null, id) == null);
                         Advance(4.5f);
                         Check(man.State == Business.Riding);
                         Check(lift.State == Phase.Closing && lift.Target == 4);
+                        Check(man.TakeLine(null, id) == PassengerLines.Request(4, 0, false));
+                        Check(man.TakeLine(null, id) == null);
                         Advance(9f);
                         Check(man.State == Business.Exiting && lift.State == Phase.Open && !hall.Active);
+                        Check(man.TakeLine(null, id) == PassengerLines.Thanks(0));
+                        Check(man.TakeLine(null, id) == null);
                         break;
                     case TestEvent.Watch:
                     case TestEvent.Unblinking:
                     case TestEvent.Fingers:
                         Check(lobby && man.State == Business.Riding && man.Queued < 0 && !woman.Active);
+                        Check(man.TakeLine(null, id) == null);
                         break;
                     case TestEvent.Passage:
                         Check(lobby && TestPlan.Corridor(id) && !woman.Active && !man.Active);

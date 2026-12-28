@@ -6,14 +6,6 @@ namespace Winda
     // from the mirror. No labels over faces or markers on the reflection.
     sealed class RidePrompt
     {
-        static readonly string[] Floors = { "parter", "pierwsze", "drugie", "trzecie", "czwarte" };
-        static readonly string[] Requests = {
-            "„Dobry wieczór. Na {0}, proszę.”", "„Na {0}, jeśli można.”",
-            "„Poproszę na {0}.”", "„Na {0}, proszę.”"
-        };
-        static readonly string[] Thanks = {
-            "„Dziękuję. Dobrej nocy.”", "„Dziękuję.”", "„Dobranoc.”", "„To tutaj. Dziękuję.”"
-        };
         readonly GUIContent content = new GUIContent();
         GUIStyle style;
         string request, reminder, controls, returnView, call;
@@ -28,8 +20,8 @@ namespace Winda
                 {
                     previous = shift.Destination;
                     previousLine = shift.Line;
-                    request = string.Format(Requests[previousLine], Floors[previous]);
-                    reminder = $"„To nie tutaj. Na {Floors[previous]}, proszę.”";
+                    request = $"„{PassengerLines.Request(previous, previousLine, false)}”";
+                    reminder = $"„{PassengerLines.Request(previous, previousLine, true)}”";
                     string key = $"[ {previous} ]   " + (previous == 0 ? "Parter" : "Piętro " + previous);
                     controls = key + "     ·     [ F ]   Lustro";
                     returnView = key + "     ·     [ R ]   Drzwi";
@@ -40,7 +32,7 @@ namespace Winda
             else if (shift.SuggestSkip)
                 Caption("[ 0–4 ]   Wybierz inne piętro, żeby odjechać", .945f, .75f, false);
             else if (shift.SayingThanks)
-                Caption(Thanks[shift.Line], .845f, 1f, true);
+                Caption($"„{PassengerLines.Thanks(shift.Line)}”", .845f, 1f, true);
             else if (shift.AnsweringCall && lift.State == LiftMotion.Phase.Moving)
             {
                 if (lastCall != lift.Target)

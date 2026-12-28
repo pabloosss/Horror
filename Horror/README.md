@@ -11,7 +11,7 @@
 
 ## Nocna zmiana
 
-W kabinie jest jeden pasażer naraz. [Helena](#helena) i [biznesmen](#biznesmen) mogą wsiadać na różnych piętrach. Prośby pojawiają się w napisach po wejściu. Przyciski pięter działają od tego momentu. W czasie wsiadania i wysiadania przejazd jest zablokowany.
+W kabinie jest jeden pasażer naraz. [Helena](#helena) i [biznesmen](#biznesmen) mogą wsiadać na różnych piętrach. Prośby pojawiają się w napisach po wejściu. W Windows biznesmen także wypowiada swój cel. Przyciski pięter działają od tego momentu. W czasie wsiadania i wysiadania przejazd jest zablokowany.
 
 Pierwszy kurs jest spokojny. Po wyjściu gościa i domknięciu drzwi jest **30% szansy na jedno zdarzenie**. Może ponownie otworzyć się korytarz, ktoś może zapukać podczas pustego kursu albo przy następnym gościu zmieni się odbicie. Na zwykłym kursie lustro odtwarza ruchy pasażera. Przy pustym postoju ze zdarzeniem możesz poczekać albo wybrać inne piętro i tam odebrać kolejnego gościa. Pomyłka podczas przewozu pasażera nie uruchamia losowania.
 
@@ -86,6 +86,12 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 ## Biznesmen
 
 Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. Na spokojnym kursie widać tę samą osobę z obu stron. W zdarzeniu od pierwszego kroku aż do wyjścia w kabinie widzisz człowieka, a w lustrze demona. Obaj poruszają się w tym samym rytmie.
+
+**Głos biznesmena w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
+
+Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje męski. Jeśli dostępny jest tylko żeński, obniża jego brzmienie. Przy braku polskiego głosu lub na innych platformach pozostają napisy. Synteza odbywa się w pamięci, bez zapisywania głosu i plików audio.
+
+Do szybkiej próby wybierz **K → Wsiadanie i wyjście**. Biznesmen powinien poprosić o czwarte piętro. Wybierz **K → Nowa zwykła zmiana**, a następnie zatrzymaj windę na błędnym piętrze i sprawdź, czy powtórzy pierwotny cel.
 
 Po **F** obserwuj odbicie przez około 3,5 s. Zależnie od wariantu zobaczysz jedną z reakcji.
 

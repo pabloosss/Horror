@@ -22,6 +22,7 @@ namespace Winda
         PassengerRig cabin, reflection;
         ContactShadow shadow;
         AudioSource steps;
+        PassengerVoice voice;
         AudioClip heel;
         WatchGesture gesture;
         Phase previous;
@@ -54,6 +55,7 @@ namespace Winda
             }
             station = GetComponentInParent<LiftStation>();
             cabin = new PassengerRig(transform, Human, suit, CabinMirror.CabinOnly);
+            voice = new PassengerVoice(cabin.HeadBone);
             reflection = new PassengerRig(transform, Demon, suit, CabinMirror.ReflectionOnly);
             shadow = new ContactShadow(transform);
             heel = Resources.Load<AudioClip>("Audio/heel");
@@ -68,6 +70,7 @@ namespace Winda
 
         void Hide()
         {
+            voice?.Stop();
             cabin?.Hide();
             reflection?.Hide();
             shadow?.Hide();
@@ -136,6 +139,7 @@ namespace Winda
                 }
             }
             else Ride(cue.ReservesHall(motion));
+            voice.Tick(cue, station.Shift, station.TestEvent);
             shadow.Track(cabin.Left, cabin.Right, 0, Vector3.zero);
             previous = waiting ? Phase.Boarding : cue.State;
         }
@@ -218,6 +222,7 @@ namespace Winda
         sealed class PassengerRig
         {
             readonly Transform frame, neck, head, upper, lower, hand;
+            public Transform HeadBone => head;
             readonly GameObject model;
             readonly AnimationClip enter, exit, stand;
             readonly Quaternion neckIdle, headIdle;

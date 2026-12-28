@@ -11,6 +11,7 @@ namespace Winda
         public bool Crossing => State == Phase.Boarding || State == Phase.Exiting;
         public int Queued { get; private set; } = -1;
         public int Destination { get; private set; } = 4;
+        bool spoke;
         double elapsed;
         public float Time => (float)elapsed;
 
@@ -25,6 +26,20 @@ namespace Winda
             Enter(Phase.Boarding);
         }
 
+        // Consume a line only once per stop. An intermediate stop keeps the
+        // passenger in Riding, so reset the latch when the doors close.
+        public string TakeLine(NightShift shift, TestEvent test)
+        {
+            bool ask = State == Phase.Riding && (shift?.Requesting ?? test == TestEvent.BusinessRide);
+            bool thanks = State == Phase.Exiting && (shift != null || test == TestEvent.BusinessRide);
+            if (!ask && !thanks) { spoke = false; return null; }
+            if (spoke) return null;
+            spoke = true;
+            int line = shift?.Line ?? 0;
+            if (thanks) return PassengerLines.Thanks(line);
+            return PassengerLines.Request(Destination, line, shift?.WrongStop == true);
+        }
+
         public bool Select(LiftMotion ride, HelenaCue helena, int floor)
         {
             if (!Crossing) return helena != null ? helena.Select(ride, floor) : ride.Select(floor);
@@ -36,6 +51,7 @@ namespace Winda
         void Enter(Phase phase)
         {
             State = phase;
+            spoke = false;
             elapsed = 0;
         }
 

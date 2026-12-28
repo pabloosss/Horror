@@ -9,7 +9,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · [Nocna zmiana](Horror/README.md#pierwszy-kurs) zaczyna się na parterze od spokojnego kursu biznesmena. Jeden gość sam wchodzi, podaje cel w napisach i wychodzi na odpowiednim piętrze. Pusta winda jedzie po następnego. Po każdym zakończonym kursie gra losuje jedno możliwe zdarzenie z prawdopodobieństwem 30%. **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 powtarzalnymi próbami. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
+**Aktualny etap** · [Nocna zmiana](Horror/README.md#pierwszy-kurs) zaczyna się na parterze od spokojnego kursu biznesmena. Jeden gość sam wchodzi, podaje cel i wychodzi na odpowiednim piętrze. Pusta winda jedzie po następnego. Po każdym zakończonym kursie gra losuje jedno możliwe zdarzenie z prawdopodobieństwem 30%. **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 16 powtarzalnymi próbami. [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
 
 ## Jak ma wyglądać nocna zmiana
 
@@ -29,6 +29,7 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 | Jazda, drzwi, panel i kamera gracza | `LiftMotion` oblicza przebieg kursu. `LiftStation` obsługuje scenę i wejście gracza. `OperatorAvatar` ustawia głowę i tułów. |
 | Lustro | `CabinMirror` renderuje tę samą kabinę drugą kamerą. `MirrorActor` rozdziela widoczność modeli. |
 | Biznesmen | `BusinessCue` steruje kursem. `BusinessPassenger` próbkuje oba FBX, `WatchGesture` synchronizuje zegarek, a `BusinessAnomalies` steruje oczami i palcami w lustrze. [Opis eksportu](ANIMACJE.md#biznesmen). |
+| Głos biznesmena | `PassengerLines` dostarcza tekst do napisów i mowy. `BusinessCue.TakeLine` wyzwala go raz na postój. `PassengerVoice` odtwarza go przy głowie pasażera. `PolishSpeech` odczytuje kwestie w pamięci, korzystając z polskiego głosu Windows. Bez zapisu wzorca i nagrań. |
 | Konsola pod K | `AdminConsole` wstrzymuje grę i wybiera test, `TestEvent` i `TestPlan` określają ustawienia, a `LiftStation.BeginTest` czyści stan sceny. Przy dodawaniu wariantu uzupełnij też `LiftChecks.CheckTestPlans`. |
 | Parter | `RoomPassageCue` wyznacza moment startu i fazę biegu. `RoomPassage` prowadzi scenę i obsługuje pokoje. `RoomRunner` próbkuje dwa klipy Legacy w [Zszyty.fbx](Horror/Assets/Resources/Monsters/Zszyty.fbx). |
 | Korytarze i drugie piętro | `CorridorCue` steruje czasem, spojrzeniem i odległością. `CorridorEncounter` ustawia postacie, światło i dźwięk. `BellhopModel` i `MonsterRig` odpowiadają za pozy. |

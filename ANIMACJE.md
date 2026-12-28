@@ -108,7 +108,7 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 
 | Próba w Play | Co obserwować z kamery operatora |
 | --- | --- |
-| **K → Nowa zwykła zmiana**. Poczekaj na prośbę, naciśnij **T**, potem wybierz błędne piętro i właściwy cel. | Sprawdź, czy biznesmen mruga i zerka na zegarek tak samo w obu widokach. Powinien przypomnieć cel, wysiąść tylko na swoim piętrze i zostawić kabinę pustą do kolejnego wezwania. |
+| **K → Nowa zwykła zmiana**. Poczekaj na prośbę, naciśnij **T**, potem wybierz błędne piętro i właściwy cel. | W Windows z polskim głosem sprawdź prośbę, przypomnienie i pożegnanie. Sprawdź, czy biznesmen mruga i zerka na zegarek tak samo w obu widokach. Powinien przypomnieć cel, wysiąść tylko na swoim piętrze i zostawić kabinę pustą do kolejnego wezwania. |
 | **K → Wsiadanie i wyjście**. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
 | **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
 | **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
