@@ -156,6 +156,60 @@ namespace Winda
             Debug.Log("Sprawdzono reakcję na głos, pięć kroków i przerwanie szarży odjazdem.");
         }
 
+        [MenuItem("Hotel/Sprawdź echo przycisków")]
+        public static void CheckButtonEcho()
+        {
+            foreach (int fps in new[] {24,60,144})
+            foreach (int presses in new[] {0,1,3,5})
+            {
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var echo = lift.Echo;
+                var keys = new[] {2,2,4,0,3};
+                var offsets = new[] {0f,.24f,.85f,1.08f,1.36f};
+                var times = new float[keys.Length];
+                float dt = 1f/fps;
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException(
+                        $"Echo przycisków, {fps} FPS, {presses} naciśnięć, {echo.Knocks} odpowiedzi, {echo.Time:F3} s.");
+                }
+                TestPlan.Begin(TestEvent.ButtonEcho,lift,new BusinessCue(),null,false);
+                Check(!lift.Select(2));
+                for (int i=0; i<fps*2 && !lift.EchoPlaying; ++i) lift.Tick(dt);
+                Check(lift.EchoPlaying && lift.DoorOpen == 0f && !lift.Select(-1) && !lift.Select(Count));
+                int heard = 0;
+                float gap = 0f;
+                for (int i=0; i<fps*12 && lift.EchoPlaying; ++i)
+                {
+                    int next = echo.Count;
+                    if (next < presses && echo.Time >= 1.2f + offsets[next])
+                    {
+                        times[next] = echo.Time;
+                        Check(lift.Select(keys[next]) && !lift.Select(1));
+                        Check(echo.Button(next) == keys[next]);
+                    }
+                    float before = echo.Time;
+                    lift.Tick(0f);
+                    Check(before == echo.Time);
+                    lift.Tick(dt);
+                    gap = Math.Max(gap,lift.DoorOpen);
+                    Check(lift.Height == 0f && lift.DoorOpen >= 0f && lift.DoorOpen < .27f);
+                    if (echo.Knocks != heard)
+                    {
+                        Check(echo.Knocks == heard+1 && echo.Steps == 4 && !lift.Select(2));
+                        Check(Math.Abs(echo.Time - times[heard] - ButtonEchoCue.Answer) <= dt+.0001f);
+                        ++heard;
+                    }
+                }
+                int target = presses == 0 ? 1 : keys[presses-1];
+                Check(heard == presses && !echo.Active && lift.State == Phase.Moving && lift.Target == target);
+                Check(lift.DoorOpen == 0f && (presses == 0 ? gap > .15f && gap < .18f && echo.Steps == 0 : gap > .24f));
+                lift.Tick(15f);
+                Check(lift.State == Phase.Open && lift.Current == target);
+            }
+            Debug.Log("Sprawdzono ciszę, rytm, limit przycisków i odjazd przy 24, 60 i 144 FPS.");
+        }
+
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
@@ -194,6 +248,16 @@ namespace Winda
                 bool lobby = lift.State == Phase.Open && lift.Current == 0;
                 switch (id)
                 {
+                    case TestEvent.ButtonEcho:
+                        Check(lift.State == Phase.Closing && !man.Active && !woman.Active);
+                        Check(!TestPlan.Business(id) && !TestPlan.Corridor(id) && !TestPlan.Porter(id));
+                        Advance(2.5f);
+                        Check(lift.EchoPlaying && lift.DoorOpen > .1f && lift.Select(3));
+                        Advance(3f);
+                        Check(lift.EchoPlaying && lift.Echo.Knocks == 1 && lift.Target == 0);
+                        Advance(2f);
+                        Check(lift.State == Phase.Moving && lift.Target == 3 && lift.DoorOpen == 0f);
+                        break;
                     case TestEvent.Listener:
                         Check(lobby && man.State == Business.Boarding && !man.Asked && man.Queued < 0);
                         Check(!TestPlan.Corridor(id) && !TestPlan.Porter(id) && !woman.Active);

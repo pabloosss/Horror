@@ -37,6 +37,7 @@ namespace Winda
             new Entry(TestEvent.Porter, "Zjawa za ramieniem", "Po stuknięciach naciśnij F. Patrz dalej, aż dłoń dotknie lustra."),
             new Entry(TestEvent.Answer, "Trzy stuknięcia w taflę", "Po stuknięciach naciśnij F. Zaczekaj na powrót zjawy i odpowiedź dłonią."),
             new Entry(TestEvent.Listener, "Nasłuchujący", "Patrz w głąb korytarza. Gdy biznesmen poprosi o piętro, obserwuj głowę potwora. Wybierz 4, żeby odjechać."),
+            new Entry(TestEvent.ButtonEcho, "Echo przycisków", "Gdy drzwi się uchylą, wystukaj rytm, np. 2, 2… 4. Patrz w szczelinę. Powtórz próbę i tym razem zachowaj ciszę."),
             new Entry(TestEvent.None, "Nowa zwykła zmiana", "Zacznij na parterze. Odwoź gości na wskazane piętra. Po każdym kursie gra losuje, czy coś się wydarzy.")
         };
 
@@ -186,9 +187,9 @@ namespace Winda
                 GUI.Label(new Rect(x+59,y,366,37),entries[i].title,normal);
                 if (GUI.Button(row, GUIContent.none, GUIStyle.none)) pending = i;
             }
-            GUI.Label(new Rect(510,455,440,36),"Backspace powtarza bieżący test.",instructions);
+            GUI.Label(new Rect(510,567,440,30),"Backspace powtarza bieżący test.",instructions);
             Fill(new Rect(32,555,924,1),new Color(.23f,.31f,.29f));
-            GUI.Label(new Rect(34,569,914,26), entries[selected].title, caption);
+            GUI.Label(new Rect(34,569,464,26), entries[selected].title, caption);
             GUI.Label(new Rect(34,596,912,52), entries[selected].hint, normal);
         }
     }

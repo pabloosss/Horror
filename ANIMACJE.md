@@ -21,10 +21,17 @@ W [katalogu gry](Horror/Assets/Resources/Monsters) zachowaj oba pliki `.meta`, i
 | Nasluch | 4,4 s | Oddech i powolne kołysanie w czasie wsiadania biznesmena |
 | Reakcja | 1 s | Szybkie przechylenie głowy po pierwszej prośbie o piętro i ugięcie kolan |
 | Szarza | 1,8 s | Pięć kontaktów stóp z podłożem, wyhamowanie przed kabiną i wyciągnięcie dłoni |
+| Podejscie | 2,4 s | Cztery nierówne kroki, pochylenie głowy nad progiem i podniesienie ręki do pukania |
 
 [ListenerCue](Horror/Assets/Code/ListenerCue.cs) reaguje na pierwszą prośbę pasażera, również przy samych napisach. Przypomnienia po błędnym przystanku nie powtarzają szarży. Dźwięki kroków odpowiadają klatkom 8, 15, 22, 30 i 39. Po 0,9 s biegu postać może przekroczyć próg tylko przy rozwarciu drzwi powyżej 82%. W przeciwnym razie gaśnie światło w korytarzu i postać znika przed zetknięciem ze skrzydłem drzwi.
 
 Po ponownym imporcie [FBX z gry](Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) do Blendera porównano pozycje wszystkich wierzchołków na łączeniach klipów. Różnica nie przekroczyła 0,01 mm. Głowa obraca się o 58° względem pozy początkowej. Biodra pokonują 2,67 m w osi biegu. Nie przesuwaj dodatkowo rodzica w Unity.
+
+### Echo przycisków
+
+[ButtonEchoCue](Horror/Assets/Code/ButtonEchoCue.cs) odmierza 5 s na decyzję. Pierwsze naciśnięcie uruchamia klip `Podejscie`. Kroki wypadają w klatkach 18, 31, 51 i 65. W odpowiedzi na każdy [klik przycisku](Horror/Assets/Resources/Audio/button.ogg) postać po 2,68 s [puka w blachę](Horror/Assets/Resources/Audio/door_tap.ogg). W tej samej chwili zapala się przycisk i drgają drzwi. Zegar zbiera maksymalnie pięć naciśnięć, co najmniej 0,16 s od siebie. Podczas pauzy nie rejestruje wejścia ani nie odmierza czasu.
+
+W tym zdarzeniu oba komplety drzwi poruszają się razem. `LiftMotion.EchoPlaying` utrzymuje postój, aż szczelina się zamknie. [ListenerModel.AtDoor](Horror/Assets/Code/ListenerModel.cs) ustawia trasę na linii wzroku operatora i po próbkowaniu klipu obraca prawe przedramię do każdego uderzenia. Przy zmianie położenia drzwi sprawdź pozycję ucha i dłoni przez **Hotel → Sprawdź animacje szkieletowe**.
 
 ## Co jest zapisane w repozytorium
 
@@ -32,7 +39,7 @@ Po ponownym imporcie [FBX z gry](Horror/Assets/Resources/Monsters/Nasluchujacy.f
 | --- | --- |
 | [Helena](Horror/Assets/Resources/Helena/Helena.fbx) | 30 800 trójkątów. Wchodzi, obraca się, spokojnie oddycha i wychodzi. |
 | [Uśmiech](Horror/Assets/Resources/Helena/Usmiech.fbx) | 22 612 trójkątów. W lustrze zmienia postawę, przenosi ciężar na prawą stopę i robi krok lewą. |
-| [Nasłuchujący](Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) | 31 227 trójkątów, 59 kości, trzy klipy Legacy i [tekstura 2048 × 2048](Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). |
+| [Nasłuchujący](Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) | 31 227 trójkątów, 59 kości, cztery klipy Legacy i [tekstura 2048 × 2048](Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). |
 | [Zszyty](Horror/Assets/Resources/Monsters/Zszyty.fbx) | 17 kości i dwa klipy Legacy, po 97 próbek przy 60 kl./s. Głowa skręca w stronę windy niezależnie od kierunku biegu. |
 | [Długoręki Zmiennik](Horror/Assets/Resources/Runner/Bellhop.fbx) | 56 kości, oryginalny bieg w miejscu `Running` w trybie Legacy, 39 klatek przy 60 kl./s. [BellhopModel](Horror/Assets/Code/BellhopModel.cs) wyznacza rozmiar i kierunek z pozy wiązania szkieletu, następnie łączy bieg z przygotowaniem i sięgnięciem do kabiny. |
 | [Pielęgniarka](Horror/Assets/Resources/Monsters/Pielegniarka.fbx) | 89 kości w FBX, 87 ścieżek obrotu w [PielegniarkaRuch.bytes](Horror/Assets/Resources/Monsters/PielegniarkaRuch.bytes). Nierówne obciążenie nóg, przechył głowy, dłoń przy twarzy, przyspieszenie i zamach. |
@@ -125,7 +132,7 @@ Każda postać ma osobny plik `*Ruch.bytes` w formacie `ZMK1` z 30 próbkami na 
 
 ## Testy w Unity
 
-W Play naciśnij **K**, aby wybrać jeden z 17 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
+W Play naciśnij **K**, aby wybrać jeden z 18 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
 
 Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź nocną zmianę**. [CheckShift](Horror/Assets/Editor/LiftChecks.cs) sprawdza m.in. błędne przystanki i moment losowania dla szans 0%, 30% i 100% przy 24, 60 i 144 FPS.
 
@@ -137,6 +144,7 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 | **K → Wsiadanie i wyjście**. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
 | **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
 | **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
+| **K → Echo przycisków**. Wystukaj **2, 2… 4**, powtórz próbę bez naciskania przycisków. | Porównaj rytm, światła panelu, widok przez szczelinę i piętro docelowe. Włącz pauzę w trakcie, wróć do gry i przerwij próbę przez **Backspace**. Sprawdź też **Hotel → Sprawdź echo przycisków**. |
 | **K → Nasłuchujący**. Po pełnej próbie wybierz **4** podczas szarży, a potem powtórz z błędnym piętrem. | Sprawdź ruch głowy, pięć kroków, dłoń przy progu, reakcję na zamykanie drzwi i przywrócenie światła. Po pomyłce pasażer powtarza prośbę, ale potwór nie wraca. Zegar zdarzenia sprawdza **Hotel → Sprawdź Nasłuchującego**. |
 | **K → Zszyty między pokojami**. Po 4 s naciśnij **B**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
 | **K → Szarża Zmiennika**. Po zakończeniu jedź na parter i naciśnij **G**. | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |

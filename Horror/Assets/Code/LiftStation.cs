@@ -51,6 +51,7 @@ namespace Winda
 
         LiftMotion motion;
         public LiftMotion Motion => motion;
+        internal Vector3 KeyPosition(int floor) => keys[floor].bounds.center;
         public BusinessCue Business { get; private set; } = new BusinessCue();
         public NightShift Shift { get; private set; }
         readonly RidePrompt prompt = new RidePrompt();
@@ -66,15 +67,16 @@ namespace Winda
         HelenaPassenger helenaPassenger;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
-        bool CanSelect => Shift?.CanSelect ?? ((TestEvent != TestEvent.Listener || !Business.Crossing) &&
-            (AtStop || cue?.State == HelenaCue.Phase.Farewell || cue?.State == HelenaCue.Phase.Declined));
+        bool CanSelect => motion.EchoPlaying ? motion.Echo.Accepting :
+            Shift?.CanSelect ?? ((TestEvent != TestEvent.Listener || !Business.Crossing) &&
+                (AtStop || cue?.State == HelenaCue.Phase.Farewell || cue?.State == HelenaCue.Phase.Declined));
         Vector3 initialPosition;
         Vector3 seat;
         Quaternion initialRotation;
         Vector3 previousMouse;
         float yaw, pitch, focus, normalFov;
         bool lookingAtMirror;
-        int previousHot = -2, previousSelection = -2, previousIndicator = -1;
+        int previousHot = -2, previousSelection = -2, previousIndicator = -1, previousFlash = -1;
         MaterialPropertyBlock block;
         static readonly int Number = Shader.PropertyToID("_Digit");
         static readonly int Glow = Shader.PropertyToID("_Glow");
@@ -139,6 +141,7 @@ namespace Winda
         void Select(int floor)
         {
             if (Shift != null) Shift.Select(floor);
+            else if (motion.EchoPlaying) motion.Select(floor);
             else Business.Select(motion, cue, floor);
         }
 
@@ -201,7 +204,7 @@ namespace Winda
             }
             Look(clickGlass);
 
-            if (!AtStop)
+            if (!AtStop || motion.EchoPlaying)
             {
                 motion.Tick(Time.deltaTime);
                 ApplyPose();
@@ -229,7 +232,8 @@ namespace Winda
         {
             if (!AdminOpen)
             {
-                if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
+                if (motion.EchoPlaying) prompt.DrawEcho(motion.Echo, MirrorFocused);
+                else if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
                 else if (Shift == null || Shift.Knocking) helenaPassenger?.Hint(cue, motion);
                 else if (Shift.Variant == TestEvent.Listener || Shift.CanSkip || !hall || !hall.Active)
                     prompt.Draw(Shift, motion, MirrorFocused);
@@ -304,15 +308,25 @@ namespace Winda
         {
             int queued = Business.Crossing ? Business.Queued : (cue?.Queued ?? -1);
             int selected = CanSelect || (Shift != null && AtStop) ? queued : motion.Target;
-            if (previousHot == hot && previousSelection == selected) return;
+            int flash = -1;
+            if (motion.EchoPlaying)
+            {
+                var echo = motion.Echo;
+                selected = -1;
+                if (echo.SinceClick < .11f) flash = echo.Button(echo.Count - 1);
+                else if (echo.SinceKnock < .11f) flash = echo.Button(echo.Knocks - 1);
+                else if (echo.Closing >= 0f) selected = echo.Destination;
+            }
+            if (previousHot == hot && previousSelection == selected && previousFlash == flash) return;
             for (int i = 0; i < faces.Length; i++)
             {
                 block.Clear();
-                block.SetFloat(Glow, selected == i ? 1f : hot == i ? .45f : 0f);
+                block.SetFloat(Glow, selected == i || flash == i ? 1f : hot == i ? .45f : 0f);
                 faces[i].SetPropertyBlock(block);
             }
             previousHot = hot;
             previousSelection = selected;
+            previousFlash = flash;
         }
     }
 }

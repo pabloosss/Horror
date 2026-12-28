@@ -34,11 +34,15 @@ def path(f):
     return 2.65
 
 
-def foot(rest,side,k,f):
+def foot(rest,side,k,f,creep=False):
     # Contact frames are shared with ListenerCue. Lift the heel around
     # the sole, then bring the ankle forward with the toes trailing.
     marks = ([(0,8,.515,.14),(13,22,2.085,.325),(30,39,2.38,.098)] if k==1 else
              [(6,15,1.253,.269),(20,30,2.938,.305)])
+    if creep:
+        # Left, right, hesitate with weight on the right, left, right.
+        marks = ([(5,18,.53,.091),(35,51,1.785,.105)] if k==1 else
+                 [(18,31,1.06,.12),(51,65,2.21,.084)])
     start = pitch = lift = out = 0.
     for a,b,target,high in marks:
         if f >= b:
@@ -48,7 +52,7 @@ def foot(rest,side,k,f):
         t = (f-a)/(b-a)
         mid = sin(pi*t)**2
         push = ease(0,.27,t)*(1-ease(.34,.935,t))
-        pitch = high*193*push - 6*sin(pi*ease(.73,1,t))
+        pitch = high*193*push - (2 if creep else 6)*sin(pi*ease(.73,1,t))
         lift = high * sin(pi*ease(.08,1,t)) * (.68+.32*push)
         start = mix(start,target,ease(.16,.98,t)) - high*.34*sin(pi*ease(.05,.46,t))
         out = .046*mid
@@ -59,6 +63,68 @@ def foot(rest,side,k,f):
     pos = pivot + turn(0,pitch) @ (ankle-pivot)
     pos += V((k*out,-start,lift))
     return pos,0,pitch
+
+
+def arm(rest,p,side,k,angles,curls):
+    joints = [side+n for n in ('UpperArm','LowerArm','Hand','MiddleProximal')]
+    for idx,(pitch,spread,twist) in enumerate(angles):
+        a,b=joints[idx:idx+2]
+        axis = rest[b]-rest[a] if b in rest else rest[side+'Hand']-rest[side+'LowerArm']
+        rad = radians(pitch)
+        direction = V((k*spread,sin(rad),-cos(rad))).normalized()
+        rot = Q((1,0,0),rad) @ axis.rotation_difference(-UP)
+        p[a] = Q(direction,radians(k*twist)) @ (rot@axis).rotation_difference(direction) @ rot
+    for n,finger in enumerate(('Index','Middle','Ring','Little')):
+        q=p[side+'Hand']
+        for j,part in enumerate(('Proximal','Intermediate','Distal')):
+            # The ring and little fingers share a narrow web of triangles.
+            flex=curls[j]+2*min(n,2)
+            if n >= 2: flex *= .72
+            q=q @ Q((0,1,0),radians(k*flex))
+            p[side+finger+part]=q
+
+
+def creep(rest,label,t):
+    # One ear flick before the first step, another during the hesitation.
+    f=t*FPS
+    twitch=ease(0,4,f)-.65*ease(4,10,f)+.42*ease(28,33,f)-.77*ease(35,47,f)
+    reach=ease(48,72,f)
+    body=ease(2,17,f)
+    keys=((0,0.,0.,0.),(6,.025,-.054,.004),(12,.148,-.07,.037),
+          (18,.244,-.01,.083),(25,.539,.07,.040),(31,.728,.018,.091),
+          (36,.775,-.032,.094),(44,1.103,-.063,.041),(51,1.34,-.005,.103),
+          (58,1.727,.067,.042),(65,1.942,.012,.097),(72,2.083,.005,.065))
+    for (a,y,x,h),(b,yy,xx,hh) in zip(keys,keys[1:]):
+        if f<=b:
+            w=ease(a,b,f)
+            depth=mix(y,yy,w)
+            sway=mix(x,xx,w)
+            drop=mix(h,hh,w)
+            break
+    swing=ease(6,18,f)-2*ease(18,31,f)+2*ease(35,51,f)-2*ease(51,65,f)+ease(65,72,f)
+    hip=rest['Hips']+V((sway,-depth,-.027-drop))
+    p={'Hips':turn(-5*swing,4*body,1.7*swing)}
+    legs(rest,p,hip,{k:foot(rest,side,k,f,True) for side,k in SIDES},1.)
+    lean=7+10*body+18*reach+5*twitch
+    yaw=8*swing+4*reach
+    for name,w in [('Spine',.29),('Chest',.64),('UpperChest',1.)]:
+        p[name]=turn(yaw*w,lean*w,-2*swing)
+    roll=9-35*twitch+2*swing+5*reach
+    nod=12-13*twitch-13*reach
+    aim=-9+23*twitch+8*reach
+    p['Neck']=turn(.52*aim+.48*yaw,.48*lean+.52*nod,.53*roll)
+    p['Head']=turn(aim,nod,roll)
+    for side,k in SIDES:
+        p[side+'Shoulder']=turn(yaw,lean,-3*swing)
+        lift=ease(39,70,f) if k==-1 else 0
+        upper=5+23*k*swing+10*body
+        lower=-9+26*k*swing-7*body
+        arm(rest,p,side,k,(
+            (mix(upper,-42,lift),.245+.09*lift,9+4*lift),
+            (mix(lower,-165,lift),.055-.17*lift,17+43*lift),
+            (mix(lower+7,-170,lift),.055-.09*lift,20+115*lift)),
+            [11+7*body+x*lift for x in (11,29,25)])
+    return hip,p
 
 
 def sample(rest,label,t):
@@ -103,25 +169,11 @@ def sample(rest,label,t):
         recoil = k*swing
         rear = 5+1.7*breath+13*wind+25*k*wind+20*stride+49*recoil+6*braking
         fore = -9+1.4*breath-18*coil+22*k*wind-34*stride+52*recoil-11*braking
-        joints = [side+n for n in ('UpperArm','LowerArm','Hand','MiddleProximal')]
-        for idx,(pitch,spread,twist) in enumerate((
+        arm(rest,p,side,k,(
             (mix(rear,-79,reach),.245+.15*coil-.23*reach,9),
             (mix(fore,-104,reach),.055+.065*coil-.26*reach,17),
-            (mix(fore+7-12*stride*sin(cycle)*k,-94,reach),.055-.17*reach,20+44*reach))):
-            a,b=joints[idx:idx+2]
-            axis = rest[b]-rest[a] if b in rest else rest[side+'Hand']-rest[side+'LowerArm']
-            rad = radians(pitch)
-            direction = V((k*spread,sin(rad),-cos(rad))).normalized()
-            rot = Q((1,0,0),rad) @ axis.rotation_difference(-UP)
-            p[a] = Q(direction,radians(k*twist)) @ (rot@axis).rotation_difference(direction) @ rot
-        for n,finger in enumerate(('Index','Middle','Ring','Little')):
-            q=p[side+'Hand']
-            for j,part in enumerate(('Proximal','Intermediate','Distal')):
-                # The ring and little fingers share a narrow web of triangles.
-                flex=11+2*min(n,2)+8*coil+4*stride+8*sin(pi*catch)-16*reach+7*attack*j
-                if n >= 2: flex *= .72
-                q=q @ Q((0,1,0),radians(k*flex))
-                p[side+finger+part]=q
+            (mix(fore+7-12*stride*sin(cycle)*k,-94,reach),.055-.17*reach,20+44*reach)),
+            [11+8*coil+4*stride+8*sin(pi*catch)-16*reach+7*attack*j for j in range(3)])
     return hip,p
 
 
@@ -196,6 +248,7 @@ def build(source, out):
         s.frame_set(frame)
         hips.location += rise
         hips.keyframe_insert('location',frame=frame,group='Hips')
+    bake(rig,m,'Podejscie',72,creep)
     for tag,pos in [('Sole',(0,0,0)),('Vertical',(0,0,1)),('Forward',(0,-1,0))]:
         marker=bpy.data.objects.new(tag,None)
         bpy.context.collection.objects.link(marker)

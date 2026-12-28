@@ -9,7 +9,7 @@ namespace Winda
     // The operator drives the occupied leg. Empty cars answer calls on their own.
     public sealed class NightShift
     {
-        enum Stage { Pickup, Boarding, Riding, Exiting, Pause, Hall, Porter, Knock }
+        enum Stage { Pickup, Boarding, Riding, Exiting, Pause, Hall, Porter, Knock, Echo }
         static readonly TestEvent[] His = { TestEvent.Watch, TestEvent.Unblinking, TestEvent.Fingers, TestEvent.Listener };
         static readonly TestEvent[] Hers = { TestEvent.Helena, TestEvent.Arm, TestEvent.Remains, TestEvent.Twins };
         readonly LiftMotion lift;
@@ -33,7 +33,7 @@ namespace Winda
         public bool Requesting => stage == Stage.Riding && lift.State == Door.Open;
         public bool WrongStop => Requesting && wrong;
         public bool CanSkip => lift.State == Door.Open && (HallEnabled || PorterEnabled || stage == Stage.Knock);
-        public bool CanSelect => Requesting || CanSkip;
+        public bool CanSelect => Requesting || CanSkip || (stage == Stage.Echo && lift.EchoPlaying && lift.Echo.Accepting);
         public bool SuggestSkip => CanSkip && age > 5f;
         public bool AnsweringCall => stage == Stage.Pickup || PorterEnabled || stage == Stage.Knock;
         public bool SayingThanks => stage == Stage.Exiting && age < 1.8f;
@@ -85,6 +85,7 @@ namespace Winda
         public bool Select(int floor)
         {
             if (!CanSelect || !lift.Select(floor)) return false;
+            if (stage == Stage.Echo) return true;
             if (stage == Stage.Riding) wrong = floor != Destination;
             else Enter(Stage.Pickup); // Collect the next guest at the chosen landing.
             return true;
@@ -107,6 +108,8 @@ namespace Winda
                     var choices = businessman ? His : Hers;
                     Variant = choices[random.Next(choices.Length)];
                 }
+                else if (random.Next(5) == 0)
+                    next = Stage.Echo;
                 else if (woman != null && (lift.Current == mirrorFloor || random.Next(5) == 0))
                     next = Stage.Knock;
                 else if (lift.Current != mirrorFloor && random.Next(4) == 0)
@@ -122,7 +125,8 @@ namespace Winda
         void Dispatch()
         {
             Enter(next);
-            if (HallEnabled) lift.Select(lift.Current);
+            if (stage == Stage.Echo) lift.StartEcho(OtherFloor(lift.Current));
+            else if (HallEnabled) lift.Select(lift.Current);
             else if (PorterEnabled) lift.Select(mirrorFloor);
             else
             {
@@ -159,6 +163,9 @@ namespace Winda
                     break;
                 case Stage.Pause:
                     if (age >= .85f) Dispatch();
+                    break;
+                case Stage.Echo:
+                    if (!lift.Echo.Active) Enter(Stage.Pickup);
                     break;
                 default:
                     // Empty stops can be skipped. Give LateUpdate time to start the

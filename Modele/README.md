@@ -27,7 +27,7 @@ Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [w
 | Sprawdzenie postaci dwunożnej | `01a2bc73-3a55-75d6-9460-b0357bad409a` |
 | Szkielet Unity Humanoid z palcami | `01a2bc73-89a4-775d-a848-4ac5500831ab` |
 
-[Generator w Blenderze](Animacje/nasluchujacy.py) tworzy [FBX do gry](../Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) i wyodrębnia [teksturę PNG](../Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). Wersja do gry korzysta z 59 kości i trzech klipów Legacy. Źródłowy FBX pozostaje bez zmian.
+[Generator w Blenderze](Animacje/nasluchujacy.py) tworzy [FBX do gry](../Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) i wyodrębnia [teksturę PNG](../Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). Wersja do gry korzysta z 59 kości i czterech klipów Legacy. Czwarty klip `Podejscie` służy do [Echa przycisków](../ANIMACJE.md#echo-przycisków). Źródłowy FBX pozostaje bez zmian.
 
 ## Zszyty z parteru
 

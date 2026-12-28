@@ -5,7 +5,7 @@ namespace Winda
     {
         None, Helena, Knock, Twins, Remains, Arm,
         Watch, Unblinking, Fingers, BusinessRide,
-        Passage, Charge, Spider, Nurse, Stalker, Porter, Answer, Listener
+        Passage, Charge, Spider, Nurse, Stalker, Porter, Answer, Listener, ButtonEcho
     }
 
     public static class TestPlan
@@ -21,6 +21,11 @@ namespace Winda
         public static void Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan)
         {
             if (id == TestEvent.None) return; // Normal gameplay is owned by NightShift.
+            if (id == TestEvent.ButtonEcho)
+            {
+                lift.StartEcho(1);
+                return;
+            }
             if (Business(id))
             {
                 if (!hasMan) return;

@@ -25,9 +25,19 @@ W komponencie **LiftStation → Nocna zmiana → Anomaly Chance** ustaw procent 
 | --- | --- |
 | Helena | Pierwsze spojrzenie, Pukanie z drugiej strony, Dwie na raz, Odbicie zostaje, Nie ta ręka |
 | Biznesmen | Nie mruga, Za dużo palców, Zegarek, Wsiadanie i wyjście |
-| Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę, [Nasłuchujący](#nasłuchujący) |
+| Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę, [Nasłuchujący](#nasłuchujący), [Echo przycisków](#echo-przycisków) |
 
 W próbach Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. Stałe trasy poniżej dotyczą prób pod **K**.
+
+## Echo przycisków
+
+W zwykłej grze po wysiadaniu gościa drzwi mogą stanąć na chwilę, po czym uchylą się na szczelinę. W głębi korytarza widać Nasłuchującego. Do powtórki wybierz **K → 18 Echo przycisków**. Próba zaczyna się na parterze w pustej kabinie.
+
+1. Gdy zobaczysz szczelinę, naciśnij dwa razy **2**, zrób krótką pauzę i naciśnij **4**. Możesz również klikać przyciski w kabinie.
+2. Patrz przez szczelinę. Nasłuchujący podejdzie do drzwi i powtórzy Twój rytm, pukając w blachę. Na panelu kolejno zapalą się te same cyfry. Winda ruszy na czwarte piętro.
+3. Naciśnij **Backspace** i poczekaj bez dotykania przycisków. Potwór zostanie w oddali. Drzwi zamkną się i winda sama ruszy dalej.
+
+Gra zapamiętuje do pięciu naciśnięć w ciągu 1,65 s od pierwszego. O celu przejazdu decyduje ostatnie wybrane piętro inne niż bieżące. Jeżeli nie wybierzesz żadnego innego piętra, winda pojedzie po kolejnego gościa. W próbie pod **K** domyślny cel to pierwsze piętro.
 
 ## Nasłuchujący
 
@@ -131,6 +141,6 @@ Dla kolejnego pasażera o innym zachowaniu w odbiciu dodaj komponent `MirrorActo
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. W przypadku Nasłuchującego kontroluje też ruch głowy, podparcie stopy i miejsce zatrzymania. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź Nasłuchującego**, **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. Wybierz **Sprawdź nocną zmianę**, **Sprawdź kurs biznesmena** i **Sprawdź scenariusze panelu testowego**, aby sprawdzić pasażerów oraz ustawienia konsoli. W Play sprawdź odbicia, dźwięk i powrót oświetlenia do normalnego poziomu po wyjeździe.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, materiały, shadery, model oraz ruch i przebieg zdarzenia. **Hotel → Sprawdź animacje szkieletowe** mierzy wzrost i tor biegu Zmiennika, drogę obu postaci na drugim piętrze oraz zmianę kształtu siatki podczas ataku. W przypadku Nasłuchującego kontroluje też ruch głowy, podparcie stopy i miejsce zatrzymania. Pojedyncze testy uruchomisz z menu **Hotel**. Wybierz **Sprawdź echo przycisków**, **Sprawdź Nasłuchującego**, **Sprawdź przebieg na parterze**, **Sprawdź potwora w korytarzu**, **Sprawdź gest biznesmena**, **Sprawdź model gracza**, **Sprawdź ruch windy** lub **Sprawdź zdarzenie w lustrze**. Wybierz **Sprawdź nocną zmianę**, **Sprawdź kurs biznesmena** i **Sprawdź scenariusze panelu testowego**, aby sprawdzić pasażerów oraz ustawienia konsoli. W Play sprawdź odbicia, dźwięk i powrót oświetlenia do normalnego poziomu po wyjeździe.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

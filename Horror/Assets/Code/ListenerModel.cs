@@ -5,13 +5,15 @@ using Phase = Winda.ListenerCue.Phase;
 namespace Winda
 {
     // All forward travel, including braking at the threshold, lives in the hips.
-    // The parent stays fixed for all three clips.
+    // Choose the start mark once per encounter. The clip drives all travel.
     sealed class ListenerModel
     {
         const string Resource = "Monsters/Nasluchujacy";
         readonly GameObject model;
-        readonly AnimationClip listen, turn, charge;
-        public readonly Transform Left, Right, Head;
+        public readonly SkinnedMeshRenderer Skin;
+        readonly AnimationClip listen, turn, charge, creep;
+        readonly Transform anchor, elbow;
+        public readonly Transform Left, Right, Head, Hand;
 
         static AnimationClip Clip(string label, float seconds)
         {
@@ -33,10 +35,10 @@ namespace Winda
             var obj = Resources.Load<GameObject>(Resource);
             if (!obj || !Resources.Load<Texture2D>(Resource+"_Kolor") ||
                 !Clip("Nasluch",ListenerCue.Listen) || !Clip("Reakcja",ListenerCue.Turn) ||
-                !Clip("Szarza",ListenerCue.Charge)) return false;
+                !Clip("Szarza",ListenerCue.Charge) || !Clip("Podejscie",ButtonEchoCue.Walk)) return false;
             var skin = obj.GetComponentInChildren<SkinnedMeshRenderer>(true);
             if (!skin || !skin.sharedMesh || skin.bones.Length < 17) return false;
-            foreach (var key in new[] {"LeftFoot","RightFoot","Head","Sole","Forward","Vertical"})
+            foreach (var key in new[] {"LeftFoot","RightFoot","Head","Sole","Forward","Vertical","RightLowerArm","RightHand"})
                 if (!Mark(obj,key)) return false;
             return true;
         }
@@ -46,10 +48,9 @@ namespace Winda
             listen = Clip("Nasluch",ListenerCue.Listen);
             turn = Clip("Reakcja",ListenerCue.Turn);
             charge = Clip("Szarza",ListenerCue.Charge);
-            var anchor = new GameObject("Nasłuchujący").transform;
+            creep = Clip("Podejscie",ButtonEchoCue.Walk);
+            anchor = new GameObject("Nasłuchujący").transform;
             anchor.SetParent(frame,false);
-            anchor.localPosition = new Vector3(-.22f,0f,4.35f);
-            anchor.localRotation = Quaternion.Euler(0,180,0);
             model = Object.Instantiate(Resources.Load<GameObject>(Resource),anchor,false);
             foreach (var animation in model.GetComponentsInChildren<Animation>(true))
             {
@@ -66,25 +67,50 @@ namespace Winda
             body.localScale /= up.magnitude;
             body.position += anchor.position - sole.position;
             Head = Mark(model,"Head");
+            elbow = Mark(model,"RightLowerArm");
+            Hand = Mark(model,"RightHand");
             Left = Mark(model,"LeftFoot");
             Right = Mark(model,"RightFoot");
-            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
-            skin.sharedMaterial = uniform;
-            skin.shadowCastingMode = ShadowCastingMode.Off;
-            skin.updateWhenOffscreen = true;
+            Skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            Skin.sharedMaterial = uniform;
+            Skin.shadowCastingMode = ShadowCastingMode.Off;
+            Skin.updateWhenOffscreen = true;
             var colour = Resources.Load<Texture2D>(Resource+"_Kolor");
             var block = new MaterialPropertyBlock();
             block.SetTexture("_MainTex",colour);
             block.SetTexture("_EmissionMap",colour);
-            skin.SetPropertyBlock(block);
+            Skin.SetPropertyBlock(block);
             Hide();
         }
 
         public void Pose(Phase state, float seconds)
         {
+            anchor.SetLocalPositionAndRotation(new Vector3(-.22f,0f,4.35f),Quaternion.Euler(0,180,0));
             if (!model.activeSelf) model.SetActive(true);
             var clip = state == Phase.Listening ? listen : state == Phase.Turning ? turn : charge;
             clip.SampleAnimation(model,Mathf.Clamp(seconds,0,clip.length-.0001f));
+        }
+
+        public void AtDoor(ButtonEchoCue echo)
+        {
+            // Sightline from the operator at x=0, z=-.82 through the centre
+            // of both door tracks at x=-.22. A straight walk along world Z
+            // would put the ear behind the right door at the start.
+            anchor.SetLocalPositionAndRotation(new Vector3(-.465f,0f,3.949f),Quaternion.Euler(0,174.3f,0));
+            if (!model.activeSelf) model.SetActive(true);
+            float t = echo.Approach;
+            creep.SampleAnimation(model, Mathf.Min(t,creep.length-.0001f));
+            // Hold the feet still as the head scans the gap. A button interrupts
+            // the scan, then the ear recoils with every blow on the steel.
+            float scan = Mathf.Sin(2.2f*echo.Time)*9f*(1f-Mathf.SmoothStep(0f,1f,t/.18f));
+            float hit = 1f-Mathf.SmoothStep(0f,1f,echo.SinceKnock/.13f);
+            float windup = Mathf.Clamp01(1f-Mathf.Abs(echo.UntilKnock-.075f)/.075f);
+            float sway = Mathf.Sin(4.1f*echo.Time)*3f*Mathf.Clamp01((t-2.2f)*5f);
+            Head.rotation = Quaternion.AngleAxis(scan + sway - 5f*hit, anchor.forward) * Head.rotation;
+            // Raise the curled hand for the next beat, then strike the back of
+            // the outer door at z=1.405 m. SampleAnimation clears the offset.
+            float strike = Mathf.Max(hit, 1f-Mathf.Clamp01(echo.UntilKnock/.055f));
+            elbow.rotation = Quaternion.AngleAxis(7f*strike-12f*windup,anchor.right) * elbow.rotation;
         }
 
         public void Hide() => model.SetActive(false);

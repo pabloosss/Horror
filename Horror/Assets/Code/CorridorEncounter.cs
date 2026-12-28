@@ -18,6 +18,10 @@ namespace Winda
         CorridorCue cue;
         readonly ListenerCue listening = new ListenerCue();
         ListenerModel listener;
+        bool atDoor;
+        int clicks, knocks, approachSteps;
+        AudioClip click, tap, latch;
+        AudioSource keypad, door;
         bool ListenerSelected => (station.Shift?.Variant ?? station.TestEvent) == TestEvent.Listener;
         RoomPassage passage;
         bool previewPassage, startPassage;
@@ -40,7 +44,7 @@ namespace Winda
         Color emission, diffuse;
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
-        public bool Active => isActiveAndEnabled && (listening.Active || cue != null && cue.Active || passage != null && passage.Active);
+        public bool Active => isActiveAndEnabled && (atDoor || listening.Active || cue != null && cue.Active || passage != null && passage.Active);
         public bool PassageReady() => halls != null && halls.Length > 0 && RoomPassage.Ready(halls[0]);
 
         public bool Ready()
@@ -71,7 +75,7 @@ namespace Winda
             nurse = new MonsterRig(transform, "Pielegniarka", uniform, 1.66460f);
             shadow = new ContactShadow(transform);
             if (ListenerModel.Ready()) listener = new ListenerModel(transform, uniform);
-            else Debug.LogWarning("Sprawdź model, teksturę i trzy klipy Nasłuchującego.", this);
+            else Debug.LogWarning("Sprawdź model, teksturę i cztery klipy Nasłuchującego.", this);
             if (PassageReady()) passage = new RoomPassage(halls[0],uniform);
             else Debug.LogError("Sprawdź pokoje 01 i 02, klipy Do01 i Do02 oraz dźwięki parteru.", this);
             cover = new MaterialPropertyBlock();
@@ -81,6 +85,12 @@ namespace Winda
             scratch = Resources.Load<AudioClip>("Audio/glass");
             footsteps = Source("Kroki w korytarzu", .93f);
             voice = Source("Oddech", .8f);
+            click = Resources.Load<AudioClip>("Audio/button");
+            tap = Resources.Load<AudioClip>("Audio/door_tap");
+            latch = Resources.Load<AudioClip>("Audio/latch");
+            if (!click || !tap || !latch) Debug.LogWarning("Sprawdź dźwięki echa przycisków.", this);
+            keypad = Source("Przyciski windy", .72f);
+            door = Source("Pukanie za drzwiami", .9f);
             pane = Source("Za taflą", .95f);
             impact = Source("Próg windy", .54f);
             impact.transform.localPosition = new Vector3(-.22f, 1.4f, 1.36f);
@@ -121,6 +131,12 @@ namespace Winda
         {
             var ride = station.Motion;
             if (ride == null || cue == null || station.AdminOpen) return;
+            if (ride.EchoPlaying)
+            {
+                if (listener != null) UpdateEcho(ride);
+                return;
+            }
+            if (atDoor) Restore();
             if (listener != null && (ListenerSelected || listening.Active))
             {
                 UpdateListener(ride);
@@ -202,6 +218,51 @@ namespace Winda
                 cue.MirrorTurn ? .43f : .82f;
             fadeFrom = Mathf.Clamp01(light);
             SetLight(fadeFrom, progress);
+        }
+
+        void UpdateEcho(LiftMotion ride)
+        {
+            var echo = ride.Echo;
+            if (!atDoor)
+            {
+                atDoor = true;
+                clicks = knocks = approachSteps = 0;
+                CaptureLights(halls[ride.Current]);
+                door.transform.localPosition = new Vector3(-.22f,1.52f,1.38f);
+                door.pitch = 1f;
+                door.PlayOneShot(latch,.46f);
+                voice.PlayOneShot(breath,.35f);
+            }
+            listener.AtDoor(echo);
+            shadow.Track(listener.Left,listener.Right,0,Vector3.zero);
+            voice.transform.position = listener.Head.position;
+            if (clicks < echo.Count)
+            {
+                clicks = echo.Count;
+                int key = echo.Button(clicks-1);
+                keypad.transform.position = station.KeyPosition(key);
+                keypad.pitch = .92f + .035f*key;
+                keypad.PlayOneShot(click,.85f);
+            }
+            if (approachSteps < echo.Steps)
+            {
+                approachSteps = echo.Steps;
+                bool left = (approachSteps & 1) != 0;
+                footsteps.transform.position = (left ? listener.Left : listener.Right).position;
+                footsteps.pitch = left ? .77f : .84f;
+                footsteps.PlayOneShot(heel,.32f + approachSteps*.09f);
+                if (approachSteps == 4) voice.PlayOneShot(breath,.68f);
+            }
+            while (knocks < echo.Knocks)
+            {
+                door.transform.position = listener.Hand.position;
+                door.pitch = .83f + .042f*echo.Button(knocks++);
+                door.PlayOneShot(tap,.95f);
+            }
+            float approach = Mathf.SmoothStep(0f,1f,echo.Approach/ButtonEchoCue.Walk);
+            float after = Mathf.SmoothStep(0f,1f,echo.SinceKnock/.17f);
+            float light = Mathf.Lerp(.66f,.96f,approach)*(.58f+.42f*after);
+            SetLight(light,.48f*approach);
         }
 
         void UpdateListener(LiftMotion ride)
@@ -403,6 +464,9 @@ namespace Winda
         void Restore()
         {
             HideActors();
+            atDoor = false;
+            if (door) door.Stop();
+            if (keypad) keypad.Stop();
             if (voice) voice.Stop();
             if (pane) pane.Stop();
             if (footsteps) footsteps.Stop();

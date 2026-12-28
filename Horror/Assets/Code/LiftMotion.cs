@@ -18,6 +18,16 @@ namespace Winda
         public float Height { get; private set; }
         public float DoorOpen { get; private set; } = 1f;
         public Phase State { get; private set; } = Phase.Open;
+        public ButtonEchoCue Echo { get; } = new ButtonEchoCue();
+        public bool EchoPlaying => State == Phase.Closed && Echo.Active;
+
+        internal void StartEcho(int next)
+        {
+            if (Echo.Active || next < 0 || next >= count || next == Current ||
+                (State != Phase.Closed && !CloseAtStop()))
+                throw new InvalidOperationException("Echo wymaga pustej windy na postoju i innego piętra docelowego.");
+            Echo.Begin(next);
+        }
 
         public LiftMotion(int count, float spacing, float doorSeconds, float speed)
         {
@@ -34,6 +44,7 @@ namespace Winda
         public bool Select(int floor, bool holdDoors = false)
         {
             if ((State != Phase.Open && State != Phase.Closed) || floor < 0 || floor >= count) return false;
+            if (EchoPlaying) return Echo.Press(floor, Current);
             if (floor == Current)
             {
                 if (State == Phase.Open) return false;
@@ -82,6 +93,15 @@ namespace Winda
 
         public void Tick(float dt)
         {
+            // Both door tracks share this opening. Only start the motor once
+            // the gap has fully closed and the knocking has stopped.
+            if (EchoPlaying)
+            {
+                Echo.Tick(dt);
+                DoorOpen = Echo.Gap;
+                if (!Echo.Active) Select(Echo.Destination);
+                return;
+            }
             if (State == Phase.Open || State == Phase.Closed || State == Phase.Held || !(dt > 0)) return;
             // One clock for the whole trip preserves time across phase boundaries.
             elapsed += dt;
