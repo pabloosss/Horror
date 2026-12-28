@@ -24,9 +24,6 @@ namespace Winda
                 var man = new BusinessCue();
                 var woman = new HelenaCue();
                 var shift = new NightShift(lift, man, woman, chance, new System.Random(1989));
-                var hall = new CorridorCue(1, 4);
-                var passage = new RoomPassageCue();
-                var porter = new MirrorCue(3);
                 float dt = 1f / fps;
                 void Check(bool ok)
                 {
@@ -38,8 +35,7 @@ namespace Winda
                 {
                     bool asking = shift.Requesting, exiting = man.State == Business.Exiting;
                     lift.Tick(dt);
-                    shift.Tick(dt, true, hall.Active || passage.Active, porter.State != Cue.Quiet);
-                    // Expect just one line on entering each stop, including consecutive detours.
+                    shift.Tick(dt, true);
                     string expected = null;
                     if (!asking && shift.Requesting && man.State == Business.Riding)
                         expected = PassengerLines.Request(shift.Destination, shift.Line, shift.WrongStop);
@@ -47,21 +43,14 @@ namespace Winda
                         expected = PassengerLines.Thanks(shift.Line);
                     Check(man.TakeLine(shift, TestEvent.None) == expected);
                     Check(man.TakeLine(shift, TestEvent.None) == null);
-                    Check(man.Asked == (man.State == Business.Riding || man.State == Business.Exiting));
-                    hall.Tick(dt, shift.HallEnabled ? lift.State : Phase.Closed, lift.Current, true, false);
-                    passage.Tick(dt, lift.State, lift.Current, true, false, !shift.HallEnabled);
-                    porter.Tick(dt, lift.State, shift.PorterEnabled ? lift.Target : -1, true);
                     Check(!man.Active || !woman.Active);
-                    if (man.Active || woman.Active)
-                        Check(!hall.Active && !passage.Active && porter.State == Cue.Quiet);
+                    Check(!lift.Echo.Active && lift.State != Phase.Held && woman.State != Guest.Choice);
                     if (man.Crossing || woman.State == Guest.Boarding || woman.State == Guest.Exiting)
-                    {
                         Check(lift.State == Phase.Open && !shift.CanSelect && !shift.Select((lift.Current + 1) % Count));
-                        Check(!shift.HallEnabled && !shift.PorterEnabled);
-                    }
-                    if (chance == 0)
-                        Check(shift.Variant == TestEvent.None && !shift.HallEnabled && !shift.PorterEnabled &&
-                            !shift.Knocking && woman.Variant == TestEvent.None);
+                    if (shift.UncalledStop)
+                        Check(shift.CanSelect == (shift.CorridorStop && lift.State == Phase.Open) &&
+                            !shift.Requesting && !shift.SayingThanks && !shift.WrongStop);
+                    if (chance == 0) Check(shift.Variant == TestEvent.None && woman.Variant == TestEvent.None);
                 }
                 void Until(Func<bool> done)
                 {
@@ -70,42 +59,86 @@ namespace Winda
                 }
 
                 Check(lift.Current == 0 && man.State == Business.Boarding && shift.Variant == TestEvent.None);
-                for (int trip = 0; trip < 24; ++trip)
+                int quiet = 0, subtle = 0, events = 0;
+                bool hadEmptyStop = false;
+                var previous = TestEvent.None;
+                int[] floors = { 0, -1 }, lines = { -1, -1 };
+                for (int trip = 0; trip < 48; ++trip)
                 {
                     Until(() => shift.Requesting);
-                    int from = lift.Current, to = shift.Destination, events = shift.Events;
+                    int from = lift.Current, to = shift.Destination;
                     bool businessman = man.State == Business.Riding;
-                    Check(businessman || woman.State == Guest.Riding);
-                    Check(to >= 0 && to < Count && to != from && !shift.WrongStop);
-                    Check(!shift.Select(-1) && !shift.Select(Count) && !shift.Select(from));
-                    // Answer the first request immediately, then also exercise long waits.
-                    if (trip > 0) for (int i = 0; i < fps * 2; ++i) Frame();
-                    Check(shift.Requesting && shift.CanSelect && lift.Current == from && lift.State == Phase.Open);
+                    int who = businessman ? 0 : 1;
+                    Check(businessman ? man.Asked : woman.State == Guest.Riding);
+                    Check(who == trip % 2 && (floors[who] < 0 || from == floors[who]));
+                    Check(to >= 0 && to < Count && to != from && to != floors[1-who]);
+                    Check(shift.Line >= 0 && shift.Line < PassengerLines.Count && shift.Line != lines[who]);
+                    Check(!shift.WrongStop && shift.Speaking);
+                    floors[who] = to;
+                    lines[who] = shift.Line;
 
-                    // A detour must keep the original passenger, request and event roll.
+                    var variant = shift.Variant;
+                    if (variant == TestEvent.None)
+                    {
+                        ++quiet;
+                        if (chance > 0) Check(quiet <= (chance == 100 ? 4 : 6));
+                    }
+                    else
+                    {
+                        Check(quiet >= 3 && variant != previous);
+                        if (variant == TestEvent.Occupied) Check(hadEmptyStop);
+                        if (variant == TestEvent.Uncalled) hadEmptyStop = true;
+                        bool soft = variant == TestEvent.Uncalled ||
+                            variant == (businessman ? TestEvent.LateWatch : TestEvent.LateExit);
+                        if (!soft)
+                        {
+                            Check(subtle >= 2 && (variant == TestEvent.Occupied ||
+                                (businessman ? variant == TestEvent.Listener :
+                                    variant == TestEvent.Remains || variant == TestEvent.Helena)));
+                            subtle = 0;
+                        }
+                        else ++subtle;
+                        previous = variant;
+                        quiet = 0;
+                        ++events;
+                    }
+                    Check(shift.Events == events);
+                    Check(!shift.Select(-1) && !shift.Select(Count) && !shift.Select(from));
+                    if (trip > 0)
+                    {
+                        for (int i = 0; i < fps * 3; ++i) Frame();
+                        Check(shift.Requesting && !shift.Speaking && lift.Current == from && lift.State == Phase.Open);
+                    }
                     if (trip % 2 == 0)
                     {
                         int wrong = (from + 1) % Count;
                         if (wrong == to) wrong = (from + 2) % Count;
                         Check(shift.Select(wrong));
                         Until(() => shift.Requesting && lift.Current == wrong);
-                        Check(shift.WrongStop && shift.Destination == to && shift.Completed == trip && shift.Events == events);
+                        Check(shift.WrongStop && shift.Speaking && shift.Destination == to);
+                        Check(shift.Completed == trip && shift.Events == events && shift.Variant == variant);
                         Check(businessman ? man.State == Business.Riding : woman.State == Guest.Riding);
                         Check(shift.Select(from));
                         Until(() => shift.Requesting && lift.Current == from);
                         Check(shift.WrongStop && shift.Destination == to);
                     }
                     Check(shift.Select(to));
+                    if (variant == TestEvent.Uncalled || variant == TestEvent.Occupied)
+                    {
+                        Until(() => lift.State == Phase.Open);
+                        Check(shift.UncalledStop && lift.Current != to && lift.Current != from);
+                        Check(shift.Destination == to);
+                        if (shift.CorridorStop) Check(lift.Current != 3 && !shift.Select(from) && shift.Select(to));
+                        else Check(!shift.Select(to));
+                    }
                     Until(() => businessman ? man.State == Business.Exiting : woman.State == Guest.Exiting);
-                    Check(lift.Current == to && shift.Completed == trip && shift.Events == events);
+                    Check(shift.SayingThanks && lift.Current == to && shift.Completed == trip && shift.Events == events);
                     Until(() => shift.Completed > trip);
                     Check(shift.Completed == trip + 1 && lift.DoorOpen == 0f);
-                    int rolls = shift.Events - events;
-                    Check((rolls == 0 && chance < 100) || (rolls == 1 && chance > 0));
                 }
-                if (chance == 30) Check(shift.Events > 0 && shift.Events < shift.Completed);
+                Check(chance == 0 ? events == 0 : events > 0);
             }
-            Debug.Log("Sprawdzono nocną zmianę, kwestie biznesmena, błędne przystanki i losowanie po wyjściu przy 24, 60 i 144 FPS.");
+            Debug.Log("Sprawdzono rytm zmiany, trasy i kwestie obojga gości, pomyłki i puste przystanki przy 24, 60 i 144 FPS.");
         }
 
         [MenuItem("Hotel/Sprawdź Nasłuchującego")]
@@ -244,10 +277,34 @@ namespace Winda
                     }
                 }
 
-                TestPlan.Begin(id, lift, man, woman, true);
+                var shift = TestPlan.Begin(id, lift, man, woman, true);
                 bool lobby = lift.State == Phase.Open && lift.Current == 0;
                 switch (id)
                 {
+                    case TestEvent.Occupied:
+                    case TestEvent.Uncalled:
+                        Check(lobby && TestPlan.Business(id) && shift != null && man.State == Business.Boarding);
+                        for (int i = 0; i < fps * 30 && shift.Completed == 0; ++i)
+                        {
+                            lift.Tick(dt);
+                            shift.Tick(dt, false);
+                            if (shift.Requesting)
+                            {
+                                Check(lift.Current == 0 && shift.Destination == 4);
+                                Check(man.TakeLine(shift,id) == PassengerLines.Request(4,0,false));
+                                Check(shift.Select(4) && shift.UncalledStop && lift.Target != 4);
+                                Check(lift.Target == 2 && shift.CorridorStop == (id == TestEvent.Occupied));
+                            }
+                            if (shift.CorridorStop || hall.Active)
+                                hall.Tick(dt, lift.State, lift.Current, true, false);
+                            if (shift.UncalledStop && lift.State == Phase.Open)
+                            {
+                                Check(man.State == Business.Riding && shift.CanSelect == shift.CorridorStop);
+                                if (shift.CorridorStop) Check(hall.Active || hall.Elapsed > 0f);
+                            }
+                        }
+                        Check(shift.Completed == 1 && lift.Current == 4 && !man.Active);
+                        break;
                     case TestEvent.ButtonEcho:
                         Check(lift.State == Phase.Closing && !man.Active && !woman.Active);
                         Check(!TestPlan.Business(id) && !TestPlan.Corridor(id) && !TestPlan.Porter(id));
@@ -287,6 +344,7 @@ namespace Winda
                         Check(man.TakeLine(null, id) == PassengerLines.Thanks(0));
                         Check(man.TakeLine(null, id) == null);
                         break;
+                    case TestEvent.LateWatch:
                     case TestEvent.Watch:
                     case TestEvent.Unblinking:
                     case TestEvent.Fingers:

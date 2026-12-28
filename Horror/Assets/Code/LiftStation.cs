@@ -46,7 +46,7 @@ namespace Winda
         [SerializeField, Min(.1f)] float speed = 2f;
 
         [Header("Nocna zmiana")]
-        [SerializeField, Range(0, 100), Tooltip("Szansa na zdarzenie po odwiezieniu gościa (%)")]
+        [SerializeField, Range(0, 100), Tooltip("Szansa po 3–4 spokojnych kursach (%). Rośnie przy kolejnych próbach. 0 wyłącza zdarzenia.")]
         int anomalyChance = 30;
 
         LiftMotion motion;
@@ -65,6 +65,7 @@ namespace Winda
         bool businessReady;
         HelenaCue cue;
         HelenaPassenger helenaPassenger;
+        PassengerVoice helenaVoice;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
         bool CanSelect => motion.EchoPlaying ? motion.Echo.Accepting :
@@ -113,6 +114,7 @@ namespace Winda
             else
             {
                 helenaPassenger = new HelenaPassenger(cabin, mirror);
+                helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
                 cue = new HelenaCue();
             }
             StartShift();
@@ -148,6 +150,7 @@ namespace Winda
         void BeginTest(TestEvent id)
         {
             // Clear the previous scene effects before replacing the clocks.
+            helenaVoice?.Stop();
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
             if (hall) hall.ResetForTest(id);
@@ -159,7 +162,7 @@ namespace Winda
             cue = helenaPassenger != null ? new HelenaCue(id) : null;
             Shift = null;
             if (id == TestEvent.None) StartShift();
-            else TestPlan.Begin(id, motion, Business, cue, businessReady);
+            else Shift = TestPlan.Begin(id, motion, Business, cue, businessReady);
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
@@ -212,7 +215,7 @@ namespace Winda
             bool watching = MirrorFocused && cue?.State == HelenaCue.Phase.Riding && helenaPassenger.Watching;
             bool hadHelena = HelenaActive;
             if (Shift != null)
-                Shift.Tick(Time.deltaTime, watching, hall && hall.Active, pane && pane.Active);
+                Shift.Tick(Time.deltaTime, watching);
             else
             {
                 if (HelenaActive) cue.Tick(Time.deltaTime, motion, watching);
@@ -225,18 +228,19 @@ namespace Winda
         // CabinMirror renders at order 200, after the passenger has been posed.
         void LateUpdate()
         {
-            if (!AdminOpen && HelenaActive) helenaPassenger.Pose(cue, motion);
+            if (AdminOpen) return;
+            if (HelenaActive) helenaPassenger.Pose(cue, motion, Shift);
+            helenaVoice?.Tick(cue, Shift);
         }
 
         void OnGUI()
         {
             if (!AdminOpen)
             {
-                if (motion.EchoPlaying) prompt.DrawEcho(motion.Echo, MirrorFocused);
+                if (Shift != null) prompt.Draw(Shift, motion, MirrorFocused);
+                else if (motion.EchoPlaying) prompt.DrawEcho(motion.Echo, MirrorFocused);
                 else if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
-                else if (Shift == null || Shift.Knocking) helenaPassenger?.Hint(cue, motion);
-                else if (Shift.Variant == TestEvent.Listener || Shift.CanSkip || !hall || !hall.Active)
-                    prompt.Draw(Shift, motion, MirrorFocused);
+                else helenaPassenger?.Hint(cue, motion);
             }
             console.Draw();
         }
@@ -244,6 +248,7 @@ namespace Winda
         void OnDisable()
         {
             console.Close();
+            helenaVoice?.Stop();
             helenaPassenger?.Hide();
         }
         void OnDestroy() => helenaPassenger?.Dispose();
@@ -308,6 +313,7 @@ namespace Winda
         {
             int queued = Business.Crossing ? Business.Queued : (cue?.Queued ?? -1);
             int selected = CanSelect || (Shift != null && AtStop) ? queued : motion.Target;
+            if (Shift?.UncalledStop == true) selected = Shift.Destination;
             int flash = -1;
             if (motion.EchoPlaying)
             {

@@ -11,11 +11,13 @@
 
 ## Nocna zmiana
 
-W kabinie jest jeden pasażer naraz. [Helena](#helena) i [biznesmen](#biznesmen) mogą wsiadać na różnych piętrach. Prośby pojawiają się w napisach po wejściu. W Windows biznesmen także wypowiada swój cel. Przyciski pięter działają od tego momentu. W czasie wsiadania i wysiadania przejazd jest zablokowany.
+Biznesmen i Helena jeżdżą na zmianę. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-Pierwszy kurs jest spokojny. Po wyjściu gościa i domknięciu drzwi jest **30% szansy na jedno zdarzenie**. Może ponownie otworzyć się korytarz, ktoś może zapukać podczas pustego kursu albo przy następnym gościu zmieni się odbicie. Na zwykłym kursie lustro odtwarza ruchy pasażera. Przy pustym postoju ze zdarzeniem możesz poczekać albo wybrać inne piętro i tam odebrać kolejnego gościa. Pomyłka podczas przewozu pasażera nie uruchamia losowania.
+**Pierwsze trzy kursy są spokojne.** W lustrze widać dokładnie ruchy pasażerów. Biznesmen mruga, oddycha, rozgląda się i sprawdza godzinę. Helena zerka na panel i lekko przenosi ciężar ciała przy ruszaniu. Oboje mają po osiem zestawów kwestii. Windows odczytuje je lokalnie, jeśli ma odpowiedni polski głos. Helena korzysta z głosu kobiecego. Bez głosu pozostają napisy.
 
-W komponencie **LiftStation → Nocna zmiana → Anomaly Chance** ustaw procent przed rozpoczęciem zmiany. Przy **0** gra sama nie uruchamia zdarzeń. Przy **100** po każdym ukończonym kursie wybiera jedno. Do powtarzania wybranego zdarzenia służy **K**.
+**Między anomaliami jest 3–6 spokojnych kursów.** Dwa pierwsze zdarzenia są subtelne. Może spóźnić się gest w lustrze lub winda może zatrzymać się bez wezwania. Później w grę wchodzą przemiana Heleny, pozostawione odbicie i Nasłuchujący. Dopiero po wcześniejszym pustym przystanku winda może też otworzyć się na korytarz z potworem. Pasażer jedzie dalej do swojego celu. Za przeoczenie zdarzenia nie ma kary.
+
+**LiftStation → Nocna zmiana → Anomaly Chance** ustala szansę pierwszego losowania po spokojnych kursach. Na początku są trzy takie kursy, po każdym zdarzeniu trzy lub cztery. Domyślna szansa wynosi 30% i przy kolejnych próbach rośnie o 20 punktów procentowych. Po sześciu spokojnych kursach kolejny zawiera anomalię. **0** wyłącza zdarzenia, a **100** uruchamia je przy pierwszym dopuszczonym losowaniu. Pomyłki gracza nie zmieniają harmonogramu.
 
 ## Konsola administratora
 
@@ -26,18 +28,22 @@ W komponencie **LiftStation → Nocna zmiana → Anomaly Chance** ustaw procent 
 | Helena | Pierwsze spojrzenie, Pukanie z drugiej strony, Dwie na raz, Odbicie zostaje, Nie ta ręka |
 | Biznesmen | Nie mruga, Za dużo palców, Zegarek, Wsiadanie i wyjście |
 | Korytarze i lustro | Zszyty między pokojami, Szarża Zmiennika, Pajęczak w korytarzu, Pielęgniarka w korytarzu, Zmiennik podchodzi, Zjawa za ramieniem, Trzy stuknięcia w taflę, [Nasłuchujący](#nasłuchujący), [Echo przycisków](#echo-przycisków) |
+| 19 Spóźniony zegarek | **F** pokazuje, jak ludzkie odbicie biznesmena sprawdza godzinę 0,88 s później. **T** powtarza gest. |
+| 20 Jeszcze nie wysiadła | Po wejściu Heleny wybierz **0**. Przy wysiadaniu jej odbicie spogląda na gracza i rusza 0,95 s później. |
+| 21 Pusty przystanek | Wybierz **4**. Na **2** drzwi otworzą się na 2,4 s. Przycisk **4** nadal świeci. Nikt nie wsiada. |
+| 22 Ktoś tam jest | Powtórz tę samą trasę. Tym razem na piętrze **2** porównaj korytarz z odbiciem. Ponownie wybierz **4**, by zamknąć drzwi, albo poczekaj 4,8 s na odjazd. |
 
 W próbach Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. Stałe trasy poniżej dotyczą prób pod **K**.
 
 ## Echo przycisków
 
-W zwykłej grze po wysiadaniu gościa drzwi mogą stanąć na chwilę, po czym uchylą się na szczelinę. W głębi korytarza widać Nasłuchującego. Do powtórki wybierz **K → 18 Echo przycisków**. Próba zaczyna się na parterze w pustej kabinie.
+Ten wariant uruchomisz wyłącznie przez **K → 18 Echo przycisków**. Próba zaczyna się na parterze w pustej kabinie. Kiedy drzwi uchylą się na szczelinę, w głębi korytarza widać Nasłuchującego.
 
 1. Gdy zobaczysz szczelinę, naciśnij dwa razy **2**, zrób krótką pauzę i naciśnij **4**. Możesz również klikać przyciski w kabinie.
 2. Patrz przez szczelinę. Nasłuchujący podejdzie do drzwi i powtórzy Twój rytm, pukając w blachę. Na panelu kolejno zapalą się te same cyfry. Winda ruszy na czwarte piętro.
 3. Naciśnij **Backspace** i poczekaj bez dotykania przycisków. Potwór zostanie w oddali. Drzwi zamkną się i winda sama ruszy dalej.
 
-Gra zapamiętuje do pięciu naciśnięć w ciągu 1,65 s od pierwszego. O celu przejazdu decyduje ostatnie wybrane piętro inne niż bieżące. Jeżeli nie wybierzesz żadnego innego piętra, winda pojedzie po kolejnego gościa. W próbie pod **K** domyślny cel to pierwsze piętro.
+Gra zapamiętuje do pięciu naciśnięć w ciągu 1,65 s od pierwszego. O celu przejazdu decyduje ostatnie wybrane piętro inne niż bieżące. Domyślny cel to pierwsze piętro.
 
 ## Nasłuchujący
 
@@ -45,11 +51,11 @@ Gra zapamiętuje do pięciu naciśnięć w ciągu 1,65 s od pierwszego. O celu p
 2. Poczekaj z wyborem piętra. Gdy pasażer poprosi o czwarte piętro, potwór przechyli głowę, ruszy w stronę windy i wyciągnie rękę przy progu. Na chwilę zgasną światła w korytarzu.
 3. Naciśnij **Backspace** i tym razem wybierz **4** od razu po prośbie, żeby zamknąć drzwi przed potworem.
 
-Podczas zwykłej zmiany zdarzenie może się pojawić przy odbiorze biznesmena na dowolnym piętrze po pierwszym kursie. Wyzwala je pierwsza prośba pasażera, również przy samych napisach. Przypomnienie po pomyłce nie powtarza szarży. [Klipy i testy w Unity](../ANIMACJE.md#nasłuchujący).
+Podczas zwykłej zmiany Nasłuchujący może pojawić się za biznesmenem dopiero po co najmniej dwóch subtelnych anomaliach. Na pierwszą prośbę pasażera reaguje również przy samych napisach. Przypomnienie po pomyłce nie powtarza szarży. [Klipy i testy w Unity](../ANIMACJE.md#nasłuchujący).
 
 ## Helena
 
-Wybierz próbę z listy pod **K**. W testach Helena czeka na **3** i wysiada na **0**. W zwykłej grze sama wchodzi także w wariancie „Dwie na raz”. Zaproszenie lub odmowę można sprawdzić w konsoli.
+W testach Helena czeka na **3** i wysiada na **0**. „Dwie na raz”, „Pukanie z drugiej strony” oraz „Nie ta ręka” są dostępne przez **K**. W zwykłej grze pasażerka wsiada sama.
 
 | Spotkanie | Jak je sprawdzić |
 | --- | --- |
@@ -63,7 +69,7 @@ W próbach Heleny podczas przejścia przez drzwi winda zapamiętuje ostatni wyb�
 
 ## Gdzie pojawia się potwór
 
-Poniższe miejsca i czasy dotyczą rozpoczętych zdarzeń. W zwykłej grze sam wybór piętra nie gwarantuje spotkania.
+Pełne sceny uruchomisz przez **K**. W zwykłej grze na późnym, niezamówionym postoju możesz zobaczyć fragment sceny z piętra 0, 1, 2 lub 4. Po 4,8 s winda rusza dalej. Zjawa na trzecim piętrze pozostaje w konsoli.
 
 | Piętro | Co zrobić | Co zobaczysz |
 | --- | --- | --- |
@@ -74,19 +80,19 @@ Poniższe miejsca i czasy dotyczą rozpoczętych zdarzeń. W zwykłej grze sam w
 | **Pusty kurs na 3** | W trakcie jazdy po stuknięciach naciśnij **F**. Patrz dalej albo po zauważeniu twarzy wróć na chwilę do drzwi i znów naciśnij **F**. | Zjawa za ramieniem podnosi głowę. Na chwilę znika, po czym przykłada dłoń do tafli. Przy kolejnym pełnym spotkaniu odpowiada trzema stuknięciami. |
 | **4** | Spójrz na postać. Naciśnij **F**, po kroku wróć klawiszem **R**. Powtórz. Gdy postać jest przy progu, patrz na nią albo po pół sekundy naciśnij **F**. | Zmiennik podchodzi, gdy odwracasz wzrok. Na końcu sięga po Ciebie albo pojawia się za Tobą w odbiciu. |
 
-W zwykłej grze po ponownym otwarciu drzwi na parterze masz około 4 s na spojrzenie w stronę pokojów. Do powtórek użyj **K → Zszyty między pokojami** lub **B**. Nie ma walki ani śmierci gracza.
+Do powtórek biegu użyj **K → Zszyty między pokojami**, a następnie **B**. Nie ma walki ani śmierci gracza.
 
 ## Sterowanie
 
 | Klawisz | Działanie |
 | --- | --- |
-| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Po prośbie pasażera wybierz piętro. Na pustym postoju ze zdarzeniem możesz odjechać na inne piętro |
+| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Po prośbie pasażera wybierz piętro. Na dodatkowym postoju z potworem ponowne wybranie celu przyspiesza odjazd |
 | K | Otwórz konsolę lub wróć bez przerywania kursu |
 | Backspace | Powtórz aktywny test |
 | E lub Q | W próbie „Dwie na raz” pod **K** wpuść pasażerkę albo zamknij drzwi |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
-| B | Na parterze po prośbie biznesmena lub w teście Zszytego uruchom bieg między pokojami |
-| G | Po prośbie biznesmena albo w teście korytarza przy otwartych drzwiach wywołaj szarżę |
+| B | W teście Zszytego na parterze powtórz bieg między pokojami |
+| G | W teście korytarza przy otwartych drzwiach wywołaj szarżę |
 | T | Wywołaj gest z zegarkiem, gdy pasażer odpoczywa i nie trwa spotkanie ze Zmiennikiem |
 | Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie |
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi i panel |
@@ -103,7 +109,7 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 ## Biznesmen
 
-Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. Na spokojnym kursie i podczas spotkania z [Nasłuchującym](#nasłuchujący) widać tę samą osobę z obu stron. Podczas anomalii w lustrze od pierwszego kroku aż do wyjścia w kabinie widzisz człowieka, a w odbiciu demona. Obaj poruszają się w tym samym rytmie.
+Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. W zwykłej grze w obu widokach zachowuje ludzką twarz, również gdy w lustrze spóźnia gest. Demoniczne odbicie od pierwszego kroku do wyjścia możesz obejrzeć w próbach **6–9** pod **K**.
 
 **Głos biznesmena w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
 
@@ -111,12 +117,12 @@ Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje m�
 
 Do szybkiej próby wybierz **K → Wsiadanie i wyjście**. Biznesmen powinien poprosić o czwarte piętro. Wybierz **K → Nowa zwykła zmiana**, a następnie zatrzymaj windę na błędnym piętrze i sprawdź, czy powtórzy pierwotny cel.
 
-Po **F** obserwuj odbicie przez około 3,5 s. Zależnie od wariantu zobaczysz jedną z reakcji.
+W demonicznych próbach pod **K** naciśnij **F** i obserwuj odbicie przez około 3,5 s.
 
 - **Nie mruga** — człowiek mruga, demon utrzymuje otwarte oczy. Złote punkty w oczach gasną. Odbicie powoli obraca głowę w stronę gracza.
 - **Za dużo palców** — palce wydłużają się, dłoń unosi się w stronę tafli, a palce zginają się jeden po drugim. Ręka w kabinie zachowuje zwykłe proporcje.
 
-W spokojnej chwili naciśnij **T**. Podczas anomalii człowiek sprawdza godzinę, a jego odbicie patrzy na gracza. Pierwszy raz zerknie na zegarek 4–7 s po zajęciu miejsca. Następne gesty dzieli 16–35 s. Obserwacja anomalii i inne zdarzenia wstrzymują odliczanie. W **Winda → Kabina → Biznesmen** zmienisz opóźnienie pierwszego gestu (**First Delay**), odstępy (**Interval**) oraz czas uniesienia ręki (**Hold**).
+W spokojnej chwili naciśnij **T**. W próbie **8 Zegarek** człowiek sprawdza godzinę, a demon w odbiciu patrzy na gracza. W **Winda → Kabina → Biznesmen** zmienisz opóźnienie pierwszego gestu (**First Delay**), odstępy (**Interval**) oraz długość gestu w próbie z demonem (**Hold**).
 
 [Modele z animacjami](Assets/Resources/Guests) korzystają z dwóch kopii tego samego szkieletu. [Instrukcja eksportu i testy](../ANIMACJE.md#biznesmen).
 

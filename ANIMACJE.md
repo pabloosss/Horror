@@ -53,7 +53,9 @@ W tym zdarzeniu oba komplety drzwi poruszają się razem. `LiftMotion.EchoPlayin
 
 [NightShift](Horror/Assets/Code/NightShift.cs) zaczyna od spokojnego kursu z biznesmenem na parterze. Pasażer wsiada sam. Kiedy zajmie miejsce, [na ekranie pojawia się prośba o piętro](Horror/Assets/Code/RidePrompt.cs). Na błędnym przystanku gość zostaje w kabinie i przypomina cel. Na właściwym dziękuje i wysiada.
 
-Po wyjściu gościa i zamknięciu drzwi gra raz losuje, czy coś się wydarzy. Domyślna szansa wynosi **30%** (`LiftStation.anomalyChance`). Anomalia może pojawić się w pustej windzie, w korytarzu lub w odbiciu kolejnego pasażera. Winda sama jedzie po jednego gościa na inne, losowo wybrane piętro.
+Po wyjściu i zamknięciu drzwi `NightShift` zapamiętuje piętro gościa. Następne wezwanie tej osoby przychodzi z tego samego piętra. [Zasady losowania](Horror/README.md#nocna-zmiana) zostawiają 3–6 spokojnych kursów pomiędzy anomaliami. Przy błędnym wyborze pasażer ponawia prośbę tylko raz na przystanku. Podczas dodatkowego postoju nie powtarza jej wcale.
+
+W trakcie zwykłego kursu `BusinessPassenger` nakłada na pozę oddech, przeniesienie ciężaru, skinienie i spojrzenie na operatora. W `LateWatch` drugi ludzki szkielet odtwarza gest z opóźnieniem 0,88 s. `HelenaPassenger` dodaje skinienie, rzut oka na numer lub panel i reakcję na ruch windy. W `LateExit` kopia w lustrze rusza 0,95 s po Helenie. Kroki słychać tylko przy rzeczywistej postaci.
 
 Na spokojnym kursie obie kamery widzą ten sam model i cień na warstwie 0. Gdy odbicie ma zachowywać się inaczej, postać w kabinie trafia na warstwę 10, a jej odbicie na 9.
 
@@ -80,7 +82,7 @@ blender -b -t 6 --python-exit-code 1 -P Modele/Animacje/biznesmen.py
 [Warianty Heleny](Horror/README.md#helena) mają osobne ustawienia w konsoli.
 
 - **Pukanie z drugiej strony**. Stan `Held` wstrzymuje otwieranie przez 5 s. [Wizjer](Horror/Assets/Resources/Helena/Wizjer.shader) pokazuje Helenę za drzwiami tylko w odbiciu. [HelenaArm](Horror/Assets/Code/HelenaArm.cs) prowadzi dłoń do drzwi w rytmie stuknięć. Ten sam skrypt wydłuża rękę w wariancie **Nie ta ręka**.
-- **Dwie na raz**. Klipy `Razem` prowadzą pasażerkę i demona różnymi ścieżkami w ciągu 3,6 s. Helena wsiada sama. W teście pod **K** można jej też odmówić i przy kolejnym kursie **0 → 3** zobaczyć samo odbicie.
+- **Dwie na raz**. W tej próbie pod **K** klipy `Razem` prowadzą pasażerkę i demona różnymi ścieżkami w ciągu 3,6 s. Można jej też odmówić i przy kolejnym kursie **0 → 3** zobaczyć samo odbicie.
 - **Odbicie zostaje**. Podczas zwykłej zmiany odbicie oddziela się od Heleny dopiero przy wysiadaniu. Faza `Remnant` utrzymuje demona aż do przyjazdu na inne piętro.
 
 Zachowaj import Legacy, hierarchię i znaczniki `Sole`, `Vertical`, `Forward`. Do każdej z 52-kościowych postaci generator dodaje trzy znaczniki przy głowie. Względem kości `EyeCentre`, `EyeAxis` i `EyeUp` shader ustawia maskę oczu w metrach. Trasę zapisano w ruchu bioder przy 30 kl./s.
@@ -132,7 +134,7 @@ Każda postać ma osobny plik `*Ruch.bytes` w formacie `ZMK1` z 30 próbkami na 
 
 ## Testy w Unity
 
-W Play naciśnij **K**, aby wybrać jeden z 18 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
+W Play naciśnij **K**, aby wybrać jeden z 22 testów bez czekania na losowanie. [Konsola](Horror/Assets/Code/AdminConsole.cs) korzysta z [tych samych zegarów ruchu](Horror/Assets/Code/TestEvent.cs) co zwykła zmiana. Przełącz test podczas ruchu, pukania i czekania na decyzję. Upewnij się, że światła, drzwi i odgłosy poprzedniej próby wróciły do stanu początkowego.
 
 Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play uruchom **Hotel → Sprawdź nocną zmianę**. [CheckShift](Horror/Assets/Editor/LiftChecks.cs) sprawdza m.in. błędne przystanki i moment losowania dla szans 0%, 30% i 100% przy 24, 60 i 144 FPS.
 
@@ -142,6 +144,8 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 | --- | --- |
 | **K → Nowa zwykła zmiana**. Poczekaj na prośbę, naciśnij **T**, potem wybierz błędne piętro i właściwy cel. | W Windows z polskim głosem sprawdź prośbę, przypomnienie i pożegnanie. Sprawdź, czy biznesmen mruga i zerka na zegarek tak samo w obu widokach. Powinien przypomnieć cel, wysiąść tylko na swoim piętrze i zostawić kabinę pustą do kolejnego wezwania. |
 | **K → Wsiadanie i wyjście**. Potem Nie mruga, Za dużo palców, Zegarek | Porównaj rytm kroków i obie twarze. Po ok. 3,5 s obserwacji sprawdź czarne oczy lub uniesioną dłoń. W trybie zegarka porównaj kierunki spojrzenia. |
+| **K → 19** i **20** | Porównaj ludzki gest i jego odbicie, stopy w progu przy wyjściu Heleny oraz jeden zestaw odgłosów. |
+| **K → 21** i **22**. Wybierz **4**. | Na **2** sprawdź świecący przycisk **4**, brak przypomnienia pasażera i samoczynny odjazd. Powtórz **22** i naciśnij ponownie **4** podczas postoju. Sprawdź zniknięcie postaci i powrót światła. |
 | **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
 | **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
 | **K → Echo przycisków**. Wystukaj **2, 2… 4**, powtórz próbę bez naciskania przycisków. | Porównaj rytm, światła panelu, widok przez szczelinę i piętro docelowe. Włącz pauzę w trakcie, wróć do gry i przerwij próbę przez **Backspace**. Sprawdź też **Hotel → Sprawdź echo przycisków**. |

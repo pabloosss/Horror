@@ -112,7 +112,7 @@ namespace Winda
         void Update()
         {
             bool free = !station.AdminOpen && !ListenerSelected && TestPlan.Corridor(station.TestEvent) && !Active &&
-                (station.Shift == null || station.Shift.Requesting) &&
+                station.Shift == null &&
                 !mirrorEncounter.ReservesMirror && !station.Business.Crossing &&
                 station.Motion != null && station.Motion.State == LiftMotion.Phase.Open;
             preview = free && Input.GetKeyDown(KeyCode.G);
@@ -142,14 +142,13 @@ namespace Winda
                 UpdateListener(ride);
                 return;
             }
-            if (!TestPlan.Corridor(station.TestEvent)) return;
+            bool detour = station.Shift?.CorridorStop == true;
+            if (station.Shift != null ? !detour && !Active : !TestPlan.Corridor(station.TestEvent)) return;
             Phase prior = cue.State;
             int steps = cue.Steps;
             bool reflected = cue.Reflected;
             // Delay the hallway's arrival edge while passengers use the doorway.
-            bool scheduled = station.Shift == null || station.Shift.HallEnabled;
-            var hallState = (!scheduled && !preview && !cue.Active) ||
-                station.HelenaActive || station.Business.ReservesHall(ride)
+            var hallState = !detour && (station.HelenaActive || station.Business.ReservesHall(ride))
                 ? LiftMotion.Phase.Closed : ride.State;
             cue.Tick(Time.deltaTime, hallState, ride.Current, cue.Active && InView(), preview,
                 cue.Active && mirrorEncounter.WatchingClose);
@@ -163,9 +162,8 @@ namespace Winda
             // Do not consume the lobby's first open frame while the businessman boards.
             if (!station.Business.Crossing)
             {
-                bool blocked = !scheduled && !previewPassage && passage?.Active != true;
                 passage?.Tick(ride,watchingLobby,previewPassage || startPassage,
-                    blocked || cue.Active || mirrorEncounter.ReservesMirror);
+                    cue.Active || !detour && mirrorEncounter.ReservesMirror);
                 startPassage = false;
             }
             Phase now = cue.State;
@@ -439,7 +437,7 @@ namespace Winda
 
         void OnGUI()
         {
-            if (cue == null || station.AdminOpen || !cue.NeedsAttention && !cue.SuggestTurn) return;
+            if (cue == null || station.AdminOpen || station.Shift != null || !cue.NeedsAttention && !cue.SuggestTurn) return;
             if (hint == null)
                 hint = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter };
             hint.fontSize = Mathf.Clamp(Mathf.RoundToInt(Screen.height * .021f), 14, 26);

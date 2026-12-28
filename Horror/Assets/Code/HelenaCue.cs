@@ -27,7 +27,8 @@ namespace Winda
         public HelenaCue(TestEvent requested = TestEvent.None)
         {
             this.requested = requested;
-            enabled = requested == TestEvent.None || System.Array.IndexOf(Sequence, requested) >= 0;
+            enabled = requested == TestEvent.None || requested == TestEvent.LateExit ||
+                System.Array.IndexOf(Sequence, requested) >= 0;
         }
 
         TestEvent Upcoming => refused ? TestEvent.Twins :

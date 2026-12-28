@@ -38,7 +38,11 @@ namespace Winda
             new Entry(TestEvent.Answer, "Trzy stuknięcia w taflę", "Po stuknięciach naciśnij F. Zaczekaj na powrót zjawy i odpowiedź dłonią."),
             new Entry(TestEvent.Listener, "Nasłuchujący", "Patrz w głąb korytarza. Gdy biznesmen poprosi o piętro, obserwuj głowę potwora. Wybierz 4, żeby odjechać."),
             new Entry(TestEvent.ButtonEcho, "Echo przycisków", "Gdy drzwi się uchylą, wystukaj rytm, np. 2, 2… 4. Patrz w szczelinę. Powtórz próbę i tym razem zachowaj ciszę."),
-            new Entry(TestEvent.None, "Nowa zwykła zmiana", "Zacznij na parterze. Odwoź gości na wskazane piętra. Po każdym kursie gra losuje, czy coś się wydarzy.")
+            new Entry(TestEvent.LateWatch, "Spóźniony zegarek", "Naciśnij F. Odbicie sprawdza godzinę chwilę po biznesmenie. Klawisz T powtarza gest."),
+            new Entry(TestEvent.LateExit, "Jeszcze nie wysiadła", "Kiedy Helena wejdzie, wybierz 0. Obserwuj w lustrze, kiedy ruszy za nią jej odbicie."),
+            new Entry(TestEvent.Uncalled, "Pusty przystanek", "Wybierz 4. Na drugim piętrze obserwuj drzwi i panel. Zaczekaj na odjazd."),
+            new Entry(TestEvent.Occupied, "Ktoś tam jest", "Wybierz 4. Na drugim piętrze porównaj korytarz z lustrem. Naciśnij 4, żeby odjechać."),
+            new Entry(TestEvent.None, "Nowa zwykła zmiana", "Zacznij na parterze. Pasażerowie sami wsiadają i proszą o piętro.")
         };
 
         static readonly Color Ink = new Color(.93f,.90f,.82f);
@@ -172,19 +176,20 @@ namespace Winda
             if (GUI.Button(resume, GUIContent.none, GUIStyle.none)) Close();
             GUI.Label(new Rect(34,96,440,24),"HELENA     /     PIĘTRO 3",caption);
             GUI.Label(new Rect(34,342,440,24),"BIZNESMEN     /     PARTER",caption);
-            GUI.Label(new Rect(510,96,444,24),"KORYTARZE I LUSTRO",caption);
+            GUI.Label(new Rect(510,96,444,24),"KORYTARZE, LUSTRO I KURSY",caption);
             for (int i=0; i<entries.Length; ++i)
             {
                 bool reset = i == entries.Length-1;
                 float x = i<Split ? 32 : 508;
-                float y = i<5 ? 127+41*i : i<Split ? 373+41*(i-5) : reset ? 496 : 127+41*(i-Split);
-                Rect row = new Rect(x,y,448,37);
+                float y = i<5 ? 127+41*i : i<Split ? 373+41*(i-5) : 127+30*(i-Split);
+                float h = i<Split ? 37 : 27;
+                Rect row = new Rect(x,y,448,h);
                 if (mouseMoved && row.Contains(Event.current.mousePosition)) selected = i;
                 bool focused = selected == i;
                 Fill(row, focused ? new Color(.14f,.27f,.26f) : new Color(.085f,.13f,.136f));
-                if (focused) Fill(new Rect(x,y,4,37), Gold);
-                GUI.Label(new Rect(x+16,y,48,37),reset ? "00" : (i+1).ToString("00"),caption);
-                GUI.Label(new Rect(x+59,y,366,37),entries[i].title,normal);
+                if (focused) Fill(new Rect(x,y,4,h), Gold);
+                GUI.Label(new Rect(x+16,y,48,h),reset ? "00" : (i+1).ToString("00"),caption);
+                GUI.Label(new Rect(x+59,y,366,h),entries[i].title,normal);
                 if (GUI.Button(row, GUIContent.none, GUIStyle.none)) pending = i;
             }
             GUI.Label(new Rect(510,567,440,30),"Backspace powtarza bieżący test.",instructions);

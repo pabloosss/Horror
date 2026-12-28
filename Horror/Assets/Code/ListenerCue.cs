@@ -40,7 +40,10 @@ namespace Winda
             }
             if (State == Phase.Listening)
             {
-                Time = waiting ? 0f : Math.Min(Listen, man.Time);
+                // Riding resets the passenger clock before the request.
+                // Hold the final listening pose through that short pause.
+                Time = waiting ? 0f : man.State == BusinessCue.Phase.Boarding ?
+                    Math.Min(Listen, man.Time) : Listen;
                 if (!man.Asked) return;
                 State = Phase.Turning;
                 Time = 0;

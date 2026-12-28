@@ -19,17 +19,20 @@ namespace Winda
 
         const string Human = "Guests/BiznesmenRuch", Demon = "Guests/BiznesmenDemon";
         LiftStation station;
-        PassengerRig cabin, reflection;
+        PassengerRig cabin, reflection, lateReflection;
         ContactShadow shadow;
         AudioSource steps;
         PassengerVoice voice;
         AudioClip heel;
-        WatchGesture gesture;
+        WatchGesture gesture, delayed;
         Phase previous;
         TestEvent variant;
-        bool fingersNext, watchRequested, ordinary;
-        float wait, gaze;
+        bool fingersNext, watchRequested, ordinary, requesting;
+        float wait, gaze, requestAt, mirrorTime;
         int contacts;
+
+        bool LateWatch => variant == TestEvent.LateWatch;
+        bool Everyday => LateWatch || (ordinary && station.Shift != null);
 
         public static bool AssetsReady() =>
             PassengerRig.Valid(Human) && PassengerRig.Valid(Demon) &&
@@ -73,6 +76,7 @@ namespace Winda
             voice?.Stop();
             cabin?.Hide();
             reflection?.Hide();
+            lateReflection?.Hide();
             shadow?.Hide();
             if (steps) steps.Stop();
             previous = Phase.Quiet;
@@ -83,6 +87,7 @@ namespace Winda
         {
             shadow?.Dispose();
             cabin?.Blink.Dispose();
+            lateReflection?.Blink.Dispose();
             reflection?.Anomalies.Dispose();
         }
 
@@ -90,7 +95,7 @@ namespace Winda
         {
             Hide();
             contacts = 0;
-            gesture = null;
+            gesture = delayed = null;
             variant = TestEvent.None;
             fingersNext = watchRequested = false;
             wait = gaze = 0;
@@ -114,17 +119,22 @@ namespace Winda
             {
                 // Keep one reflection for the entire walk, ride and exit.
                 variant = station.Shift?.Variant ?? station.TestEvent;
-                ordinary = variant == TestEvent.Listener ||
-                    station.Shift != null && (variant == TestEvent.None || !TestPlan.Business(variant));
-                cabin.SetLayer(ordinary ? 0 : CabinMirror.CabinOnly);
+                ordinary = station.Shift != null || LateWatch || variant == TestEvent.Listener;
+                cabin.SetLayer(ordinary && !LateWatch ? 0 : CabinMirror.CabinOnly);
                 if (ordinary) reflection.Hide();
+                if (LateWatch && lateReflection == null)
+                    lateReflection = new PassengerRig(transform, Human, suit, CabinMirror.ReflectionOnly);
             }
             if (cue.Crossing || waiting)
             {
                 bool exiting = cue.State == Phase.Exiting;
                 float t = waiting ? 0f : cue.Time;
-                cabin.Walk(exiting, t);
-                if (!ordinary) reflection.Walk(exiting, t);
+                // The exit clip already leads the turn towards the operator.
+                // Add a small dip on the first step, over the freshly sampled pose.
+                float nod = exiting && Everyday ? 7f * Pulse(t, .07f, .32f, .4f, .76f) : 0f;
+                cabin.Walk(exiting, t, nod);
+                if (LateWatch) lateReflection.Walk(exiting, t, nod);
+                else if (!ordinary) reflection.Walk(exiting, t);
 
                 // One impact for both views. The ten plants are frames
                 // 14, 27, ..., 131 at 30 Hz, with opposite leading feet.
@@ -147,6 +157,13 @@ namespace Winda
 
         void Ride(bool exitingSoon)
         {
+            bool busy = exitingSoon || encounter.ReservesMirror || (corridor && corridor.Active);
+            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
+            if (Everyday)
+            {
+                EverydayRide(busy, weight);
+                return;
+            }
             if (previous != Phase.Riding)
             {
                 gesture = new WatchGesture();
@@ -161,7 +178,6 @@ namespace Winda
             }
 
             var anomaly = reflection.Anomalies;
-            bool busy = exitingSoon || encounter.ReservesMirror || (corridor && corridor.Active);
             float dt = Time.deltaTime;
             if (!busy && !gesture.Playing && Input.GetKeyDown(KeyCode.T)) watchRequested = true;
             bool watching = !ordinary && !busy && !gesture.Playing && !watchRequested &&
@@ -183,7 +199,6 @@ namespace Winda
                 }
             }
             gesture.Tick(dt, busy);
-            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
             float arm = weight * gesture.Arm;
             cabin.Pose(arm, -9f * weight * gesture.Glance, 37f * weight * gesture.Glance);
             cabin.Blink.Pose(station.Business.Time);
@@ -195,6 +210,77 @@ namespace Winda
             reflection.LookAtViewer(arm, weight * gesture.Stare + turn, mirror.VirtualEye);
             anomaly.Apply(stare ? Ramp(.65f, 2.1f) : 0,
                           variant == TestEvent.Fingers ? Ramp(.42f, 3.45f) : 0, station.Business.Time);
+        }
+
+        static float Pulse(float t, float start, float peak, float release, float end) =>
+            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, peak, t)) *
+            Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(release, end, t));
+
+        void EverydayRide(bool busy, float weight)
+        {
+            float t = station.Business.Time, dt = Time.deltaTime;
+            int line = station.Shift?.Line ?? 0;
+            if (previous != Phase.Riding)
+            {
+                gesture = new WatchGesture();
+                delayed = LateWatch ? new WatchGesture() : null;
+                requesting = false;
+                requestAt = -10f;
+                // Let the player see the ordinary gesture even on a short ride.
+                // The console skips the request, so the watch starts immediately.
+                wait = LateWatch ? (station.Shift == null ? 0f : .76f) :
+                    line == 0 || line == 3 || line == 6 ? 1.25f + .1f * line : Seconds(firstDelay);
+            }
+
+            bool asking = station.Shift?.Requesting == true;
+            if (asking && !requesting) requestAt = t;
+            requesting = asking;
+            if (!busy && !gesture.Playing && delayed?.Playing != true &&
+                (Input.GetKeyDown(KeyCode.T) || t >= wait))
+            {
+                float duration = LateWatch ? .68f : .7f + .13f * (line % 4);
+                gesture.Start(duration);
+                delayed?.Start(duration);
+                mirrorTime = -.88f;
+                // One anomaly per fare. T can replay it without a new passenger.
+                wait = LateWatch ? float.PositiveInfinity : t + Seconds(interval);
+            }
+            gesture.Tick(dt, busy);
+            if (delayed?.Playing == true)
+            {
+                mirrorTime += dt;
+                // Only advance the part of this frame past the delay boundary.
+                delayed.Tick(busy ? dt : Mathf.Clamp(mirrorTime, 0f, dt), busy);
+            }
+
+            // Ask once per stop, even if the driver selects a floor mid-sentence.
+            float speech = t - requestAt;
+            float ask = Pulse(speech, 0f, .34f, .74f, 1.26f);
+            float nod = Pulse(speech, .25f, .5f, .57f, .91f);
+            float cycle = Mathf.Repeat(t, 6.7f + .42f * line);
+            float glance = Pulse(cycle, 1.5f, 2.06f, 2.85f, 3.48f);
+            float settle = Mathf.SmoothStep(0, 1, t / .5f);
+            float breath = .78f * Mathf.Sin(t * (1.38f + .045f * line)) * settle;
+            float lean = 1.12f * Mathf.Sin(.78f * t + line) * settle;
+            var look = new Vector2((line % 2 == 0 ? 14f : -10f) * glance + lean,
+                                   (line % 3 == 0 ? -7f : 5f) * glance + breath);
+            look = Vector2.Lerp(look, cabin.Aim(mirror.Viewer.transform.position), .73f * ask);
+            look.y += (5f + line % 3) * nod;
+
+            PoseHuman(cabin, gesture, 0f);
+            if (LateWatch)
+            {
+                float stare = Pulse(mirrorTime, .89f, 1.45f, 1.8f, 2.54f);
+                PoseHuman(lateReflection, delayed, Mathf.Min(stare, delayed.Stare));
+            }
+
+            void PoseHuman(PassengerRig actor, WatchGesture watch, float stare)
+            {
+                var angles = Vector2.Lerp(look, new Vector2(-9f, 37f), watch.Glance);
+                if (stare > 0) angles = Vector2.Lerp(angles, actor.Aim(mirror.VirtualEye), stare);
+                actor.Pose(weight * watch.Arm, weight * angles.x, weight * angles.y, weight * breath, weight * lean);
+                actor.Blink.Pose(t + (station.Shift == null ? .6f : line * .14f));
+            }
         }
 
 #if UNITY_EDITOR
@@ -222,11 +308,11 @@ namespace Winda
 
         sealed class PassengerRig
         {
-            readonly Transform frame, neck, head, upper, lower, hand;
+            readonly Transform frame, chest, neck, head, upper, lower, hand;
             public Transform HeadBone => head;
             readonly GameObject model;
             readonly AnimationClip enter, exit, stand;
-            readonly Quaternion neckIdle, headIdle;
+            readonly Quaternion chestIdle, neckIdle, headIdle;
             readonly ArmPose idle, watch;
             bool standing;
             public readonly Transform Left, Right;
@@ -297,7 +383,11 @@ namespace Winda
                 body.rotation = mark.parent.rotation * Quaternion.Inverse(Quaternion.LookRotation(front, up)) * body.rotation;
                 body.localScale /= up.magnitude;
                 body.position += mark.parent.position - sole.position;
-                if (path == Human) Blink = new BusinessBlink(mark.parent, skin);
+                if (path == Human)
+                {
+                    Blink = new BusinessBlink(mark.parent, skin);
+                    bones.TryGetValue("Chest", out chest);
+                }
                 head = bones["Head"];
                 neck = bones["Neck"];
                 upper = bones["LeftUpperArm"];
@@ -313,6 +403,7 @@ namespace Winda
                 watch = new ArmPose(this);
                 stand.SampleAnimation(model, 0);
                 idle = new ArmPose(this);
+                if (chest) chestIdle = Quaternion.Inverse(frame.rotation) * chest.rotation;
                 neckIdle = Quaternion.Inverse(frame.rotation) * neck.rotation;
                 headIdle = Quaternion.Inverse(frame.rotation) * head.rotation;
                 if (path == Demon)
@@ -344,7 +435,7 @@ namespace Winda
                 model.SetActive(false);
             }
 
-            public void Walk(bool exiting, float seconds)
+            public void Walk(bool exiting, float seconds, float nod = 0f)
             {
                 if (!model.activeSelf) model.SetActive(true);
                 if (standing)
@@ -354,12 +445,13 @@ namespace Winda
                 }
                 var clip = exiting ? exit : enter;
                 clip.SampleAnimation(model, Mathf.Clamp(seconds, 0, clip.length-.0001f));
+                if (nod > 0) head.rotation *= Quaternion.AngleAxis(nod, Quaternion.Inverse(headIdle) * Vector3.right);
                 standing = false;
             }
 
             // Both static references are poses of this exact rig. Stoi already
             // has the relaxed fingers and four degrees of downward head pitch.
-            public void Pose(float arm, float yaw, float pitchDelta)
+            public void Pose(float arm, float yaw, float pitchDelta, float breath = 0, float lean = 0)
             {
                 if (!model.activeSelf) model.SetActive(true);
                 if (!standing)
@@ -367,6 +459,8 @@ namespace Winda
                     stand.SampleAnimation(model, 0);
                     standing = true;
                 }
+                // Rebuild from Stoi every frame. Leave the hips and planted feet untouched.
+                if (chest) chest.rotation = frame.rotation * Quaternion.Euler(breath, 0, lean) * chestIdle;
                 upper.localRotation = Quaternion.Slerp(idle.upper, watch.upper, arm);
                 lower.localRotation = Quaternion.Slerp(idle.lower, watch.lower, arm);
                 hand.localRotation = Quaternion.Slerp(idle.hand, watch.hand, arm);
@@ -374,12 +468,18 @@ namespace Winda
                 head.rotation = frame.rotation * Quaternion.Euler(pitchDelta, yaw, 0f) * headIdle;
             }
 
-            public void LookAtViewer(float arm, float stare, Vector3 virtualEye)
+            public Vector2 Aim(Vector3 eye)
             {
-                Vector3 delta = frame.InverseTransformDirection(virtualEye - neck.position) - Vector3.up * .19f;
+                Vector3 delta = frame.InverseTransformDirection(eye - neck.position) - Vector3.up * .19f;
                 float yaw = Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg;
                 float pitch = -Mathf.Atan2(delta.y, new Vector2(delta.x, delta.z).magnitude) * Mathf.Rad2Deg;
-                Pose(arm, stare * Mathf.Clamp(yaw, -78f, 78f), (pitch-4f) * stare);
+                return new Vector2(Mathf.Clamp(yaw, -78f, 78f), pitch - 4f);
+            }
+
+            public void LookAtViewer(float arm, float stare, Vector3 virtualEye)
+            {
+                var target = Aim(virtualEye);
+                Pose(arm, stare * target.x, target.y * stare);
             }
 
 #if UNITY_EDITOR
@@ -399,6 +499,17 @@ namespace Winda
                 Pose(1, -9, 37);
                 if (Vector3.Dot(hand.position-rest, frame.up) < .35f)
                     throw new System.InvalidOperationException("Brak gestu zegarka.");
+                if (Blink != null)
+                {
+                    var left = Left.position;
+                    var right = Right.position;
+                    for (int i = 0; i < 10; ++i) Pose(.5f, 32, 6, .78f, -1.12f);
+                    if (Vector3.Distance(left, Left.position) + Vector3.Distance(right, Right.position) > .001f)
+                        throw new System.InvalidOperationException("Stopy biznesmena przesunęły się przy zmianie pozy.");
+                    Pose(0, 0, 0);
+                    if (Vector3.Distance(rest, hand.position) > .001f)
+                        throw new System.InvalidOperationException("Biznesmen nie wrócił do pozycji spoczynkowej.");
+                }
                 if (Anomalies != null)
                 {
                     Pose(0, 0, 0);

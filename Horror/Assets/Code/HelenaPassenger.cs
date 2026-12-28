@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
+using Door = Winda.LiftMotion.Phase;
 using Phase = Winda.HelenaCue.Phase;
 using Object = UnityEngine.Object;
 
@@ -10,6 +11,7 @@ namespace Winda
     sealed class HelenaPassenger
     {
         const string Human = "Helena/Helena", Smile = "Helena/Usmiech";
+        const float TestRequestAt = .65f;
         static readonly Vector3 Mark = new Vector3(-.37f, 0, .02f);
         static readonly Vector3 LastMark = new Vector3(.01f, 0, 1.062f);
         readonly CabinMirror mirror;
@@ -23,8 +25,12 @@ namespace Winda
         readonly AudioSource sound;
         readonly ContactShadow shadow;
         Phase previous;
+        Door doors;
+        bool requesting;
+        float askedAt, movingAt;
         int contacts;
         GUIStyle hint;
+        public Transform VoiceAnchor => real.Eye;
 
         static AnimationClip Clip(string path, string name, float duration)
         {
@@ -90,7 +96,10 @@ namespace Winda
         static float Ramp(float a, float b, float t) =>
             Mathf.SmoothStep(0f,1f,Mathf.InverseLerp(a,b,t));
 
-        public void Pose(HelenaCue cue, LiftMotion ride)
+        static float Pulse(float t, float begin, float peak, float relax, float end) =>
+            Ramp(begin, peak, t) * (1f - Ramp(relax, end, t));
+
+        public void Pose(HelenaCue cue, LiftMotion ride, NightShift shift = null)
         {
             Phase phase = cue.State;
             if (phase == Phase.Quiet || phase == Phase.Reserved && ride.State != LiftMotion.Phase.Opening)
@@ -145,16 +154,34 @@ namespace Winda
                 return;
             }
             var origin = pairAtDoor ? Vector3.zero : Mark;
-            // In a regular shift the lingering passenger only breaks away
-            // from her reflection when she starts walking out.
-            bool ordinary = cue.Variant == TestEvent.None ||
-                cue.Dispatched && cue.Variant == TestEvent.Remains && !walkingOut;
-            int layer = ordinary ? 0 : CabinMirror.CabinOnly;
+            // Both exit anomalies share the physical actor until she leaves.
+            // The original Remains rehearsal keeps its earlier mirror cues.
+            bool late = cue.Variant == TestEvent.LateExit;
+            bool ordinary = cue.Variant == TestEvent.None || cue.Variant == TestEvent.Uncalled ||
+                cue.Variant == TestEvent.Occupied;
+            bool delayed = late || cue.Dispatched && cue.Variant == TestEvent.Remains;
+            bool shared = ordinary || delayed && !walkingOut;
+            int layer = shared ? 0 : CabinMirror.CabinOnly;
             if (changed) real.SetLayer(layer);
             real.Sample(clip, sample, origin, 0);
+            if (ordinary || delayed)
+            {
+                int line = shift?.Line ?? 0;
+                if (waiting)
+                {
+                    bool ask = shift?.Requesting ?? (ride.State == Door.Open && t >= TestRequestAt);
+                    Ride(ride, t, line, changed, ask);
+                }
+                else if (walkingOut && t < .52f)
+                {
+                    float thanks = Pulse(t, 0f, .16f, .21f, .52f);
+                    real.Gesture(mirror.Viewer.transform.position, .16f * thanks,
+                        (6f + line % 3) * thanks, 1.4f * thanks);
+                }
+            }
             shadow.Track(real.Left, real.Right, layer, Vector3.zero);
 
-            if (ordinary)
+            if (shared)
             {
                 if (changed)
                 {
@@ -162,6 +189,8 @@ namespace Winda
                     demon.Hide();
                 }
             }
+            else if (late)
+                DelayedExit(image, exit, t, mirror.VirtualEye);
             else if (twins)
             {
                 image.Sample(clip, sample, origin, 0);
@@ -202,6 +231,53 @@ namespace Winda
 
             if (walkingIn || walkingOut)
                 StepSound(t, walkingOut, pairAtDoor ? 6 : 10);
+        }
+
+        void Ride(LiftMotion ride, float time, int line, bool boarded, bool asking)
+        {
+            // Only a spoken request or a correction starts the nod. At the
+            // uncalled stop she just glances at the opening as usual.
+            if (boarded)
+            {
+                requesting = false;
+                askedAt = -2f;
+            }
+            if (asking && !requesting) askedAt = time;
+            requesting = asking;
+            if (ride.State == Door.Moving && doors != Door.Moving) movingAt = time;
+            doors = ride.State;
+            float request = time - askedAt;
+            float nod = Pulse(request, .26f, .44f, .48f, .74f);
+            float ask = Pulse(request, 0f, .31f + .025f * (line % 4), .71f, 1.18f);
+            if (ask > 0)
+                real.Gesture(mirror.Viewer.transform.position, (.36f + .035f * (line % 3)) * ask,
+                    (5f + line % 4) * nod, 1.2f * nod);
+
+            if (doors == Door.Moving)
+            {
+                float travel = time - movingAt;
+                float settle = Pulse(travel, 0, .18f, .22f, .64f);
+                float glance = Pulse(travel - .12f * (line % 4), .31f, .72f, 1.02f, 1.59f);
+                if (settle == 0f && glance == 0f) return;
+                // The illuminated number above the doors, or the keypad.
+                Vector3 target = line % 2 == 0 ? new Vector3(0, 2.32f, 1.087f) :
+                    new Vector3(.886f, 1.308f, 1.135f);
+                real.Glance(target, .55f * glance, -1.65f * settle);
+            }
+            else if (doors == Door.Opening)
+            {
+                float gap = ride.DoorOpen;
+                real.Glance(new Vector3(0, 1.52f, 1.8f), .46f * Pulse(gap, 0, .32f, .61f, 1f),
+                    2.1f * Pulse(gap, 0, .09f, .14f, .54f));
+            }
+        }
+
+        static void DelayedExit(Figure reflection, AnimationClip walk, float time, Vector3 viewer)
+        {
+            // Keep both shoes planted, then follow the unmodified footsteps.
+            // By the time the doors close the figure is well past the sill.
+            reflection.Sample(walk, Mathf.Max(0, time - .95f));
+            reflection.Look(viewer, Pulse(time, .08f, .5f, .79f, 1.24f), 0, 0);
         }
 
         void Breath(Transform face)
@@ -322,7 +398,7 @@ namespace Winda
                     text = "[ F ]   Lustro        [ 1–4 ]   Wybierz piętro";
                     break;
                 case Phase.Riding:
-                    if (ride.State != LiftMotion.Phase.Open || cue.Time < .65f) return;
+                    if (ride.State != LiftMotion.Phase.Open || cue.Time < TestRequestAt) return;
                     text = cue.Gaze > 0 ? "[ R ]   Odwróć wzrok" : "„Na parter, proszę.”    [ 0 ]     [ F ]   Lustro";
                     break;
                 default: return;
@@ -370,13 +446,38 @@ namespace Winda
             float start = Eyes(guest).z;
             guest.Sample(Clip(Human, "Wejscie", HelenaCue.BoardingSeconds), HelenaCue.BoardingSeconds-.01f);
             var stop = Eyes(guest);
-            guest.Sample(Clip(Human, "Postoj", 6f), 0f);
+            var stand = Clip(Human, "Postoj", 6f);
+            guest.Sample(stand, 0f);
             if (start - stop.z < 2.3f || stop.y < 1.4f || stop.y > 1.62f ||
                 (Eyes(guest)-stop).magnitude > .025f)
                 throw new System.InvalidOperationException("Sprawdź wejście, wzrost i kierunek Heleny.");
-            guest.Sample(Clip(Human, "Wyjscie", HelenaCue.ExitSeconds+1f), HelenaCue.ExitSeconds);
+            var still = guest.Eye.rotation;
+            var shoe = guest.Right.position;
+            guest.Gesture(stage.TransformPoint(0, 1.54f, -.82f), .4f, 6f, 1.2f);
+            if ((guest.Right.position - shoe).magnitude > .001f ||
+                Quaternion.Angle(guest.Eye.rotation, still) < 10f)
+                throw new System.InvalidOperationException("Sprawdź zwrot głowy Heleny podczas prośby.");
+            guest.Sample(stand, 0f);
+            if (Quaternion.Angle(guest.Eye.rotation, still) > .1f)
+                throw new System.InvalidOperationException("Gest Heleny zmienia pozycję spoczynkową.");
+            var walk = Clip(Human, "Wyjscie", HelenaCue.ExitSeconds+1f);
+            guest.Sample(walk, HelenaCue.ExitSeconds);
             if (Eyes(guest).z < 2f)
                 throw new System.InvalidOperationException("Helena pozostała w drzwiach.");
+            var viewer = stage.TransformPoint(2.53f, 1.55f, -.52f);
+            DelayedExit(guest, walk, 0, viewer);
+            var left = guest.Left.position;
+            var right = guest.Right.position;
+            var gaze = guest.Eye.rotation;
+            DelayedExit(guest, walk, .72f, viewer);
+            if ((guest.Left.position - left).magnitude > .001f ||
+                (guest.Right.position - right).magnitude > .001f ||
+                Quaternion.Angle(guest.Eye.rotation, gaze) < 10f)
+                throw new System.InvalidOperationException("Sprawdź spojrzenie i stopy opóźnionego odbicia.");
+            DelayedExit(guest, walk, HelenaCue.ExitSeconds, viewer);
+            if (Mathf.Min(stage.InverseTransformPoint(guest.Left.position).z,
+                          stage.InverseTransformPoint(guest.Right.position).z) < 1.6f)
+                throw new System.InvalidOperationException("Odbicie Heleny nie zdążyło opuścić kabiny.");
             guest.Hide();
             var step = Clip(Smile, "Krok", HelenaCue.Threshold+1f);
             echo.Sample(step, HelenaCue.Threshold);
@@ -409,7 +510,7 @@ namespace Winda
 
         sealed class Figure
         {
-            readonly Transform root, axis, up, head;
+            readonly Transform root, axis, up, chest, neck, head;
             readonly GameObject model;
             readonly SkinnedMeshRenderer skin;
             readonly Material shared;
@@ -434,7 +535,7 @@ namespace Winda
                 var skin = obj.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (!skin || !skin.sharedMesh || skin.bones.Length < 20) return false;
                 foreach (string mark in new[] { "Sole", "Forward", "Vertical", "LeftFoot", "RightFoot",
-                                                "Head", "EyeCentre", "EyeAxis", "EyeUp",
+                                                "Chest", "Neck", "Head", "EyeCentre", "EyeAxis", "EyeUp",
                                                 "RightUpperArm", "RightLowerArm", "RightHand", "RightMiddleProximal" })
                     if (!Joint(obj, mark)) return false;
                 return true;
@@ -464,6 +565,8 @@ namespace Winda
                 body.position += root.position - sole.position;
                 Left = Joint(model,"LeftFoot");
                 Right = Joint(model,"RightFoot");
+                chest = Joint(model,"Chest");
+                neck = Joint(model,"Neck");
                 head = Joint(model,"Head");
                 Eye = Joint(model,"EyeCentre");
                 axis = Joint(model,"EyeAxis");
@@ -498,6 +601,28 @@ namespace Winda
                 root.localRotation = Quaternion.Euler(0,yaw,0);
                 if (!root.gameObject.activeSelf) root.gameObject.SetActive(true);
                 clip.SampleAnimation(model, seconds);
+            }
+
+            public void Glance(Vector3 cabinPoint, float weight, float lean) =>
+                Gesture(root.parent.TransformPoint(cabinPoint), weight, 0f, lean);
+
+            public void Gesture(Vector3 target, float weight, float nod, float lean)
+            {
+                // These three joints are freshly keyed in each clip. The
+                // animated hips, planted feet and cabin transform are untouched.
+                Vector3 side = Vector3.Cross(up.position - Eye.position, axis.position - Eye.position);
+                if (lean != 0f) chest.rotation = Quaternion.AngleAxis(lean, side) * chest.rotation;
+                if (weight > 0f)
+                {
+                    var aim = Quaternion.FromToRotation(axis.position - Eye.position, target - Eye.position);
+                    neck.rotation = Quaternion.Slerp(Quaternion.identity, aim, .4f * weight) * neck.rotation;
+                    head.rotation = Quaternion.Slerp(Quaternion.identity, aim, .6f * weight) * head.rotation;
+                }
+                if (nod != 0f)
+                {
+                    side = Vector3.Cross(up.position - Eye.position, axis.position - Eye.position);
+                    head.rotation = Quaternion.AngleAxis(nod, side) * head.rotation;
+                }
             }
 
             public void Look(Vector3 target, float weight, float pallor, float blend)

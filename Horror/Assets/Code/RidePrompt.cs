@@ -2,13 +2,12 @@ using UnityEngine;
 
 namespace Winda
 {
-    // Keep dialogue on screen until the operator responds, including a return
-    // from the mirror. No labels over faces or markers on the reflection.
+    // Keep only the floor reminder after the passenger finishes speaking.
     sealed class RidePrompt
     {
         readonly GUIContent content = new GUIContent();
         GUIStyle style;
-        string request, reminder, controls, returnView, call;
+        string request, reminder, controls, returnView, key, call;
         int previous = -1, previousLine = -1, lastCall = -1;
 
         public void Draw(NightShift shift, LiftMotion lift, bool focused)
@@ -22,15 +21,13 @@ namespace Winda
                     previousLine = shift.Line;
                     request = $"„{PassengerLines.Request(previous, previousLine, false)}”";
                     reminder = $"„{PassengerLines.Request(previous, previousLine, true)}”";
-                    string key = $"[ {previous} ]   " + (previous == 0 ? "Parter" : "Piętro " + previous);
+                    key = $"[ {previous} ]   " + (previous == 0 ? "Parter" : "Piętro " + previous);
                     controls = key + "     ·     [ F ]   Lustro";
                     returnView = key + "     ·     [ R ]   Drzwi";
                 }
-                Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
-                Caption(focused ? returnView : controls, .90f, .75f, false);
+                if (shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
+                Caption(shift.Completed == 0 ? (focused ? returnView : controls) : key, .90f, .75f, false);
             }
-            else if (shift.SuggestSkip)
-                Caption("[ 0–4 ]   Wybierz inne piętro, żeby odjechać", .945f, .75f, false);
             else if (shift.SayingThanks)
                 Caption($"„{PassengerLines.Thanks(shift.Line)}”", .845f, 1f, true);
             else if (shift.AnsweringCall && lift.State == LiftMotion.Phase.Moving)

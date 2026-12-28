@@ -126,7 +126,7 @@ namespace Winda
             }
         }
 
-        static bool SelectVoice(References refs, IntPtr name, IntPtr synth)
+        static bool SelectVoice(References refs, IntPtr name, IntPtr synth, bool female)
         {
             Guid iid = InstalledVoices;
             refs.Keep(RoGetActivationFactory(name, ref iid, out var factory), factory);
@@ -145,12 +145,17 @@ namespace Winda
                         continue;
                 }
                 finally { WindowsDeleteString(language); }
-                selected = candidate;
                 Check(Method<Number>(candidate,10)(candidate, out int gender));
+                // Helena needs a female voice. The businessman still accepts a
+                // lower-pitched Polish fallback if no male voice is installed.
+                if (female && gender != 1) continue;
+                selected = candidate;
                 male = gender == 0;
-                if (male) break;
+                if (female || male) break;
             }
-            if (selected == IntPtr.Zero) throw new InvalidOperationException("Brak polskiego głosu w Windows.");
+            if (selected == IntPtr.Zero)
+                throw new InvalidOperationException(female ? "Brak polskiego głosu kobiecego w Windows." :
+                    "Brak polskiego głosu w Windows.");
             Check(Method<Set>(synth,8)(synth, selected)); // put_Voice
             return male;
         }
@@ -192,7 +197,7 @@ namespace Winda
             finally { Marshal.FreeHGlobal(buffer); }
         }
 
-        public static PolishSpeech Render(string text)
+        public static PolishSpeech Render(string text, bool female = false)
         {
             Check(RoInitialize(1)); // RO_INIT_MULTITHREADED
             IntPtr name = IntPtr.Zero, phrase = IntPtr.Zero;
@@ -204,7 +209,7 @@ namespace Winda
                 {
                     refs.Keep(RoActivateInstance(name, out var instance), instance);
                     IntPtr synth = refs.As(instance,Synthesizer);
-                    bool male = SelectVoice(refs,name,synth);
+                    bool male = SelectVoice(refs,name,synth,female);
                     refs.Keep(Method<Synthesize>(synth,6)(synth,phrase,out var operation), operation);
                     return Decode(ReadWave(refs,operation), male);
                 }

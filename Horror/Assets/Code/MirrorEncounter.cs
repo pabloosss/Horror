@@ -29,7 +29,7 @@ namespace Winda
 
         public int EventFloor => eventFloor;
         public bool Active => isActiveAndEnabled && cue != null && cue.State != Phase.Quiet;
-        bool Allowed => station.Shift == null || station.Shift.PorterEnabled;
+        bool Allowed => station.Shift == null && TestPlan.Porter(station.TestEvent);
         public Vector3 ClosePosition => closeMark.position;
         public bool WatchingClose => mirror.isActiveAndEnabled && LookingAt(ClosePosition);
         public bool ReservesMirror => (station && station.HelenaActive) || isActiveAndEnabled &&

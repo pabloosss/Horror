@@ -23,9 +23,9 @@ git sparse-checkout set Horror
 3. Kliknij okno **Game**. Zaczekaj, aż biznesmen wsiądzie i poprosi o piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–4**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
 4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi. Zwróć uwagę, czy po wyjściu gościa jego odbicie też zniknęło.
 
-**Nocna zmiana** · Pierwszy przejazd jest spokojny. Po każdym zakończonym kursie gra daje 30% szansy na jedno zdarzenie. Może się ono ujawnić w korytarzu, podczas pustego przejazdu albo w odbiciu kolejnego pasażera. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
+**Nocna zmiana** · Przez pierwsze trzy kursy poznajesz zwyczaje Heleny i biznesmena. Goście sami wsiadają, proszą o piętro i wysiadają. Co kilka kursów możesz zauważyć drobną zmianę. Czy biznesmen już opuścił rękę? Dlaczego winda otworzyła drzwi, skoro przycisk czwartego piętra wciąż się świeci? [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**Szybkie testy** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 18 próbami. Wybierz **Echo przycisków**, poczekaj na szczelinę w drzwiach i wystukaj **2, 2… 4**. **Backspace** odtwarza próbę od początku. **Nowa zwykła zmiana** zaczyna grę na parterze z losowymi zleceniami.
+**Szybkie testy** · **K** otwiera [konsolę administratora](Horror/README.md#konsola-administratora) z 22 próbami. Porównaj **21 Pusty przystanek** z **22 Ktoś tam jest**. W obu wybierz piętro **4**. **Backspace** powtarza próbę. **Nowa zwykła zmiana** zaczyna grę na parterze.
 
 ## Gdzie co jest
 
