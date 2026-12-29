@@ -1,8 +1,76 @@
-# Marian · kwestie do ElevenLabs
+# Marian · emerytowany fotograf
 
-Marian jest starszym fotografem. Zajmuje pokój na drugim piętrze. Klucze odbiera w recepcji, a na siódme jeździ fotografować miasto. Mówi do operatora, który stoi obok w niewielkiej windzie.
+**Marian, 72 lata · pokój na drugim piętrze · aparat na szyi**
 
-## Jak powinien brzmieć
+**Próba K → 24** · Tylko Marian, kolejne kursy **0 → 2 → 7 → 2 → 0**.
+
+Marian ma siwy wąs, bordową kurtkę i zwyczaj przytrzymywania aparatu dłonią. Na parter zjeżdża po klucze, na siódme jeździ fotografować miasto. Mówi cicho i po pierwszym przywitaniu zwykle poprzestaje na numerze piętra. Kiedy temat schodzi na zdjęcia, ożywia się. Po nieudanym zdjęciu prędzej zażartuje z siebie, niż zacznie narzekać.
+
+## Co już jest w grze
+
+- Marian sam wsiada, zajmuje miejsce, odwraca głowę do operatora i prosi o piętro. Po dojechaniu do celu dziękuje, kiwa głową i wychodzi.
+- Oddycha, przenosi ciężar ciała, sprawdza aparat prawą dłonią, rozluźnia barki i spogląda w stronę drzwi. Kolejność gestów i przerwy zmieniają się między kursami.
+- Po **10 sekundach** bez wyboru piętra raz przypomina o sobie. Na błędnym piętrze kręci głową i ponownie podaje cel.
+- Jest [12 kwestii](#kwestie-do-elevenlabs). Powitania zależą od liczby przejazdów. Zapamiętywanie tematów rozmowy i konkretnych pomyłek jest jeszcze w planie.
+
+## Plan zachowań w kabinie
+
+**Gest charakterystyczny** · Gdy Marian zbiera myśli, kciukiem wygładza zagięty pasek aparatu. Kiedy napotyka wzrok operatora, na chwilę przestaje to robić.
+
+Operator **stoi przy panelu**. Może się rozglądać, spojrzeć w lustro i wybrać piętro. Marian reaguje na to, gdzie operator patrzy, co nacisnął i jak długo czeka. Odległość od gracza nie wywołuje żadnej reakcji.
+
+| Sytuacja | Co robi Marian |
+| --- | --- |
+| Spotyka operatora | Przy pierwszym spotkaniu wita się pełnym zdaniem. Później wystarczy skinienie i krótsza prośba. |
+| Operator kiwa głową | Gdy patrzą na siebie, krótki ruch kamery w dół i z powrotem może wywołać jedno odwzajemnione skinienie. Przejście widoku po F lub R pomijamy. |
+| Operator długo mu się przygląda | Gdy twarz Mariana pozostaje przez kilka sekund w środku kadru, podnosi wzrok, po czym lekko się uśmiecha albo spogląda na aparat. Rzadko pyta „Coś się stało?”. Reakcja kończy się po odwróceniu wzroku. |
+| Operator patrzy w lustro | Czasami Marian też zerka na taflę. Samo F nie oznacza kontaktu wzrokowego. W obu widokach wykonuje dokładnie ten sam ruch. |
+| Zapala się przycisk | Zerka na wybraną cyfrę, również gdy gracz użył klawiatury. Wraca wzrokiem do drzwi. |
+| Operator nadal zwleka po przypomnieniu | Marian patrzy na właściwy przycisk i wyciąga rękę. W osobnej próbie sprawdzimy, czy powinien sam go wcisnąć. Wybór gracza przerywa gest. |
+| Kolejna pomyłka | Najpierw sprawdza numer nad drzwiami, wzdycha i krócej powtarza piętro. Pozostaje w kabinie. |
+| Winda hamuje | Lekko ugina kolana, stabilizuje tułów i przytrzymuje aparat. Stopy zostają na podłodze. |
+| Zaczyna mówić podczas gestu | Przerywa poprawianie kurtki lub paska, zerka na operatora. Kiedy kończy mówić, swobodnie opuszcza rękę. |
+
+### Drobne ruchy i dźwięki
+
+- **Twarz** · Nieregularne mruganie, drobne ruchy oczu przed obrotem głowy, delikatny uśmiech. Po dopracowaniu twarzy sprawdzić powieki i ruch ust z bliska. Usta mają podążać za nagraniem, a podczas pauz wracać do spoczynku.
+- **Dłonie** · Poprawia wąs, drapie się po nosie, rozciera dłonie, szuka kluczy w kieszeni, poprawia kurtkę lub pasek aparatu.
+- **Zmęczenie** · Rozciąga kark, łapie się na chwilę za krzyż, ziewa i zasłania usta dłonią. Czasem wzdycha, chrząka przed wypowiedzią lub kaszle w zgięcie łokcia.
+- **Rytm** · Podczas krótkiej jazdy wystarczy jeden charakterystyczny gest. Część kursów może upłynąć w ciszy. Kaszel, ziewnięcie i mowa nie powinny nakładać się na siebie.
+
+## Karta w księdze gości pod G
+
+Proponowany wygląd podczas przykładowego kursu. Na karcie wystarczą krótkie opisy. Bez pasków, procentów i ocen relacji z graczem.
+
+| Pole | Przykład |
+| --- | --- |
+| Gość | Marian, 72 lata, emerytowany fotograf |
+| Piętro | 2 |
+| Dzisiejszy nastrój | Zamyślony |
+| Zmęczenie | Lekko zmęczony |
+| Wspólne kursy tej nocy | 3 |
+| Cel | Piętro 7 · zdjęcia nocnego miasta |
+
+**Nastrój** ustalamy raz na początku zmiany. Pogodny Marian chętniej zagaduje, zamyślony częściej zajmuje się aparatem, a rozdrażniony odpowiada krótko. **Zmęczenie** może narastać w ciągu nocy. Widać je w postawie, długości mrugnięć i ziewaniu. Marian może być jednocześnie pogodny i zmęczony.
+
+## Co zapamiętuje podczas zmiany
+
+Wystarczy liczba wspólnych kursów, ostatnia pomyłka i ostatni temat rozmowy. Marian z czasem mówi swobodniej. Po pomyłce może przy kolejnym spotkaniu wyraźniej zaakcentować numer piętra. Po udanym kursie nie wraca już do tej pomyłki.
+
+**Przykład krótkiej rozmowy rozłożonej na dwa kursy**
+
+- **Z 2 na 7** · Po wybraniu piętra Marian sprawdza aparat i sam zagaduje. „Widzę, że się przejaśnia. Może dziś uda mi się złapać księżyc”.
+- **Z 7 na 2** · Jeżeli wcześniej wspomniał o księżycu, zerka na operatora i uśmiecha się pod wąsem. „Chmury się rozeszły. A mnie się skończył film”.
+
+To przykładowe teksty do późniejszej próby. Gracz może słuchać i dalej obsługiwać windę. Rozmowa nie wymaga wyboru odpowiedzi ani zatrzymania kursu.
+
+**Na później** · Marian wyciąga odbitkę i obraca ją w stronę operatora tak, żeby można było obejrzeć zdjęcie z miejsca przy panelu. Pomysł z niepokojącym szczegółem na jednym zdjęciu zostaje odłożony. Teraz testujemy wyłącznie zwyczajnego pasażera w kabinie.
+
+## Kwestie do ElevenLabs
+
+**Ustalenie do dalszych prac** · Na etapie prób wystarczą teksty i tymczasowe miejsca na nagrania. Docelowy głos pochodzi z ElevenLabs. Poniższe numery plików pozostają stałe. Obecny sposób odtwarzania opisuje [podmiana głosu](#podmiana-głosu).
+
+### Jak powinien brzmieć
 
 > Polak około siedemdziesiątki, ciepły, lekko zachrypnięty głos. Mówi zwyczajnie, trochę wolniej, z krótką pauzą na oddech. Przy kolejnym spotkaniu lekko się uśmiecha. Kiedy winda stanie za wcześnie, poprawia operatora cierpliwie, z odrobiną zdziwienia. W pytaniu po długim czekaniu słychać niepewność. Bliski mikrofon, czysty głos, bez pogłosu.
 

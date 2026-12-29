@@ -1,6 +1,6 @@
 # Zmiennik
 
-Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zwykłe zachowania pasażerów. [Marian i jego 12 kwestii](Horror/Marian.md).
+Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zwykłe zachowania pasażerów. [Marian · karta postaci, zachowania i 12 kwestii](Horror/Marian.md).
 
 **Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 

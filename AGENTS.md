@@ -9,7 +9,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · Testujemy tylko zwykłego Mariana. **K → 24** uruchamia powtarzaną serię na trasie **0 → 2 → 7 → 2 → 0**. Pozostałe osoby mają normalne kursy w głównej zmianie. **K → 00** wraca do pełnej obsady. [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) zachowuje działanie poprzedniej wersji, instrukcje, modele, scenę i testy. Na `main` nie ma losowania ani przycisków straszaków.
+**Aktualny etap** · Testujemy tylko zwykłego Mariana. [Karta postaci i plan zachowań](Horror/Marian.md) oddziela obecny stan od pomysłów na później. **K → 24** uruchamia powtarzaną serię na trasie **0 → 2 → 7 → 2 → 0**. Pozostałe osoby mają normalne kursy w głównej zmianie. **K → 00** wraca do pełnej obsady. [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) zachowuje działanie poprzedniej wersji, instrukcje, modele, scenę i testy. Na `main` nie ma losowania ani przycisków straszaków.
 
 ## Gdzie pracować
 
@@ -18,7 +18,7 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 | Obszar | Gdzie zacząć w [Horror/Assets/Code](Horror/Assets/Code) |
 | --- | --- |
 | Marian | `MarianPassenger` nakłada trzy gesty na szkielet z klipu postoju. `Gesture.At` łączy je z reakcjami na ruszenie, prośbę, długie czekanie i błędne piętro. Zachowaj synchronizację gestów i dialogu. |
-| Głos | [12 kwestii i instrukcja ElevenLabs](Horror/Marian.md). `PassengerLines` przypisuje numer pliku, `PassengerVoice` odtwarza nagranie lub korzysta z lokalnej syntezy Windows. Zachowaj numerację. Dla biznesmena zachowaj [biz_01.mp3](Horror/Assets/Resources/Audio/biz_01.mp3). |
+| Głos | [12 kwestii i instrukcja ElevenLabs](Horror/Marian.md#kwestie-do-elevenlabs). `PassengerLines` przypisuje numer pliku, `PassengerVoice` odtwarza nagranie lub korzysta z lokalnej syntezy Windows. Dla Mariana na razie wystarczą teksty i miejsca na pliki, docelowo nagrania z ElevenLabs. Zachowaj numerację. Dla biznesmena zachowaj [biz_01.mp3](Horror/Assets/Resources/Audio/biz_01.mp3). |
 | Księga i zmiana | `PassengerRoster` zawiera profile, piętra zamieszkania i terminy wezwań. `NightShift` steruje odbiorem, celem i zakończeniem kursu. `GuestBook` wyświetla te same dane pod G. `BusinessCue` steruje zegarem Mariana oraz biznesmena, `HelenaCue` odpowiada za Helenę. |
 | Kabina | `LiftMotion` oblicza przebieg jazdy, `LiftStation` obsługuje scenę i wejście gracza. `OperatorAvatar` ustawia głowę i tułów. `CabinMirror` renderuje tę samą kabinę drugą kamerą. |
 | Konsola K | `AdminConsole` wstrzymuje grę i wybiera próbę. `TestEvent` i `TestPlan` przechowują numery i konfiguracje. `LiftStation.BeginTest` czyści stan. Sprawdź `LiftChecks.CheckTestPlans`. |

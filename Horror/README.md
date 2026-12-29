@@ -19,7 +19,9 @@ Obie kamery widzą te same gesty pasażerów. Wszystkie przejazdy są zwyczajne.
 
 Marian reaguje na ruszenie windy i wybór piętra. Podczas postoju opuszcza wzrok i sięga do aparatu, rozluźnia barki albo rozgląda się w stronę drzwi. Kiedy operator nie wybiera piętra przez 10 sekund, Marian raz ponawia kontakt. Przy pomyłce kręci głową i podaje właściwe piętro. Podczas wysiadania kiwa na pożegnanie.
 
-[12 tekstów do ElevenLabs, nazwy plików i próba w grze](Marian.md). Gra na Windows korzysta z lokalnej syntezy polskiej, dopóki dana kwestia nie ma nagrania. Przy braku polskiego głosu pozostają napisy.
+[Karta Mariana i plan zachowań](Marian.md) · [12 kwestii do ElevenLabs](Marian.md#kwestie-do-elevenlabs) · [Próba w grze](Marian.md#próba-w-windzie)
+
+Gra na Windows korzysta z lokalnej syntezy polskiej, dopóki dana kwestia nie ma nagrania. Przy braku polskiego głosu pozostają napisy.
 
 ## Księga gości
 
