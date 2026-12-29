@@ -6,7 +6,9 @@
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 15 gestów i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki i intonację nagrania.
 
-**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 48 600 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 47 994 trójkąty i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
+
+[Wzór głowy dla nowych postaci](Horror/MarianV2.md#wzór-dla-kolejnej-postaci) pozwala przenieść samą głowę z kompletem ruchów do innego pliku Blendera. W próbie 24 porównaj **K → Twarz → Neutralna twarz** i **Przywróć mimikę** przy tej samej pozycji kamery.
 
 ### Przemiana podczas jazdy
 

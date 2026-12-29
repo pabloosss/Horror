@@ -8,46 +8,25 @@ namespace Winda
     // and material parameters are local to this renderer.
     sealed class MarianFace
     {
-        static readonly string[] Names =
-        {
-            "Open", "Close", "Round", "Wide", "Teeth", "JawForward", "Frown", "BrowUp",
-            "Cheek", "Fear", "Monster", "SmileL", "BlinkL", "SmileR", "BlinkR", "Pupil",
-            "LookLeft", "LookRight", "LookUp", "LookDown", "Tongue"
-        };
+        public static bool Valid(Mesh mesh) =>
+            PassengerFaceRig.Valid(mesh) && mesh.HasVertexAttribute(VertexAttribute.Color) &&
+            mesh.HasVertexAttribute(VertexAttribute.TexCoord1);
 
-        static int Index(Mesh mesh, string name)
-        {
-            for (int i = 0; i < mesh.blendShapeCount; ++i)
-            {
-                string key = mesh.GetBlendShapeName(i);
-                if (key == name || key.EndsWith("." + name, System.StringComparison.Ordinal)) return i;
-            }
-            return -1;
-        }
-
-        public static bool Valid(Mesh mesh)
-        {
-            if (!mesh.HasVertexAttribute(VertexAttribute.Color) ||
-                !mesh.HasVertexAttribute(VertexAttribute.TexCoord1)) return false;
-            foreach (var name in Names) if (Index(mesh, name) < 0) return false;
-            return true;
-        }
-
+        readonly PassengerFaceRig rig;
         readonly SkinnedMeshRenderer skin;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
-        readonly Dictionary<string,int> keys = new Dictionary<string,int>();
         readonly bool reflection;
         readonly List<(Transform joint, Vector3 bind, int group)> stretch =
             new List<(Transform,Vector3,int)>();
         float monster;
-        bool revealed;
+        bool revealed, neutral;
         static readonly int Amount = Shader.PropertyToID("_Monster");
 
         public MarianFace(SkinnedMeshRenderer skin, string path, Transform[] bones, bool reflection)
         {
             this.skin = skin;
             this.reflection = reflection;
-            foreach (var key in Names) keys.Add(key, Index(skin.sharedMesh, key));
+            rig = new PassengerFaceRig(skin);
             block.SetTexture("_MainTex", Resources.Load<Texture2D>(path + "_Kolor"));
             block.SetTexture("_Portrait", Resources.Load<Texture2D>(path + "_Twarz"));
             skin.SetPropertyBlock(block);
@@ -63,12 +42,11 @@ namespace Winda
         }
 
 #if UNITY_EDITOR
-        public float Weight(string key) => skin.GetBlendShapeWeight(keys[key]) * .01f;
+        public float Weight(string key) => rig.Weight(key);
 #endif
         float Get(string name, float automatic) =>
             revealed ? automatic : MarianPanel.Get(name, automatic, reflection);
-        void Set(string key, float value) => skin.SetBlendShapeWeight(keys[key], 100f * Mathf.Clamp01(value));
-        void Drive(string key, float automatic) => Set(key, Get(key, automatic));
+        void Drive(string key, float automatic) => rig.Set(key, Get(key, automatic));
 
         // Sample AFTER the walk or idle and BEFORE hand IK. Absolute segment
         // lengths keep the player, hands and reflection stable while K is paused.
@@ -76,6 +54,7 @@ namespace Winda
         {
             // The event never writes to the panel, its presets or the real body.
             revealed = reflection && reveal;
+            neutral = MarianPanel.Neutral && !revealed;
             monster = Get("Monster", revealed ? 1f : 0f);
             float neck = Get("Neck", monster) * .68f;
             float arms = Get("Arms", monster) * .33f;
@@ -85,7 +64,7 @@ namespace Winda
                 float gain = part.group == 0 ? neck : part.group == 1 ? arms : fingers;
                 part.joint.localPosition = part.bind * (1f + gain);
             }
-            block.SetFloat(Amount, monster);
+            block.SetFloat(Amount, neutral ? 0f : monster);
             skin.SetPropertyBlock(block);
         }
 
@@ -98,14 +77,9 @@ namespace Winda
                    Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(release, end, t));
         }
 
-        static float Blink(float t, float tired)
-        {
-            // The lid closes quickly. Fatigue lengthens the hold and the reopening.
-            return Pulse(t, 0f, .061f + .035f * tired, .092f + .106f * tired, .203f + .203f * tired);
-        }
-
         static float Lids(float t, float tired, bool nervous)
         {
+            float Blink(float age, float fatigue) => PassengerFaceRig.Blink(age, fatigue);
             float a = Mathf.Max(Blink(t - 1.15f, tired), Blink(t - 4.77f, .64f * tired));
             float b = Mathf.Max(Blink(t - 9.18f, tired), Blink(t - 13.42f, .84f * tired));
             float c = Mathf.Max(Blink(t - 16.3f, tired), Blink(t - 21.76f, .73f * tired));
@@ -121,6 +95,12 @@ namespace Winda
                            float fatigue = 0f, float inhale = 0f, float rest = 0f,
                            float gazeX = 0f, float gazeY = 0f, bool stare = false)
         {
+            if (neutral)
+            {
+                Swallow = 0f;
+                rig.Neutral();
+                return;
+            }
             var mouth = MarianSpeech.Current;
             float time = Mathf.Repeat(t + .73f * (trip % 5), 23.2f);
             float human = 1f - monster;
@@ -153,15 +133,15 @@ namespace Winda
 
             float follow = 1f - .8f * Mathf.Max(attention, squint);
             float glance = Pulse(Mathf.Repeat(time, 11.6f), 2.1f, 2.22f, 2.93f, 3.04f);
-            float side = gazeX + idle.GazeX + follow * (.42f * glance + .067f * Mathf.Sin(3.2f * time));
-            float height = gazeY + idle.GazeY - .86f * downward + follow * .07f * Mathf.Cos(4.2f * time);
-            float x = Get("GazeX", stare ? 0f : Mathf.Clamp(side, -1f, 1f));
-            float y = Get("GazeY", stare ? 0f : Mathf.Clamp(height, -1f, 1f));
-            Set("LookLeft", x);
-            Set("LookRight", -x);
-            Set("LookUp", y);
-            Set("LookDown", -y);
-            Drive("Pupil", .24f + .07f * Mathf.Sin(time * 1.6f) + .62f * monster);
+            float back = Pulse(Mathf.Repeat(time, 11.6f), 5.86f, 5.97f, 6.42f, 6.58f);
+            float side = gazeX + idle.GazeX + follow * (.42f * glance - .26f * back);
+            float height = gazeY + idle.GazeY - .86f * downward + follow * (.09f * glance - .13f * back);
+            // Keep automatic diagonal glances inside the eye's useful range.
+            // Panel sliders may still test the full travel on either axis.
+            float scale = Mathf.Max(1f, Mathf.Sqrt(side * side + height * height));
+            rig.Gaze(Get("GazeX", stare ? 0f : side / scale), Get("GazeY", stare ? 0f : height / scale));
+            float pupil = .25f + .035f * Mathf.Sin(time * (12f * Mathf.PI / 23.2f)) + .065f * energy;
+            Drive("Pupil", stare ? .92f : pupil + .56f * monster);
 
             // One corner leads a fleeting half-smile. Keep pressure on p/b/m
             // and preserve the lip silhouette of rounded vowels.
@@ -183,14 +163,21 @@ namespace Winda
             Drive("Frown", Mathf.Max(idle.Frown, .62f * concern +
                 human * (.19f * annoyed + .085f * sad + .105f * energy * (1f - pitch))));
             Drive("Fear", revealed ? .56f : 0f);
-            Set("Monster", monster);
-            Drive("Open", stare ? .74f : Mathf.Max(Mathf.Max(idle.Open, mouth.Open), .18f * breath + .24f * wet));
-            Drive("Close", stare ? 0f : Mathf.Max(mouth.Close, .34f * seal));
-            Drive("Round", Mathf.Max(mouth.Round, .09f * breath + .075f * wet));
-            Drive("Wide", mouth.Wide);
-            Drive("Teeth", stare ? .86f : mouth.Teeth);
-            Drive("Tongue", Mathf.Max(mouth.Tongue, .9f * tongue));
-            Drive("JawForward", .18f * mouth.Round + .34f * monster + .12f * wet + .08f * Swallow);
+            rig.Set("Monster", monster);
+            // Fade out a yawn or a cough as speech takes over. A held
+            // consonant must close the mouth even as the voice fades.
+            float idleOpen = idle.Open * (1f - Mathf.Max(mouth.Strength, mouth.Close));
+            float open = Mathf.Max(Mathf.Max(idleOpen, mouth.Open), .18f * breath + .24f * wet);
+            float round = Mathf.Max(mouth.Round, .09f * breath + .075f * wet);
+            // Cross from lip contact to visible incisors through the rest pose.
+            float contact = Mathf.Max(mouth.Close, .34f * seal) - mouth.Teeth;
+            Drive("Open", stare ? .74f : open);
+            Drive("Close", stare ? 0f : Mathf.Max(0f, contact));
+            Drive("Round", stare ? 0f : round);
+            Drive("Wide", stare ? 0f : mouth.Wide);
+            Drive("Teeth", stare ? .86f : Mathf.Max(0f, -contact));
+            Drive("Tongue", stare ? 0f : Mathf.Max(mouth.Tongue, .9f * tongue));
+            Drive("JawForward", stare ? .34f : .18f * mouth.Round + .34f * monster + .12f * wet + .08f * Swallow);
         }
     }
 }

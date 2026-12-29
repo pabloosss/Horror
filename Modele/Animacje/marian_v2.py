@@ -3,20 +3,22 @@ blender -b --factory-startup --python-exit-code 1 -t 6 -P Modele/Animacje/marian
 Run on the unmodified Meshy source. Shape keys and facial landmarks are in mm.
 """
 from pathlib import Path
-import math
 import shutil
 import sys
 import bpy
 import bmesh
 import numpy as np
 from mathutils import Vector, Matrix
-from math import sin, cos, pi
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 sys.dont_write_bytecode = True
 from marian_ruch import animate
+from marian_wlosy import build_hair
+from marian_oczy import build_eyes, eye_keys, eyelid_uv
+from marian_usta import build_mouth, lip_height, mouth_keys, mouth_uv
 from fbx_paths import portable
+from wzor_twarzy import make_template, PIVOT
 
 SOURCE = HERE.parent/'Meshy'/'MarianV2'
 OUT = HERE.parents[1]/'Horror'/'Assets'/'Resources'/'Marian'
@@ -69,26 +71,6 @@ def build_surface(m):
     vs=[v for v in bm.verts if v.co.z>1.515 and v.co.y<-.022 and abs(v.co.x)<.09]
     for _ in range(2):
         bmesh.ops.smooth_vert(bm,verts=vs,factor=.31,use_axis_x=True,use_axis_y=True,use_axis_z=True)
-    # Part the two lip surfaces. Keep the corners connected to the cheeks.
-    def near(v):
-        return abs(v.co.x)<.035 and 1.548<v.co.z<1.582 and v.co.y<-.036
-    geom=[v for v in vs if near(v)]+[e for e in bm.edges if all(near(v) for v in e.verts)]
-    geom+=[f for f in bm.faces if all(near(v) for v in f.verts)]
-    cut=bmesh.ops.bisect_plane(bm,geom=geom,dist=1e-6,plane_co=(0,0,1.56595),plane_no=(0,0,1))
-    seam=[e for e in cut['geom_cut'] if isinstance(e,bmesh.types.BMEdge) and abs((e.verts[0].co.x+e.verts[1].co.x)*.5)<.024]
-    assert len(seam)>4
-    bmesh.ops.split_edges(bm,edges=seam)
-    for v in bm.verts:
-        if near(v) and abs(v.co.z-1.56595)<2e-6:
-            side=np.mean([f.calc_center_median().z for f in v.link_faces])
-            v.co.z+=.00016*(1 if side>1.56595 else -1)
-    # Recess the baked eyeballs. Two independent curved eyes with their own
-    # pupils and lids are built inside the sockets below.
-    for v in bm.verts:
-        x,y,z=v.co*1000
-        r=((abs(x)-31)/18.5)**2+((z-1631)/8.5)**2
-        if r<1.25 and y<-44:
-            v.co.y+=.007*smooth(1.25,.25,r)
     parts={}
     def point(p,kind,shade=(0.,0.,0.),**extra):
         v=bm.verts.new(Vector(p)*.001)
@@ -106,60 +88,9 @@ def build_surface(m):
             u=v.co.copy()
             v.co=Vector([c[i]+r[i]*u[i] for i in range(3)])*.001
             parts[v]=(kind,col,extra)
-    for sign in (-1,1):
-        cx=31.*sign
-        # The white surface and concentric iris are separate shells. Their
-        # insertion is slightly curved so the lids lie on top at every gaze.
-        def eyey(dx,dz):
-            return -59.15 + .017*dx**2 + .028*dz**2 + sign*.097*dx
-        ellipsoid((cx,-48.9,1631),(15.5,10.45,10.5),'eye',(.47,.415,.375),res=32,sign=sign)
-        rings=[]
-        for rad,shade in [(0.01,(.004,.003,.003)),(1.6,(.004,.003,.003)),(1.88,(.053,.022,.007)),(4.4,(.104,.050,.014)),(5.04,(.032,.016,.009)),(5.36,(.016,.009,.006))]:
-            ring=[]
-            for j in range(40):
-                t=2*pi*j/40
-                dx=rad*cos(t);dz=rad*sin(t)
-                grain=1+(.25*sin(j*36)+.18*cos(j*61))*(rad>1.8)
-                ring.append(point((cx+dx,min(eyey(dx,dz),-59.6+.02*dx*dx+.030*dz*dz)-.35,1631+dz),
-                          'iris',tuple(p*grain for p in shade),dx=dx,dz=dz,r=rad,sign=sign))
-            rings.append(ring+[ring[0]])
-        grid(rings)
-        ellipsoid((cx-1.22,-60.25,1632.25),(.55,.21,.56),'spark',(.94,.91,.85),res=10,sign=sign)
-        for upper in (True,False):
-            rows=[]
-            for q in np.linspace(0,1,7):
-                row=[]
-                for dx in np.linspace(-18,18,31):
-                    arc=max(0.,1-(dx/15.75)**2)**.78
-                    # Meet at the outer corner and wrap behind the white of the
-                    # eye, including in profile when the lids are fully closed.
-                    outer=sign*dx
-                    gap=1.-smooth(13,15.75,outer)
-                    z0=1631+(.4 if upper else -.25)*gap+arc*(3.92 if upper else -3.60)
-                    z1=1631+(12.1 if upper else -11.8)
-                    z=z0+q*(z1-z0)
-                    depth=eyey(dx,z-1631)-2.40
-                    # At both corners blend smoothly into the surrounding skin.
-                    depth=min(depth,-61.9+.019*dx**2+.005*(z-1631)**2)
-                    depth+=9.1*q*q+6.6*smooth(13,18,abs(dx))
-                    depth+=9.*smooth(15.72,18,outer)
-                    close=(1630.45+(.0 if upper else .24)-z0)*(1-q)
-                    row.append(point((cx+dx,depth,z),'lid',sign=sign,upper=upper,q=q,dx=dx,
-                                     close=close,uvz=z,arc=arc))
-                rows.append(row)
-            grid(rows)
-    ellipsoid((0,-47,1564),(33,11,26),'cavity',(.006,.001,.001))
-    ellipsoid((0,-60,1554),(18,6,6),'tongue',(.145,.033,.036))
-    for sign in (-1,1):
-        for level in (1,-1):
-            for i,dx in enumerate([3.9,11.3,17.9,23.5]):
-                # Rounded incisors. A separate lower row travels with the jaw.
-                x=dx*sign
-                y=-71.5+.019*x*x+(level<0)*2.7
-                z=1566+(2.65 if level>0 else -5.8)+level*.003*x*x
-                kind='upper' if level>0 else 'lower'
-                color=(.46,.395,.32) if level>0 else (.225,.186,.155)
-                ellipsoid((x,y,z),([4.3,3.8,3.4,3.1][i],2.65,5.75),kind,color,res=12,fang=i==2)
+    build_hair(bm,point)
+    build_eyes(bm,point,grid)
+    build_mouth(bm,point,ellipsoid)
     bmesh.ops.triangulate(bm,faces=[f for f in bm.faces if len(f.verts)>3])
     deform=bm.verts.layers.deform.verify()
     for v in bm.verts:
@@ -190,7 +121,7 @@ def project(m,parts):
     socket=np.exp(-((abs(x)-31)/17)**2-((z-1631)/10)**2)
     face=smooth(1460,1530,z)*smooth(115,79,np.abs(x))
     # Keep bright moustache tips on the upper side when the jaw drops.
-    v-=.008*smooth(1554,1565.7,z)*(z<1565.95)*smooth(34,22,abs(x))
+    v-=mouth_uv(x,z)
     uv=np.column_stack((u,v))
     # Separate tear tracks and split corners of the mouth. The fourth mask
     # lives on the vertices, so it travels with the skin in both renderers.
@@ -204,18 +135,12 @@ def project(m,parts):
     custom={}
     for i,(kind,col,info) in parts.items():
         if kind=='lid':
-            # Don't project the photographed pupil onto a lowering eyelid.
-            q=info['q']
-            up=info['upper']
-            px=(639+6.24*x[i])
-            gap=info["arc"]**.5*(1.-q)
-            py=574-.247*x[i]+((-28*gap-66*q) if up else (27*gap+70*q))
-            uv[i]=(px/1254,1.-py/1254)
+            uv[i]=eyelid_uv(info,uv[i])
             rgb[i]=(1.,socket[i],1.,0.)
         else:
             custom[i]=col[:2]
             uv[i]=(col[2],-1.)
-            rgb[i]=(0.,float(kind in ('iris','eye')),1.,0.)
+            rgb[i]=(0.,float(kind in ('iris','eye')),float(kind!='hair'),0.)
     # Use two UV channels, not a second low-resolution bake of the portrait.
     detail=mesh.uv_layers.new(name='Portret')
     main=mesh.uv_layers[0]
@@ -223,6 +148,12 @@ def project(m,parts):
         i=loop.vertex_index
         detail.data[loop.index].uv=uv[i]
         if i in custom:main.data[loop.index].uv=custom[i]
+    # Avoid splitting the portrait on the unused seams of the body atlas.
+    # Preserve the atlas exactly on triangles in the transition band.
+    for face_tri in mesh.polygons:
+        if all(rgb[v,0]>=.99999 for v in face_tri.vertices):
+            for j in face_tri.loop_indices:
+                main.data[j].uv=detail.data[j].uv
     attr=mesh.color_attributes.new('Maska','FLOAT_COLOR','POINT')
     attr.data.foreach_set('color',rgb.astype(np.float32).ravel())
     mesh.color_attributes.active_color=attr
@@ -233,12 +164,6 @@ def face_keys(m,parts,xyz):
     x,y,z=xyz.T
     d=abs(x)
     front=smooth(-4,-58,y)*smooth(86,57,d)*smooth(1470,1527,z)
-    lip=z-1565.95
-    fall=smooth(19,40,d)
-    lower=front*smooth(.10+17*fall,-.10-17*fall,lip)
-    lower*=1-.80*smooth(1554,1566,z)*smooth(14,32,d)
-    jaw=lower*(.63+.37*np.exp(-(d/22)**2))
-    lips=np.exp(-(d/25)**2-(lip/11)**2)*front
     def feature(w,h,cx,cz):
         return np.exp(-((d-cx)/w)**2-((z-cz)/h)**2)*front
     brow=feature(24,10,31,1650)
@@ -249,18 +174,14 @@ def face_keys(m,parts,xyz):
     def delta(dx=0.,dy=0.,dz=0.):
         return np.column_stack([np.broadcast_to(k,x.shape) for k in (dx,dy,dz)])
     changes={
-        'Open':delta(.045*x*lips,.16*jaw*10,-10*jaw+1.4*lips*smooth(-.1,.1,lip)),
-        'Close':delta(0,-.8*lips,-.48*lips*np.sign(lip)),
-        'Round':delta(-.55*x*lips,-5.7*lips, -8*jaw+1.1*lips*np.sign(lip)),
-        'Wide':delta(6*np.sign(x)*corners,.3*lips,-2.4*jaw),
-        'Teeth':delta(0,1.3*lips,2.1*lips*np.sign(lip)),
-        'JawForward':delta(0,-6*lower,-.6*lower),
-        'Frown':delta(-np.sign(x)*3.2*brow,-1.6*brow,-3.3*brow),
+        'Open':delta(), 'Close':delta(), 'Round':delta(), 'Wide':delta(),
+        'Teeth':delta(), 'JawForward':delta(),
+        'Frown':delta(-np.tanh(x/9.)*3.2*brow,-1.6*brow,-3.3*brow),
         'BrowUp':delta(0,-.6*brow,5.2*brow),
-        'Cheek':delta(np.sign(x)*1.8*cheeks,-3.1*cheeks,3.8*cheeks),
-        'Fear':delta(0,1.2*cheeks,5*brow-4*corners-4*jaw),
-        'Monster':delta(np.sign(x)*(8*corners-8*cheeks-3*chin),
-                        8.5*cheeks-2.8*brow-2.1*chin+3*socket, -12*chin-17*jaw+6*corners-5*brow),
+        'Cheek':delta(np.tanh(x/9.)*1.8*cheeks,-3.1*cheeks,3.8*cheeks),
+        'Fear':delta(0,1.2*cheeks,5*brow-4*corners),
+        'Monster':delta(np.tanh(x/9.)*(8*corners-8*cheeks-3*chin),
+                        8.5*cheeks-2.8*brow-2.1*chin+3*socket, -12*chin+6*corners-5*brow),
     }
     for s,k in ((1,'L'),(-1,'R')):
         side=smooth(-5,9,x*s)
@@ -269,34 +190,11 @@ def face_keys(m,parts,xyz):
     for k in ('Pupil','LookLeft','LookRight','LookUp','LookDown','Tongue'):
         changes[k]=delta()
     for i,(kind,_,a) in parts.items():
-        for value in changes.values():value[i]=0
-        if kind=='lid':
-            dz=a['close']
-            blink='BlinkL' if a['sign']==1 else 'BlinkR'
-            changes[blink][i]=(0,-.9*(1-a['q']),dz)
-            rel=(1-a['q'])*a['arc']*(1 if a['upper'] else -1)
-            changes['Fear'][i]=(0,0,1.2*rel)
-            changes['Monster'][i]=(0,0,2.1*rel)
-        if kind in ('iris','spark'):
-            xx,zz=x[i]-a['sign']*31,z[i]-1631
-            for key,dx,dz in [('LookLeft',3.2,0),('LookRight',-3.2,0),('LookUp',0,1.65),('LookDown',0,-2)]:
-                changes[key][i]=(dx, .021*(dx*dx+2*xx*dx)+.027*(dz*dz+2*zz*dz)-.31,dz)
-            if kind=='iris' and a['r']<2.1:
-                changes['Pupil'][i]=(.82*xx,0,.82*zz)
-        if kind in ('lower','tongue'):
-            changes['Open'][i]=(0,1.7,-10)
-            changes['Round'][i]=(0,1,-8)
-            changes['JawForward'][i]=(0,-4,0)
-            changes['Fear'][i]=(0,0,-4)
-            changes['Monster'][i]=(0,.6,-18.)
-            if kind=='tongue':changes['Tongue'][i]=(0,-12,4)
-        if kind in ('upper','lower'):
-            changes['Teeth'][i]=(0,-.9,-1 if kind=='upper' else 1)
-            if a['fang']:
-                anchor=1574 if kind=='upper' else 1556
-                sharpen=smooth(2,9,abs(z[i]-anchor))
-                changes['Monster'][i]=((np.sign(x[i])*17.9-x[i])*.82*sharpen,-1.2,
-                                        (z[i]-anchor)*.96-(18 if kind=='lower' else 0))
+        if kind!='lid':
+            for value in changes.values():value[i]=0
+        if kind in ('iris','eye','lid'):
+            eye_keys(changes,i,kind,a,x[i],z[i])
+    mouth_keys(changes,parts,xyz)
     for name,val in changes.items():
         key=m.shape_key_add(name=name,from_mix=False)
         key.data.foreach_set('co',((xyz+val)*.001).astype(np.float32).ravel())
@@ -365,7 +263,12 @@ def material(m):
     link(sep.outputs[1],deep.inputs[0]);deep.inputs[1].default_value=1.6
     pale=mix(deep.outputs[0],under,rgb((.004,.003,.004),580,-210),805,310)
     stained=mix(mask.outputs[1],pale,rgb((.022,.001,.002),795,20),1020,310)
-    eyes=mix(sep.outputs[1],solid.outputs[0],rgb((.002,.002,.003),830,-260),1030,-130)
+    insert=mix(sep.outputs[2],under,solid.outputs[0],825,-130)
+    glint=node('Math',580,-450)
+    glint.operation='GREATER_THAN'
+    link(a.outputs[0],glint.inputs[0]);glint.inputs[1].default_value=.84
+    pupil=mix(glint.outputs[0],rgb((.002,.002,.003),595,-555),solid.outputs[0],820,-385)
+    eyes=mix(sep.outputs[1],insert,pupil,1030,-130)
     horror=mix(which.outputs[0],stained,eyes,1255,300)
     amount=node('Value',1230,510)
     amount.label='Monster'
@@ -388,8 +291,8 @@ def material(m):
 def editing_groups(m,parts,xyz):
     # Blender-only selection sets. They are never used as skin weights.
     labels={'cavity':'Jama ustna','tongue':'Jezyk','upper':'Gorne zeby','lower':'Dolne zeby',
-            'iris':'Teczowka','eye':'Galka','spark':'Odblask','lid':'Powieka'}
-    indices={}
+            'iris':'Teczowka','eye':'Galka','hair':'Wlosy','lid':'Powieka'}
+    indices={'Glowa':[i for i,v in enumerate(xyz) if v[2]>=PIVOT[2]*1000 or i in parts]}
     for i,(kind,_,data) in parts.items():
         name=labels[kind]
         if kind=='lid':name+=' gorna' if data['upper'] else ' dolna'
@@ -399,7 +302,7 @@ def editing_groups(m,parts,xyz):
     for i,(x,y,z) in enumerate(xyz):
         if i in parts or y>-47:continue
         if abs(x)<32 and 1559<z<1571:
-            indices.setdefault('Warga gorna' if z>1565.95 else 'Warga dolna',[]).append(i)
+            indices.setdefault('Warga gorna' if lip_height(x,z)>0 else 'Warga dolna',[]).append(i)
         if abs(x)<41 and 1566<z<1589 and y<-65:indices.setdefault('Wasy',[]).append(i)
         if 9<abs(x)<54 and 1640<z<1659:indices.setdefault('Brwi',[]).append(i)
     for name,ids in indices.items():
@@ -443,6 +346,7 @@ def build():
         bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/'proba.blend'),compress=True)
         return
     editing_groups(m,parts,xyz)
+    make_template(m)
     bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/(NAME+'.blend')),compress=True)
     for group in list(m.vertex_groups)[::-1]:
         if group.name.startswith('Edytuj - '):m.vertex_groups.remove(group)

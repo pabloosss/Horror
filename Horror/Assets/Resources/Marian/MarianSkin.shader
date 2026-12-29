@@ -13,6 +13,7 @@ Shader "Winda/MarianV2"
         CGPROGRAM
         #pragma target 3.0
         #pragma surface surf Standard
+        #include "UnityCG.cginc"
 
         sampler2D _MainTex, _Portrait;
         half _Monster;
@@ -30,9 +31,15 @@ Shader "Winda/MarianV2"
             half insert = step(i.uv2_Portrait.y, -.5);
             half3 color = lerp(tex2D(_MainTex, i.uv_MainTex).rgb,
                                tex2D(_Portrait, i.uv2_Portrait).rgb, i.color.r);
-            color = lerp(color, half3(i.uv_MainTex, i.uv2_Portrait.x), insert);
+            half3 solid = half3(i.uv_MainTex, i.uv2_Portrait.x);
+            half glint = step(.84, solid.r);
+            #if defined(UNITY_COLORSPACE_GAMMA)
+                solid = LinearToGammaSpace(saturate(solid));
+            #endif
+            color = lerp(color, solid, insert);
             half eye = insert * i.color.g;
-            half enamel = insert * (1 - i.color.g);
+            // The blue mask separates the matte hair from the oral cavity.
+            half enamel = insert * (1 - i.color.g) * i.color.b;
 
             half gray = dot(color, half3(.28, .61, .11));
             half3 negative = lerp(gray * half3(.28, .31, .34),
@@ -41,11 +48,11 @@ Shader "Winda/MarianV2"
             negative = lerp(negative, half3(.051, .004, .008) * (.25 + gray), i.color.a);
             negative = lerp(negative, color, enamel);
             // A pinpoint of light remains in the black sockets as his pupils track you.
-            negative = lerp(negative, color * (.008 + .77 * step(.84, color.r)), eye);
+            negative = lerp(negative, color * (.008 + .77 * glint), eye);
             color = lerp(color, negative, _Monster);
             o.Albedo = color;
             o.Emission = .235 * color;
-            o.Smoothness = .16 + .26 * insert;
+            o.Smoothness = .16 + .26 * insert * i.color.b;
             o.Alpha = 1;
         }
         ENDCG

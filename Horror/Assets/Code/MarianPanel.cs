@@ -22,6 +22,8 @@ namespace Winda
 
         public static void Apply(MarianState active)
         {
+            // Includes closing the console by K or Escape, outside Draw().
+            if (!AudioListener.pause) neutral = false;
             state = active;
             state.Override(mood, fatigue);
         }
@@ -58,10 +60,12 @@ namespace Winda
         static readonly Color Accent = new Color(.16f,.34f,.33f);
         static GUIStyle title, text, small, center, active, muted;
         static int tab, slot;
+        static bool neutral;
         static string status;
         static float until;
 
         public static bool Enabled { get; private set; }
+        public static bool Neutral => Enabled && neutral && AudioListener.pause;
         public static bool ViewMirror { get; set; }
         public static bool Zoom { get; private set; }
         public static bool PreviewMirror { get; private set; }
@@ -94,6 +98,7 @@ namespace Winda
 
         static void ResetPose()
         {
+            neutral = false;
             PreviewMirror = false;
             mood = -1;
             fatigue = -1;
@@ -154,6 +159,7 @@ namespace Winda
             }
             Array.Copy(preset.direct, cabin, fields.Length);
             Array.Copy(preset.reflection, mirror, fields.Length);
+            neutral = false;
             PreviewMirror = preset.split;
             Message("Wczytano zestaw " + (slot + 1));
         }
@@ -197,7 +203,14 @@ namespace Winda
             bool separate = PreviewMirror && ViewMirror;
             float[] values = separate ? mirror : cabin;
             float[] samples = separate ? mirrorAuto : cabinAuto;
-            float y = 187;
+            bool enabled = GUI.enabled;
+            if (tab == 0)
+            {
+                if (Press(18,184,396,30,Neutral ? "Przywróć mimikę" : "Neutralna twarz",Neutral))
+                    neutral = !neutral;
+                GUI.enabled = enabled && !Neutral;
+            }
+            float y = tab == 0 ? 218 : 187;
             for (int i = 0; i < fields.Length; ++i)
             {
                 if (fields[i].tab != tab) continue;
@@ -207,12 +220,16 @@ namespace Winda
                 if (!Mathf.Approximately(current, next)) values[i] = next;
                 GUI.Label(new Rect(302,y,52,28), Mathf.RoundToInt(next*100) + "%", center);
                 if (Press(358,y+1,56,26,"Auto",values[i] == Automatic)) values[i] = Automatic;
-                y += 32;
+                y += tab == 0 ? 29 : 32;
             }
+            GUI.enabled = enabled;
             if (tab == 1) GUI.Label(new Rect(18,y+12,392,30),"Włącz Auto dla ust, aby sprawdzić mowę.", small);
             if (tab == 2) GUI.Label(new Rect(18,y+12,392,30),"Wybierz osobne odbicie, aby zmienić tylko lustro.",small);
             if (Press(18,513,194,33,"Auto dla tej zakładki"))
+            {
+                neutral = false;
                 for (int i=0; i<fields.Length; i++) if (fields[i].tab == tab) values[i] = Automatic;
+            }
             if (Press(218,513,196,33,"Reset obu widoków")) ResetPose();
         }
 
@@ -283,6 +300,7 @@ namespace Winda
             }
             for (int i=0; i<Tabs.Length; i++)
                 if (Press(TabX[i],145,TabX[i+1]-TabX[i]-4,32,Tabs[i],i == tab)) tab = i;
+            if (tab != 0) neutral = false;
             if (tab == 4) DrawMood();
             else if (tab != 3) Sliders();
             else if (DrawGestures(ready) == Action.Resume) result = Action.Resume;
@@ -298,6 +316,7 @@ namespace Winda
             if (Press(156,570,124,32,"Zapisz zestaw")) Save();
             if (Press(286,570,128,32,"Wczytaj zestaw")) Load();
             GUI.Label(new Rect(18,605,396,28), Time.unscaledTime < until ? status :
+                Neutral ? "Podgląd bez mimiki   ·   R kabina   ·   F lustro" :
                 ready ? "Głos odtworzy się w wybranym kadrze." : "Poczekaj, aż Marian poprosi o piętro.",small);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && ready;
@@ -305,6 +324,7 @@ namespace Winda
             if (Press(218,638,196,36,"Sprawdź głos")) { ++SpeechId; result = Action.Resume; }
             GUI.enabled = enabled;
             if (Press(18,686,396,40,"Wznów    [ K ]",true)) result = Action.Resume;
+            if (result != Action.None || requested.HasValue) neutral = false;
             GUI.matrix = matrix;
             GUI.depth = depth;
             return result;

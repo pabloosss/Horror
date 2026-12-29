@@ -12,6 +12,7 @@ from mathutils.bvhtree import BVHTree
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from marian_test import CLIPS, ROOT, check, scan, xyz
+from wzor_twarzy import GROUP, NAME, PIVOT
 
 SHAPES = set("""
     Open Close Round Wide Teeth JawForward Tongue Frown BrowUp Cheek Fear Monster
@@ -89,7 +90,10 @@ def check_surface(file, body):
     print(f" {len(mesh.vertices)} vertices, {len(mesh.polygons)} triangles, UVMap + Portret,"
           f" Maska, portrait {tuple(portrait_image.size)}")
     # MarianSkin.shader uses the green mask on solid inserts for sclera and iris.
-    return (solid & (mask[:, 1] > .5)).reshape(-1, 3).all(axis=1)
+    check((solid.reshape(-1, 3) == solid[::3,None]).all(), "mixed solid and photo on one triangle")
+    eyes = solid & (mask[:, 1] > .5)
+    hair = solid & (mask[:, 2] < .5)
+    return tuple(flag.reshape(-1, 3).all(axis=1) for flag in (eyes, solid, hair))
 
 
 def check_eyes(body, eye_faces):
@@ -102,8 +106,10 @@ def check_eyes(body, eye_faces):
     basis = values(keys["Basis"].data, "co", 3)
     blink = sum(values(keys[k].data, "co", 3) - basis for k in ("BlinkL", "BlinkR"))
     closed = rest + blink @ np.asarray(body.matrix_world)[:3, :3].T
-    neutral, shut = (BVHTree.FromPolygons(points, triangles, all_triangles=True)
-                     for points in (rest, closed))
+    glance = sum(values(keys[k].data, "co", 3) - basis for k in ("LookLeft", "LookDown", "Pupil", "Frown"))
+    looking = closed + glance @ np.asarray(body.matrix_world)[:3, :3].T
+    neutral, shut, squint, turned = (BVHTree.FromPolygons(points, triangles, all_triangles=True)
+                                     for points in (rest, closed, .5*(rest+closed), looking))
 
     def sees_eye(tree, origin, direction):
         face = tree.ray_cast(origin, direction)[2]
@@ -116,7 +122,10 @@ def check_eyes(body, eye_faces):
         eye = eyes[sign * eyes[:, 0] > 0]
         check(len(eye), side+" missing eye geometry")
         xs, ys, zs = (np.arange(axis.min(), axis.max(), .001) for axis in eye.T)
+        mid = eye.mean(axis=0)
+        oblique = [(mid[0]+sign*(.1+w), mid[1]-.1+w, z) for z in zs for w in np.arange(-.02,.02,.0005)]
         for view, origins, direction in (
+            ("three-quarter", oblique, (-sign, 1, 0)),
             ("front", [(x, -.2, z) for x in xs for z in zs], (0, 1, 0)),
             ("profile", [(.2*sign, y, z) for y in ys for z in zs], (-sign, 0, 0)),
         ):
@@ -124,7 +133,73 @@ def check_eyes(body, eye_faces):
                   f"{side} eye hidden in neutral pose ({view})")
             check(not any(sees_eye(shut, p, direction) for p in origins),
                   f"{side} eye visible during full blink ({view})")
-    print(" Both eyes visible when open and covered at full blink, front and profile")
+            check(not any(sees_eye(turned, p, direction) for p in origins),
+                  f"{side} eye penetrates closed lid with diagonal gaze ({view})")
+            if view == "front":
+                visible = [sum(sees_eye(t, p, direction) for p in origins) for t in (neutral, squint)]
+                check(0 < visible[1] < visible[0], side+" invalid half blink")
+    print(" Both eyes: open, half blink, closed and diagonal gaze, front / three-quarter / profile")
+
+
+def check_head(body, solid, hair):
+    mesh = body.data
+    tri = np.empty(len(mesh.loops), dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", tri)
+    tri = tri.reshape(-1, 3)
+    rest = xyz(body)*1000
+    check(hair.sum() > 1000, "missing hair mask")
+    edges = np.vstack([tri[hair][:, [a,b]] for a, b in ((0,1),(1,2),(2,0))])
+    edges.sort(axis=1)
+    check((np.unique(edges, axis=0, return_counts=True)[1] == 2).all(), "open hair surface")
+    x, y, z = rest.T
+    region = (abs(x) <= 45) & (y < -45) & (z >= 1545) & (z <= 1587)
+    lips = tri[~solid & region[tri].all(axis=1)]
+    check(len(lips) > 1000, "missing lip surface")
+    keys = mesh.shape_keys.key_blocks
+    basis = values(keys["Basis"].data, "co", 3)
+    matrix = np.asarray(body.matrix_world)[:3,:3].T*1000
+    delta = {k: (values(keys[k].data, "co", 3)-basis) @ matrix for k in SHAPES}
+    poses = {
+        "rest": {}, "closed": {"Close": 1.}, "smile": {"SmileL": .8, "SmileR": .8},
+        "a": {"Open": .78}, "o": {"Round": .84}, "i": {"Wide": .74, "Open": .13},
+        "f": {"Teeth": .9}, "fear": {"Fear": 1.},
+        "mirror": {"Monster": 1., "Fear": .56, "Open": .74, "Teeth": .86, "JawForward": .34},
+    }
+    for label, weights in poses.items():
+        points = rest + sum(delta[k]*v for k, v in weights.items())
+        a, b, c = points[lips].transpose(1,0,2)
+        check((np.cross(b-a,c-a)[:,1] < 0.).all(), label+" folded mouth")
+        tree = BVHTree.FromPolygons(points, tri, all_triangles=True)
+        for u in np.arange(-29.,29.,.5):
+            for h in np.arange(1550.,1577.,.5):
+                p = tree.ray_cast((u, -155., h), (0, 1, 0))[0]
+                check(p is not None and p.y < -12., label+" hole near lip or cheek")
+    print(f" Closed hair shell and {len(poses)} lip poses, 6264 frontal rays per pose")
+
+
+def check_template(path):
+    # Simulate File -> Append in a blank Blender file. The template must not
+    # bring in the passenger body, skeleton, animation or a foreign driver.
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    with bpy.data.libraries.load(str(path), link=False, assets_only=True) as (available, add):
+        check(NAME in available.objects, "missing reusable head")
+        add.objects = [NAME]
+    head, = add.objects
+    check(len(bpy.data.objects) == 1 and not head.parent and not head.modifiers, "template dependency")
+    check(set(head.data.shape_keys.key_blocks.keys()) == SHAPES | {"Basis"}, "template keys")
+    drivers = head.active_material.node_tree.animation_data.drivers
+    check(any(d.driver.variables[0].targets[0].id == head.data.shape_keys for d in drivers),
+          "template material must follow its own Monster key")
+    bpy.ops.wm.open_mainfile(filepath=str(path), load_ui=False)
+    head, original = bpy.data.objects[NAME], bpy.data.objects["MarianV2"]
+    group = original.vertex_groups[GROUP].index
+    ids = [v.index for v in original.data.vertices if any(g.group == group for g in v.groups)]
+    check(len(head.data.vertices) == len(ids) < len(original.data.vertices), "template selection")
+    for key in head.data.shape_keys.key_blocks:
+        src = original.data.shape_keys.key_blocks[key.name]
+        check(np.allclose(values(key.data,"co",3) + PIVOT, values(src.data,"co",3)[ids],
+                          atol=2e-6, rtol=0), "template drift: "+key.name)
+    print(f" Independent {NAME} with {len(ids)} vertices, local material and all poses")
 
 
 def check_face(body):
@@ -183,9 +258,12 @@ def main():
     rig, = (obj for obj in objects if obj.type == "ARMATURE")
     body, = (obj for obj in objects if obj.type == "MESH")
     check_rig(rig, body)
-    eye_faces = check_surface(file, body)
+    eye_faces, solid, hair = check_surface(file, body)
     check_face(body)
     check_eyes(body, eye_faces)
+    check_head(body, solid, hair)
+    if not args:
+        check_template(Path(__file__).resolve().parents[1]/"Meshy/MarianV2/MarianV2.blend")
     print(f"PASS: Marian V2, {len(CLIPS)} clips, {sum(map(len, joints.values()))} skeletal samples")
 
 

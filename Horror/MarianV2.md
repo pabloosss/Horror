@@ -12,6 +12,7 @@
 
 | Cel | Czynność |
 | --- | --- |
+| Kształt głowy | **Twarz → Neutralna twarz** zeruje mimikę i efekt na skórze w obu widokach bez kasowania ustawień. Porównaj **R** i **F**. Wróć przez **Przywróć mimikę**, zmianę zakładki lub wznowienie gry. Trwająca przemiana w lustrze ma pierwszeństwo. |
 | Mowa w zbliżeniu | **R → Usta → Auto dla tej zakładki → Sprawdź głos**. Kamera trzyma wybrany kadr do końca nagrania. Na czas powtórki zegar kursu staje. |
 | Mimika | Przesuń suwaki oczu, brwi, policzków i obu kącików ust. **Auto** przywraca automatykę dla jednego suwaka. |
 | Samo odbicie | **Rozdziel → F → Przemiana**. Zwiększ pierwszy suwak. Długość ramion, palców i szyi możesz potem zmieniać niezależnie. **R** pokazuje, co zostało w kabinie. |
@@ -34,6 +35,26 @@ Dalsze nagrania dodawaj według [numeracji kwestii](Marian.md#kwestie-do-elevenl
 - [MarianPassenger](Assets/Code/MarianPassenger.cs) nakłada gesty po próbkowaniu FBX. [MarianIdle](Assets/Code/MarianIdle.cs) odpowiada za odruchy i spojrzenie. [MarianCameraV2](Assets/Code/MarianCameraV2.cs) buduje aparat i pasek w Unity, steruje rękami, palcami, obiektywem, migawką, błyskiem oraz dźwiękami mechanizmu. Aparatu nie ma w bazowym FBX.
 - Rozdzielone odbicie wykorzystuje drugi szkielet na warstwie 9. Postać w kabinie trafia na warstwę 10. Czas, głos, odgłosy kroków i migawki mają jedno źródło.
 
+## Wzór dla kolejnej postaci
+
+W pliku [MarianV2.blend](../Modele/Meshy/MarianV2/MarianV2.blend) jest też samodzielny obiekt **Glowa_pasazera**. Ma 15 356 wierzchołków, osobny materiał i wszystkie 21 kształtów. Punkt zaczepienia leży u nasady szyi. Obiekt pozostaje poza sceną Mariana, więc w FBX do gry jest tylko jedna siatka.
+
+1. W pliku nowej postaci użyj **File → Append → MarianV2.blend → Object → Glowa_pasazera**. Zachowaj kopię wzorca. Obok źródłowego pliku Blendera zostaw obie tekstury.
+2. Przygotuj portret na wprost w równym świetle, z neutralną miną i domkniętymi ustami. Przy dopasowaniu profilu pomaga drugie ujęcie z boku. Podmień portret na kopii materiału i dopasuj UV `Portret` do kącików oczu, nosa i warg. Dopasuj też kolor skóry na skroniach i szyi z atlasu `UVMap`.
+3. Zmień rysy, fryzurę i zarost dla nowej osoby. Przenoś zmiany kształtu bazowego na odpowiadające wierzchołki wszystkich póz. Zachowaj kolejność wierzchołków. Grupa `Edytuj - Wlosy` obejmuje nową fryzurę. Jeśli ją usuwasz, uzupełnij odsłonięte sklepienie czaszki pod nową fryzurą.
+4. Dopasuj szyję i przypisz głowę do kości `Head`. Ustaw `EyeCentre` między oczami, `EyeAxis` 45 mm do przodu, `EyeUp` 45 mm w górę. Sprawdź obrót głowy i połączenie z szyją. Eksportuj kształty, oba kanały UV oraz maskę `Maska` RGBA. W Unity włącz **Import BlendShapes** i wyłącz **Weld Vertices**.
+5. Użyj [PassengerFaceRig](Assets/Code/PassengerFaceRig.cs) osobno dla każdego `SkinnedMeshRenderer`. `Valid(mesh)` sprawdza nazwy, `Set` przyjmuje wagę 0–1, `Gaze` obie osie od −1 do 1, a `Neutral()` zeruje mimikę. Ruch ciała i czas wypowiedzi mogą być wspólne dla obu widoków. Przemianę i parametr materiału `_Monster` ustawiaj tylko na odbiciu podczas [próby 27](README.md#27-migotanie-światła).
+
+| Ruch | Nazwy kształtów w FBX |
+| --- | --- |
+| Mowa i żuchwa | `Open`, `Close`, `Round`, `Wide`, `Teeth`, `Tongue`, `JawForward` |
+| Oczy | `BlinkL`, `BlinkR`, `Pupil`, `LookLeft`, `LookRight`, `LookUp`, `LookDown` |
+| Mimika i przemiana | `SmileL`, `SmileR`, `Frown`, `BrowUp`, `Cheek`, `Fear`, `Monster` |
+
+Powieki są połączone ze skórą. Tęczówka, źrenica i białko oka leżą na jednej powierzchni. Wargi łączą się z wnętrzem ust wzdłuż wspólnego konturu. Kolor oczu, włosów i wnętrza ust zapisano w `UVMap.xy` i `Portret.x`. W tych miejscach `Portret.y = -1`. Przy poprawkach skóry pozostaw te współrzędne bez zmian.
+
+[Generator wzorca](../Modele/Animacje/wzor_twarzy.py) kopiuje gotową głowę. Skrypty [oczu](../Modele/Animacje/marian_oczy.py), [ust](../Modele/Animacje/marian_usta.py) i [włosów](../Modele/Animacje/marian_wlosy.py) zawierają wymiary **Mariana**. Dla innego surowego modelu trzeba wyznaczyć jego własne punkty twarzy.
+
 ## Odtworzenie źródła i test
 
 Polecenia dla Blendera 4.3.2 uruchamiaj z katalogu głównego repozytorium z pobranymi katalogami `Modele` i `Horror`. **Pierwsze nadpisuje wygenerowany plik .blend, FBX i tekstury V2.** Zachowaj osobną kopię ręcznych poprawek albo przenieś je do generatora. Drugie polecenie sprawdza istniejący eksport bez zmian w plikach.
@@ -42,5 +63,7 @@ Polecenia dla Blendera 4.3.2 uruchamiaj z katalogu głównego repozytorium z pob
 blender -b --factory-startup --python-exit-code 1 -t 6 -P Modele/Animacje/marian_v2.py
 blender -b --factory-startup --python-exit-code 1 -t 6 -P Modele/Animacje/marian_v2_test.py
 ```
+
+Test ponownie wczytuje FBX i sprawdza cztery klipy, kierunek spojrzenia, domknięcie powiek z trzech stron, ciągłość fryzury oraz dziewięć układów ust. Następnie w pustym pliku Blendera wczytuje sam wzorzec i porównuje jego pozy z głową Mariana.
 
 W Unity 6000.2.5f1 uruchom **Hotel → Sprawdź scenę windy**, następnie **Play**. Wykonaj [próbę obrazu](README.md#jak-działa-lustro). W grze sprawdź domykanie warg, palce na aparacie, widoczność paska i odbicie. W szczególności sprawdź zatrzymanie powtórki klawiszem **K** i zmianę widoku podczas pauzy.
