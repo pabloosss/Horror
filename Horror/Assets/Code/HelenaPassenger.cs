@@ -391,11 +391,11 @@ namespace Winda
                     break;
                 case Phase.Echo:
                     if (ride.State != LiftMotion.Phase.Open) return;
-                    text = "[ F ]   Spójrz w lustro        [ 0–4 ]   Wybierz piętro";
+                    text = "[ F ]   Spójrz w lustro        [ 0–7 ]   Wybierz piętro";
                     break;
                 case Phase.Remnant:
                     if (ride.State != LiftMotion.Phase.Closed) return;
-                    text = "[ F ]   Lustro        [ 1–4 ]   Wybierz piętro";
+                    text = "[ F ]   Lustro        [ 1–7 ]   Wybierz piętro";
                     break;
                 case Phase.Riding:
                     if (ride.State != LiftMotion.Phase.Open || cue.Time < TestRequestAt) return;

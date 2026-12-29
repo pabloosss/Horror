@@ -6,13 +6,14 @@ namespace Winda
         None, Helena, Knock, Twins, Remains, Arm,
         Watch, Unblinking, Fingers, BusinessRide,
         Passage, Charge, Spider, Nurse, Stalker, Porter, Answer, Listener, ButtonEcho,
-        LateWatch, LateExit, Uncalled, Occupied
+        LateWatch, LateExit, Uncalled, Occupied,
+        Negative, MarianRide, HelenaRide, SuitRide
     }
 
     public static class TestPlan
     {
         public static bool Business(TestEvent id) => id == TestEvent.None || id == TestEvent.Watch || id == TestEvent.LateWatch ||
-            id == TestEvent.Uncalled || id == TestEvent.Occupied ||
+            id == TestEvent.Uncalled || id == TestEvent.Occupied || id == TestEvent.SuitRide ||
             id == TestEvent.Unblinking || id == TestEvent.Fingers || SpokenRide(id);
         public static bool SpokenRide(TestEvent id) => id == TestEvent.BusinessRide || id == TestEvent.Listener;
         public static bool Corridor(TestEvent id) => id == TestEvent.None || id == TestEvent.Passage ||
@@ -20,10 +21,16 @@ namespace Winda
         public static bool Porter(TestEvent id) =>
             id == TestEvent.None || id == TestEvent.Porter || id == TestEvent.Answer;
 
-        public static NightShift Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan)
+        public static NightShift Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan,
+                                       bool hasMarian = true)
         {
             if (id == TestEvent.None) return null; // Normal gameplay is owned by NightShift.
-            if (id == TestEvent.Uncalled || id == TestEvent.Occupied)
+            if (id == TestEvent.Negative || id == TestEvent.MarianRide)
+                return hasMarian ? new NightShift(lift, null, null, 0, new System.Random(23),
+                    rehearsal: id, hasMarian: true) : null;
+            if (id == TestEvent.HelenaRide)
+                return woman == null ? null : new NightShift(lift, null, woman, 0, new System.Random(25), rehearsal: id);
+            if (id == TestEvent.Uncalled || id == TestEvent.Occupied || id == TestEvent.SuitRide)
                 return hasMan ? new NightShift(lift, man, null, 0, new System.Random(21), rehearsal: id) : null;
             if (id == TestEvent.ButtonEcho)
             {

@@ -6,6 +6,9 @@ namespace Winda
     {
         public enum Phase { Quiet, Boarding, Riding, Exiting }
         public const float Duration = 4.4f;
+        // Marian uses the same boarding/request/exit sequence, at his own cadence.
+        readonly float crossingSeconds;
+        public BusinessCue(float crossingSeconds = Duration) => this.crossingSeconds = crossingSeconds;
         public Phase State { get; private set; }
         public bool Active => State != Phase.Quiet;
         public bool Crossing => State == Phase.Boarding || State == Phase.Exiting;
@@ -66,7 +69,7 @@ namespace Winda
             if (dt > 0f) elapsed += dt;
             if (Crossing)
             {
-                if (Time < Duration) return;
+                if (Time < crossingSeconds) return;
                 Enter(State == Phase.Boarding ? Phase.Riding : Phase.Quiet);
                 // A request queued at the lobby may itself be Helena's 0→3 ride.
                 if (Queued >= 0 && Select(ride, helena, Queued)) Queued = -1;

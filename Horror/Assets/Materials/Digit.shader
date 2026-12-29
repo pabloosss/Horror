@@ -2,7 +2,7 @@ Shader "Winda/Numer"
 {
     Properties
     {
-        _Digit ("Cyfra", Range(0,4)) = 0
+        _Digit ("Cyfra", Range(0,7)) = 0
         _Glow ("Podświetlenie", Range(0,1)) = 0
     }
     SubShader
@@ -41,15 +41,12 @@ Shader "Winda/Numer"
                 float2 vertical = float2(.034,.12);
                 float mask = 0;
                 if (n==1) p.x+=.125;
-                if (n!=1 && n!=4)
-                {
-                    mask += bar(p,float2(0, .32),horizontal);
-                    mask += bar(p,float2(0,-.32),horizontal);
-                }
-                if (n>1) mask += bar(p,float2(0,0),horizontal);
-                if (n==0 || n==4) mask+=bar(p,float2(-.18, .16),vertical);
-                if (n==0 || n==2) mask+=bar(p,float2(-.18,-.16),vertical);
-                mask+=bar(p,float2(.18,.16),vertical);
+                if (n!=1 && n!=4) mask += bar(p,float2(0, .32),horizontal);
+                if (n!=1 && n!=4 && n!=7) mask += bar(p,float2(0,-.32),horizontal);
+                if (n>1 && n!=7) mask += bar(p,float2(0,0),horizontal);
+                if (n==0 || n==4 || n==5 || n==6) mask+=bar(p,float2(-.18, .16),vertical);
+                if (n==0 || n==2 || n==6) mask+=bar(p,float2(-.18,-.16),vertical);
+                if (n!=5 && n!=6) mask+=bar(p,float2(.18,.16),vertical);
                 if (n!=2) mask+=bar(p,float2(.18,-.16),vertical);
                 float3 glass = lerp(float3(.080,.083,.086),float3(.35,.19,.052),_Glow);
                 float3 ink = lerp(float3(.88,.85,.77),float3(1,.75,.32),_Glow);

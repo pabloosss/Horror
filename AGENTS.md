@@ -9,7 +9,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · Na [nocnej zmianie](Horror/README.md#nocna-zmiana) gracz obsługuje zwykłe kursy. Pierwsze trzy są spokojne. Potem anomalię od kolejnej oddziela 3–6 zwyczajnych kursów. Dwa pierwsze odstępstwa dotyczą czasu ruchu lub niezamówionego postoju. **K** otwiera [22 próby](Horror/README.md#konsola-administratora). [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
+**Aktualny etap** · Na [nocnej zmianie](Horror/README.md#nocna-zmiana) gracz obsługuje zwykłe kursy. Pierwsze trzy są spokojne. Potem anomalię od kolejnej oddziela 3–6 zwyczajnych kursów. Dwa pierwsze odstępstwa dotyczą czasu ruchu lub niezamówionego postoju. **G** otwiera [księgę gości](Horror/README.md#księga-gości). **K** otwiera [26 prób](Horror/README.md#konsola-administratora). [Ocena z kamery gracza w Play](ANIMACJE.md#testy-w-unity) pozostaje otwarta.
 
 ## Jak ma wyglądać nocna zmiana
 
@@ -17,7 +17,7 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 - Obserwacja jest dobrowolna. W kabinie biznesmen zerka na zegarek. Jego ludzkie odbicie spóźnia gest o 0,88 s. W innym kursie Helena już wychodzi, a jej odbicie jeszcze przez moment patrzy na operatora. W zwykłej grze żadna podpowiedź nie zapowiada anomalii.
 - Gracz decyduje, gdzie patrzy. Kiedy obserwuje lustro, może przeoczyć zmianę w korytarzu. Dźwięk kroku lub pukanie daje mu powód, by się odwrócić.
 - Na tym etapie nie ma walki, śmierci gracza ani kar za przegapienie zdarzenia. Winda sama wznawia kurs po dodatkowym postoju. Jeśli w korytarzu ktoś jest, gracz może ponownie nacisnąć podświetlone piętro i wcześniej odjechać.
-- Na zwykłej zmianie losowanie następuje dopiero po wysiadaniu i zamknięciu drzwi. Błędne przystanki zachowują cel i pasażera. Stałe trasy oraz zaproszenie Heleny przez E/Q służą do prób w konsoli.
+- Na zwykłej zmianie losowanie następuje dopiero po wysiadaniu i zamknięciu drzwi. Błędne przystanki zachowują cel i pasażera. Zaproszenie Heleny przez E/Q służy do prób w konsoli.
 
 ## Gdzie pracować
 
@@ -25,10 +25,12 @@ Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy 
 
 | Obszar | Gdzie zacząć w [Horror/Assets/Code](Horror/Assets/Code) |
 | --- | --- |
-| Nocna zmiana | `NightShift` pamięta piętra obojga gości, dobiera trasę i pilnuje odstępów między anomaliami. Warianty `LateWatch`, `LateExit`, `Uncalled` oraz późniejszy `Occupied` sprawdzisz przez **K → 19–22**. Przed zmianą rytmu uruchom **Hotel → Sprawdź nocną zmianę**. |
+| Nocna zmiana | `PassengerRoster` zawiera profile, piętra zamieszkania, plany wyjść i terminy wezwań. `NightShift` steruje odbiorem, celem i losowaniem anomalii. `GuestBook` wyświetla te same dane pod **G**. Warianty `LateWatch`, `LateExit`, `Uncalled` oraz późniejszy `Occupied` sprawdzisz przez **K → 19–22**. Przed zmianą rytmu uruchom **Hotel → Sprawdź nocną zmianę**. |
 | Jazda, drzwi, panel i kamera gracza | `LiftMotion` oblicza przebieg kursu. `LiftStation` obsługuje scenę i wejście gracza. `OperatorAvatar` ustawia głowę i tułów. |
 | Lustro | `CabinMirror` renderuje tę samą kabinę drugą kamerą. `MirrorActor` rozdziela widoczność modeli. |
 | Biznesmen | `BusinessCue` steruje kursem. `BusinessPassenger` próbkuje oba FBX, `WatchGesture` synchronizuje zegarek, a `BusinessAnomalies` steruje oczami i palcami w lustrze. [Opis eksportu](ANIMACJE.md#biznesmen). |
+| Marian | `MarianPassenger` próbkuje oba szkielety z jednego zegara. `NightShift.Marian` korzysta z osobnego `BusinessCue` o czasie przejścia 152/30 s. Porównaj **K → 23** (Negatyw) i **K → 24** (zwykły kurs). |
+| Księga i piętra | `PassengerRoster.Sorted` to wspólna lista gości dla gry, księgi i prób 24–26. Portrety znajdują się w `Resources/Ksiega`. Winda ma 8 przystanków (0–7). Po zmianie przycisków sprawdź też tablice w `Winda.unity`, numery, drzwi i korytarze. |
 | Głosy gości | `PassengerLines` dostarcza te same słowa do napisów i mowy. `PassengerVoice` odtwarza kwestie przy głowie pasażera. `PolishSpeech` korzysta z polskich głosów Windows w pamięci, bez zapisu wzorca i nagrań. Helena wymaga głosu kobiecego. Przy braku odpowiedniego głosu pozostają napisy. |
 | [Nasłuchujący](ANIMACJE.md#nasłuchujący) | `ListenerCue` reaguje na pierwszą prośbę biznesmena (`BusinessCue.Asked`), także przy samych napisach. `ListenerModel` odtwarza klipy szarży, a `CorridorEncounter` steruje krokami i światłem. Wariant zachowuje zwykłe odbicie pasażera. Sprawdź przez **Hotel → Sprawdź Nasłuchującego** i **K → Nasłuchujący**. |
 | [Echo przycisków](Horror/README.md#echo-przycisków) | Tylko w konsoli. `LiftMotion.Echo` zbiera rytm, `ListenerModel.AtDoor` łączy klip `Podejscie` z pukaniem, a `CorridorEncounter` steruje dźwiękiem i światłem. Sprawdź **K → 18 Echo przycisków** i **Hotel → Sprawdź echo przycisków**. |

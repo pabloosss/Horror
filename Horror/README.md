@@ -6,18 +6,34 @@
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Na parterze do kabiny wchodzi [biznesmen](#biznesmen). Poczekaj na prośbę o piętro, np. „Dobry wieczór. Na trzecie, proszę.” Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–4**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
+3. Na parterze do kabiny wchodzi [biznesmen](#biznesmen). Poczekaj na słowa „Dobry wieczór. Na czwarte, proszę.” Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
 4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Pusta winda sama pojedzie po kolejnego gościa.
 
 ## Nocna zmiana
 
-Biznesmen i Helena jeżdżą na zmianę. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
+Zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-**Pierwsze trzy kursy są spokojne.** W lustrze widać dokładnie ruchy pasażerów. Biznesmen mruga, oddycha, rozgląda się i sprawdza godzinę. Helena zerka na panel i lekko przenosi ciężar ciała przy ruszaniu. Oboje mają po osiem zestawów kwestii. Windows odczytuje je lokalnie, jeśli ma odpowiedni polski głos. Helena korzysta z głosu kobiecego. Bez głosu pozostają napisy.
+**Pierwsze trzy kursy są spokojne.** W lustrze widać dokładnie ruchy pasażerów. Biznesmen mruga, oddycha, rozgląda się i sprawdza godzinę. Helena zerka na panel i lekko przenosi ciężar ciała przy ruszaniu. Marian poprawia postawę, patrzy na wskaźnik pięter i na aparat. Goście korzystają z ośmiu zestawów kwestii i czasem wspominają o celu wizyty na wyższych piętrach. Windows odczytuje je lokalnie, jeśli ma odpowiedni polski głos. Helena korzysta z głosu kobiecego. Bez głosu pozostają napisy.
 
-**Między anomaliami jest 3–6 spokojnych kursów.** Dwa pierwsze zdarzenia są subtelne. Może spóźnić się gest w lustrze lub winda może zatrzymać się bez wezwania. Później w grę wchodzą przemiana Heleny, pozostawione odbicie i Nasłuchujący. Dopiero po wcześniejszym pustym przystanku winda może też otworzyć się na korytarz z potworem. Pasażer jedzie dalej do swojego celu. Za przeoczenie zdarzenia nie ma kary.
+**Między anomaliami jest 3–6 spokojnych kursów.** Dwa pierwsze zdarzenia są subtelne. Może spóźnić się gest w lustrze lub winda może zatrzymać się bez wezwania. Później w grę wchodzą przemiana Heleny, pozostawione odbicie, Nasłuchujący i Negatyw Mariana. Podczas tej ostatniej anomalii człowiek pozostaje w kabinie, a jego spaczona postać pojawia się wyłącznie w lustrze przez cały kurs. Zmiana piętra lub odwrócenie wzroku nie losują nowego odbicia. Dopiero po wcześniejszym pustym przystanku winda może też otworzyć się na korytarz z potworem. Pasażer jedzie dalej do swojego celu. Za przeoczenie zdarzenia nie ma kary.
 
 **LiftStation → Nocna zmiana → Anomaly Chance** ustala szansę pierwszego losowania po spokojnych kursach. Na początku są trzy takie kursy, po każdym zdarzeniu trzy lub cztery. Domyślna szansa wynosi 30% i przy kolejnych próbach rośnie o 20 punktów procentowych. Po sześciu spokojnych kursach kolejny zawiera anomalię. **0** wyłącza zdarzenia, a **100** uruchamia je przy pierwszym dopuszczonym losowaniu. Pomyłki gracza nie zmieniają harmonogramu.
+
+## Księga gości
+
+Wciśnij **G** podczas nocnej zmiany. Wybierz portret myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
+
+Lewa strona zawiera spis według piętra zamieszkania. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy.
+
+| Gość | Mieszka na piętrze | Jeździ też na | Powód wyjazdu |
+| --- | --- | --- | --- |
+| Marian | 2 | 0 i 7 | Odbiera klucze w recepcji, z góry fotografuje miasto. |
+| Helena | 3 | 0 i 5 | Pyta w recepcji o listy i odwiedza siostrę. |
+| Biznesmen | 4 | 0 i 6 | Dzwoni z recepcji i jeździ na spotkania. |
+
+Każdy gość wraca po wizycie na swoje piętro. Kolejny termin liczy się od chwili, gdy wysiądzie i zamkną się drzwi. Pobyt w recepcji trwa 10 minut czasu gry. Marian spędza w pokoju 31 minut i na górze 16, Helena odpowiednio 38 i 22, a biznesmen 27 i 19. Minuta na zegarze to dwie sekundy gry. Pusta winda skraca przerwę do kolejnego wezwania.
+
+Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najstarsze dostępne wezwanie i unika zabierania tej samej osoby dwa razy z rzędu. Gdy po pustym przystanku ma nastąpić subtelny gest, pierwszeństwo ma Helena lub biznesmen. Odłożone wezwanie Mariana zachowuje swoją godzinę.
 
 ## Konsola administratora
 
@@ -32,8 +48,10 @@ Biznesmen i Helena jeżdżą na zmianę. Pusta winda wraca po każdego z nich na
 | 20 Jeszcze nie wysiadła | Po wejściu Heleny wybierz **0**. Przy wysiadaniu jej odbicie spogląda na gracza i rusza 0,95 s później. |
 | 21 Pusty przystanek | Wybierz **4**. Na **2** drzwi otworzą się na 2,4 s. Przycisk **4** nadal świeci. Nikt nie wsiada. |
 | 22 Ktoś tam jest | Powtórz tę samą trasę. Tym razem na piętrze **2** porównaj korytarz z odbiciem. Ponownie wybierz **4**, by zamknąć drzwi, albo poczekaj 4,8 s na odjazd. |
+| 23 Marian — Negatyw | Po prośbie o piętro porównaj **F** i **R**. Wybierz **2**. Tylko odbicie Mariana ma zmienioną twarz i dłonie. |
+| 24–26 Zwykłe kursy | Na parterze wsiada Marian (24), Helena (25) lub biznesmen (26). Wybierz odpowiednio **2**, **3** lub **4**. Błędny przystanek wywoła przypomnienie. |
 
-W próbach Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. Stałe trasy poniżej dotyczą prób pod **K**.
+W próbach 1–5 Heleny oraz korytarzy na piętrach 1, 2 i 4 winda zaczyna tuż przed dojazdem. W próbach dłoni, spojrzenia i zegarka biznesmen już stoi na swoim miejscu. **Wsiadanie i wyjście** odtwarza cały kurs **0 → 4**. Stałe trasy poniżej dotyczą prób pod **K**.
 
 ## Echo przycisków
 
@@ -86,20 +104,20 @@ Do powtórek biegu użyj **K → Zszyty między pokojami**, a następnie **B**. 
 
 | Klawisz | Działanie |
 | --- | --- |
-| Kliknięcie przycisku w kabinie lub cyfry 0–4 | Po prośbie pasażera wybierz piętro. Na dodatkowym postoju z potworem ponowne wybranie celu przyspiesza odjazd |
+| Kliknięcie przycisku w kabinie lub cyfry 0–7 | Po prośbie pasażera wybierz piętro. Na dodatkowym postoju z potworem ponowne wybranie celu przyspiesza odjazd |
 | K | Otwórz konsolę lub wróć bez przerywania kursu |
 | Backspace | Powtórz aktywny test |
 | E lub Q | W próbie „Dwie na raz” pod **K** wpuść pasażerkę albo zamknij drzwi |
 | F lub kliknięcie tafli | Spójrz w lustro lub wróć do drzwi |
 | B | W teście Zszytego na parterze powtórz bieg między pokojami |
-| G | W teście korytarza przy otwartych drzwiach wywołaj szarżę |
+| G | Podczas zmiany i prób kursu pasażera otwórz księgę gości. W teście korytarza przy otwartych drzwiach wywołaj szarżę |
 | T | Wywołaj gest z zegarkiem, gdy pasażer odpoczywa i nie trwa spotkanie ze Zmiennikiem |
 | Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie |
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi i panel |
 
 ## Edycja sceny
 
-W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają pięć przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe.
+W hierarchii są dwie główne grupy. **Winda** zawiera kabinę, kamerę, wskaźnik i panel. **Piętra** zawierają osiem przystanków oddalonych od siebie o 3,2 m. Każdy ma własny korytarz i drzwi szybowe. Panel ma dwa przyciski w rzędzie. Od dołu są to pary 0/1, 2/3, 4/5 i 6/7. Na piętrze 5 korytarz jest w kolorze ochry, na 6 ma chłodne światło, a na 7 ciemniejszą okładzinę.
 
 W komponencie `LiftStation` można zmienić czas otwierania drzwi, prędkość jazdy i pole widzenia przy zaglądaniu w lustro. Na obiekcie **Winda → Kabina → Zmiennik** ustawiasz cztery różne piętra. W komponencie `CorridorEncounter` pola **Charge Floor** i **Stalk Floor** odpowiadają za szarżę i podejścia. **Pair Floor** wybiera piętro pielęgniarki i pajęczaka. W `MirrorEncounter` pole **Event Floor** określa piętro zdarzenia w lustrze.
 
@@ -111,7 +129,7 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. W zwykłej grze w obu widokach zachowuje ludzką twarz, również gdy w lustrze spóźnia gest. Demoniczne odbicie od pierwszego kroku do wyjścia możesz obejrzeć w próbach **6–9** pod **K**.
 
-**Głos biznesmena w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
+**Głosy biznesmena i Mariana w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
 
 Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje męski. Jeśli dostępny jest tylko żeński, obniża jego brzmienie. Przy braku polskiego głosu lub na innych platformach pozostają napisy. Synteza odbywa się w pamięci, bez zapisywania głosu i plików audio.
 

@@ -14,7 +14,7 @@ namespace Winda
         [SerializeField] Material porter;
         [SerializeField] Transform farMark, closeMark;
         [SerializeField] AudioClip knock, electric, breath, shock;
-        [SerializeField, Range(0, 4)] int eventFloor = 3;
+        [SerializeField, Range(0, PassengerLines.FloorCount - 1)] int eventFloor = 3;
 
         Transform apparition;
         PorterModel actor;
@@ -41,7 +41,7 @@ namespace Winda
         {
             return station && mirror && mirror.Ready() && ceilingLight && lampCover &&
                 lampCover.sharedMaterial && porter && porter.mainTexture && farMark && closeMark &&
-                knock && electric && breath && shock && eventFloor >= 0 && eventFloor < 5;
+                knock && electric && breath && shock && eventFloor >= 0 && eventFloor < PassengerLines.FloorCount;
         }
 
         // Leave the rear edge of the mirror free for the raised hand on either side.

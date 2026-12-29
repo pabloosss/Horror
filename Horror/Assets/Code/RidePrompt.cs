@@ -46,9 +46,9 @@ namespace Winda
             if (Event.current.type != EventType.Repaint || echo.Time < .65f || echo.Closing >= 0f) return;
             if (focused) Caption("[ R ]   Drzwi", .91f, .75f, false);
             else if (echo.Count == 0)
-                Caption("[ 0–4 ]   Naciśnij przycisk lub zachowaj ciszę", .91f, .75f, false);
+                Caption("[ 0–7 ]   Naciśnij przycisk lub zachowaj ciszę", .91f, .75f, false);
             else if (echo.Accepting)
-                Caption("[ 0–4 ]   Wystukaj rytm", .91f, .75f, false);
+                Caption("[ 0–7 ]   Wystukaj rytm", .91f, .75f, false);
         }
 
         public void DrawListenerTest(BusinessCue cue, LiftMotion lift)

@@ -13,7 +13,7 @@ namespace Winda
         [SerializeField] Material uniform, lampMaterial;
         [SerializeField] Transform[] halls;
         [SerializeField] AudioClip heel, breath, electric, shock;
-        [SerializeField, Range(0, 4)] int chargeFloor = 1, stalkFloor = 4, pairFloor = 2;
+        [SerializeField, Range(0, PassengerLines.FloorCount - 1)] int chargeFloor = 1, stalkFloor = 4, pairFloor = 2;
 
         CorridorCue cue;
         readonly ListenerCue listening = new ListenerCue();
@@ -51,7 +51,7 @@ namespace Winda
         {
             if (!station || !mirror || !mirror.Viewer || !mirrorEncounter || !uniform ||
                 !uniform.mainTexture || !lampMaterial || !heel || !breath || !electric || !shock ||
-                halls == null || halls.Length != 5 || chargeFloor == stalkFloor ||
+                halls == null || halls.Length != PassengerLines.FloorCount || chargeFloor == stalkFloor ||
                 pairFloor == chargeFloor || pairFloor == stalkFloor || pairFloor == mirrorEncounter.EventFloor ||
                 chargeFloor == mirrorEncounter.EventFloor || stalkFloor == mirrorEncounter.EventFloor)
                 return false;

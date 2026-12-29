@@ -10,16 +10,19 @@ namespace Winda
     {
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
         readonly AudioSource source;
-        readonly bool female;
+        readonly bool female, marian;
+        readonly string speaker;
         Task<(PolishSpeech wave, string error)> pending;
         string prepared;
         bool play, warned, spoke;
         AudioClip clip;
 
-        public PassengerVoice(Transform head, bool female = false)
+        public PassengerVoice(Transform head, bool female = false, bool marian = false)
         {
             this.female = female;
-            source = new GameObject(female ? "Helena — głos" : "Biznesmen — głos").AddComponent<AudioSource>();
+            this.marian = marian;
+            speaker = female ? "Helena" : marian ? "Marian" : "Biznesmen";
+            source = new GameObject(speaker + " — głos").AddComponent<AudioSource>();
             source.transform.SetParent(head, false);
             source.playOnAwake = false;
             source.spatialBlend = .64f;
@@ -89,16 +92,16 @@ namespace Winda
             ForgetPending();
             if (ready.wave == null)
             {
-                if (!warned) Debug.LogWarning((female ? "Helena" : "Biznesmen") + " korzysta z napisów. " + ready.error);
+                if (!warned) Debug.LogWarning(speaker + " korzysta z napisów. " + ready.error);
                 warned = true;
                 return;
             }
             var wave = ready.wave;
             ClearClip();
-            clip = AudioClip.Create(female ? "Kwestia Heleny" : "Kwestia biznesmena", wave.Samples.Length / wave.Channels,
+            clip = AudioClip.Create(speaker + " — kwestia", wave.Samples.Length / wave.Channels,
                 wave.Channels, wave.Rate, false);
             clip.SetData(wave.Samples, 0);
-            source.pitch = female ? 1f : wave.Male ? .98f : .86f;
+            source.pitch = female ? 1f : marian ? (wave.Male ? .93f : .83f) : (wave.Male ? .98f : .86f);
             source.clip = clip;
             source.Play();
         }
@@ -129,7 +132,7 @@ namespace Winda
             if (clip) ClearClip();
         }
 #else
-        public PassengerVoice(Transform head, bool female = false) { }
+        public PassengerVoice(Transform head, bool female = false, bool marian = false) { }
         // Subtitles still trigger the encounter when speech isn't available.
         public void Tick(BusinessCue cue, NightShift shift, TestEvent test) => cue.TakeLine(shift, test);
         public void Tick(HelenaCue cue, NightShift shift) { }

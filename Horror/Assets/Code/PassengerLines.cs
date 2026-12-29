@@ -3,7 +3,8 @@ namespace Winda
     // One source of text for subtitles and the local speech synthesizer.
     public static class PassengerLines
     {
-        static readonly string[] Floors = { "parter", "pierwsze", "drugie", "trzecie", "czwarte" };
+        public const int FloorCount = 8;
+        static readonly string[] Floors = { "parter", "pierwsze", "drugie", "trzecie", "czwarte", "piąte", "szóste", "siódme" };
         static readonly (string request, string reminder, string thanks)[] Lines = {
             ("Dobry wieczór. Na {0}, proszę.", "To nie tutaj. Na {0}, proszę.", "Dziękuję. Dobrej nocy."),
             ("Na {0}, jeśli można.", "Przepraszam, ja na {0}.", "Dziękuję."),
@@ -17,8 +18,14 @@ namespace Winda
 
         public static int Count => Lines.Length;
 
-        public static string Request(int floor, int line, bool wrong) =>
-            string.Format(wrong ? Lines[line].reminder : Lines[line].request, Floors[floor]);
+        public static string Request(int floor, int line, bool wrong)
+        {
+            // The same wording reaches the subtitle and the speech preloader.
+            if (!wrong && line % 2 == 0)
+                foreach (var guest in PassengerRoster.Sorted)
+                    if (guest.Visit == floor) return string.Format(guest.VisitLine, Floors[floor]);
+            return string.Format(wrong ? Lines[line].reminder : Lines[line].request, Floors[floor]);
+        }
 
         public static string Thanks(int line) => Lines[line].thanks;
     }

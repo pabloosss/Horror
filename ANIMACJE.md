@@ -4,7 +4,7 @@
 
 ## Marian i Negatyw
 
-[Zwykły pasażer i jego spaczona wersja](Horror/Assets/Resources/Marian) są gotowi do podłączenia. Nie występują jeszcze w puli kursów ani w konsoli **K**. [Podgląd całych postaci](Modele/Meshy/Marian/Podglad.jpg) i zbliżenie poniżej powstały po ponownym wczytaniu obu FBX w Blenderze.
+[Zwykły pasażer i jego spaczona wersja](Horror/Assets/Resources/Marian) korzystają z jednego zegara w [MarianPassenger](Horror/Assets/Code/MarianPassenger.cs). Porównaj **K → 24 Marian** z **K → 23 Marian — Negatyw**. Pasażer wsiada na parterze i prosi o piętro 2. W drugim teście aparat i ręce poruszają się równocześnie, ale **F** pokazuje zmienioną twarz i dłonie. **R** przywraca widok kabiny. [Podgląd całych postaci](Modele/Meshy/Marian/Podglad.jpg) i zbliżenie poniżej powstały po ponownym wczytaniu obu FBX w Blenderze.
 
 ![Twarze Mariana i Negatywu w tej samej klatce postoju](Modele/Meshy/Marian/Twarze.jpg)
 
@@ -17,7 +17,7 @@ Każda postać ma 1,75 m w pozie T i 40 644 trójkąty. [Wspólny szkielet źró
 | `Wyjscie` | 5,07 s | Obrót w stronę drzwi i przejście na korytarz |
 | `Chod` | 1 s | Pętla dwóch kroków w miejscu, do użycia przy prędkości 1 m/s |
 
-W Unity zachowaj pliki `.meta` i hierarchię. Import materiałów jest wyłączony tak jak u Heleny. Przy tworzeniu postaci przypisz do materiału teksturę `Marian/Marian_Kolor` lub `Marian/Negatyw_Kolor` o wymiarach 2048 × 2048. Trzy klipy kursu mają trasę zapisaną w biodrach w układzie kabiny. Na postoju środek rozstawu stóp wypada przy X = 0,80 m i Z = 0,19 m, z obrotem 173°. Odtwarzaj ten sam klip w tym samym czasie dla pasażera i jego odbicia. Sprawdź w trybie Play ustawienie przy lustrze oraz przejście przez drzwi z kamery operatora.
+W Unity zachowaj pliki `.meta` i hierarchię. Import materiałów jest wyłączony tak jak u Heleny. Przy tworzeniu postaci skrypt przypisuje do materiału teksturę `Marian/Marian_Kolor` lub `Marian/Negatyw_Kolor` o wymiarach 2048 × 2048. Trzy klipy kursu mają trasę zapisaną w biodrach w układzie kabiny. Na postoju środek rozstawu stóp wypada przy X = 0,80 m i Z = 0,19 m, z obrotem 173°. W zwykłym kursie obie kamery widzą człowieka. W wariancie `Negative` warstwa 10 pokazuje człowieka w kabinie, a 9 pokazuje Negatyw w lustrze. W obu widokach ten sam klip ma ten sam czas. Tylko człowiek mówi i wydaje dźwięk kroków. Sprawdź w trybie Play ustawienie przy lustrze oraz przejście przez drzwi z kamery operatora.
 
 Z katalogu głównego repozytorium uruchom w Blenderze 4.3.2 poniższe polecenia. Pierwsze odbudowuje oba modele i tekstury z lokalnych źródeł. Drugie można uruchomić osobno, żeby sprawdzić gotowe FBX, wagi kości, kontakt stóp z podłożem, przejścia i synchronizację.
 
@@ -71,13 +71,14 @@ W tym zdarzeniu oba komplety drzwi poruszają się razem. `LiftMotion.EchoPlayin
 | [Zjawa za ramieniem](Horror/Assets/Resources/Porter/PorterMesh.bytes) | [PorterModel](Horror/Assets/Code/PorterModel.cs) przypisuje wagi i tworzy w grze szkielet z dziewięcioma węzłami. Postać podnosi głowę, dociska dłoń do tafli lub odpowiada pukaniem. |
 | [Biznesmen](Horror/Assets/Resources/Guests/BiznesmenRuch.fbx) | 7823 trójkąty. Wchodzi, staje obok lustra, sprawdza godzinę i wychodzi za prawą framugę. |
 | [Odbicie biznesmena](Horror/Assets/Resources/Guests/BiznesmenDemon.fbx) | 19 887 trójkątów. Wspólny ruch 52 kości, osobna geometria oczu, paszczy i pazurów oraz [tekstura 2048 × 2048](Horror/Assets/Resources/Guests/BiznesmenDemon_Kolor.png). |
+| [Marian i Negatyw](Horror/Assets/Resources/Marian) | Po 40 644 trójkąty, 59 kości i znaczników, cztery klipy Legacy i osobna tekstura 2048 × 2048. |
 | [Operator](Horror/Assets/Resources/Operator) | Oddzielne siatki głowy i tułowia obracają się zgodnie z kamerą. Głowę widać tylko w lustrze. |
 
 ## Nocna zmiana
 
 [NightShift](Horror/Assets/Code/NightShift.cs) zaczyna od spokojnego kursu z biznesmenem na parterze. Pasażer wsiada sam. Kiedy zajmie miejsce, [na ekranie pojawia się prośba o piętro](Horror/Assets/Code/RidePrompt.cs). Na błędnym przystanku gość zostaje w kabinie i przypomina cel. Na właściwym dziękuje i wysiada.
 
-Po wyjściu i zamknięciu drzwi `NightShift` zapamiętuje piętro gościa. Następne wezwanie tej osoby przychodzi z tego samego piętra. [Zasady losowania](Horror/README.md#nocna-zmiana) zostawiają 3–6 spokojnych kursów pomiędzy anomaliami. Przy błędnym wyborze pasażer ponawia prośbę tylko raz na przystanku. Podczas dodatkowego postoju nie powtarza jej wcale.
+Po wyjściu i zamknięciu drzwi [PassengerRoster](Horror/Assets/Code/PassengerRoster.cs) zapamiętuje piętro gościa oraz wyznacza godzinę jego kolejnego wezwania. Następne wezwanie tej osoby przychodzi z tego samego piętra. [Zasady losowania](Horror/README.md#nocna-zmiana) zostawiają 3–6 spokojnych kursów pomiędzy anomaliami. Przy błędnym wyborze pasażer ponawia prośbę tylko raz na przystanku. Podczas dodatkowego postoju nie powtarza jej wcale.
 
 W trakcie zwykłego kursu `BusinessPassenger` nakłada na pozę oddech, przeniesienie ciężaru, skinienie i spojrzenie na operatora. W `LateWatch` drugi ludzki szkielet odtwarza gest z opóźnieniem 0,88 s. `HelenaPassenger` dodaje skinienie, rzut oka na numer lub panel i reakcję na ruch windy. W `LateExit` kopia w lustrze rusza 0,95 s po Helenie. Kroki słychać tylko przy rzeczywistej postaci.
 
@@ -173,6 +174,8 @@ Otwórz [Winda.unity](Horror/Assets/Scenes/Winda.unity). Poza trybem Play urucho
 | **K → Pukanie z drugiej strony**, potem Dwie na raz | Przed otwarciem drzwi sprawdź pukanie i pusty korytarz. Przy podwójnej postaci sprawdź **E**, powtórz przez **Backspace**, wybierz **Q**, następnie **0 → 3** i **F**. |
 | **K → Odbicie zostaje**. Wybierz **0**. Potem sprawdź Nie ta ręka. | Po wyjściu kobiety jedź na 1. piętro. Demon powinien zostać aż do przyjazdu. W kolejnym teście porównaj długość, ruch i powrót ręki po **F** i **R**. |
 | **K → Echo przycisków**. Wystukaj **2, 2… 4**, powtórz próbę bez naciskania przycisków. | Porównaj rytm, światła panelu, widok przez szczelinę i piętro docelowe. Włącz pauzę w trakcie, wróć do gry i przerwij próbę przez **Backspace**. Sprawdź też **Hotel → Sprawdź echo przycisków**. |
+| **K → 23** i **K → 24** | Przełączaj **F/R** podczas wejścia, prośby i wyjścia. Wybierz 1, zaczekaj na przypomnienie i wybierz 2. Tylko w próbie 23 w lustrze ma być Negatyw. Upewnij się, że obie wersje stawiają stopy w tych samych miejscach. |
+| **G** podczas zwykłego kursu | Zobacz trzy portrety, wybierz gościa i wróć przez **Esc**. Sprawdź zatrzymanie czasu i dźwięku oraz wznowienie tej samej animacji. W czasie jazdy na piętra 5–7 obserwuj panel i numery na korytarzu. |
 | **K → Nasłuchujący**. Po pełnej próbie wybierz **4** podczas szarży, a potem powtórz z błędnym piętrem. | Sprawdź ruch głowy, pięć kroków, dłoń przy progu, reakcję na zamykanie drzwi i przywrócenie światła. Po pomyłce pasażer powtarza prośbę, ale potwór nie wraca. Zegar zdarzenia sprawdza **Hotel → Sprawdź Nasłuchującego**. |
 | **K → Zszyty między pokojami**. Po 4 s naciśnij **B**. | Zobacz, czy skrzydła otwierają się przed biegiem, czy w obu kierunkach głowa obraca się ku windzie i czy słychać sześć kroków oraz trzask po drugiej stronie. Przerwij odjazdem i sprawdź drzwi, światła i dźwięk. |
 | **K → Szarża Zmiennika**. Po zakończeniu jedź na parter i naciśnij **G**. | Krótki i długi rozbieg środkiem drzwi. Zmiennik przyspiesza, pracuje ramionami i pochyla się przy framudze. Porównaj kontakt stóp z cieniem i odgłosem butów. |

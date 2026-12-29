@@ -41,6 +41,8 @@ namespace Winda
                 }
                 HelenaPassenger.Check(stage, material);
                 BusinessPassenger.Check(stage, material);
+                MarianPassenger.Check(stage, material);
+                GuestBook.CheckResources();
                 if (!ListenerModel.Ready()) throw new InvalidOperationException("Brak modelu, tekstury lub klipów Nasłuchującego.");
                 var listener = new ListenerModel(stage,material);
                 listener.Pose(ListenerCue.Phase.Listening,ListenerCue.Listen);

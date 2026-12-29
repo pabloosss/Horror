@@ -59,7 +59,9 @@ namespace Winda
         MirrorEncounter pane;
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
-        public bool AdminOpen => console.Open;
+        readonly GuestBook book = new GuestBook();
+        public bool AdminOpen => console.Open || book.Open;
+        MarianPassenger marian;
         public bool MirrorFocused => lookingAtMirror && focus > .85f;
         BusinessPassenger guest;
         bool businessReady;
@@ -117,14 +119,17 @@ namespace Winda
                 helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
                 cue = new HelenaCue();
             }
+            if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
+                marian = new MarianPassenger(cabin, mirror);
+            else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, oba FBX, klipy i tekstury.", this);
             StartShift();
         }
 
         void StartShift()
         {
-            if (businessReady || cue != null)
+            if (businessReady || cue != null || marian != null)
                 Shift = new NightShift(motion, businessReady ? Business : null, cue,
-                    anomalyChance, new System.Random(), pane ? pane.EventFloor : 3);
+                    anomalyChance, new System.Random(), pane ? pane.EventFloor : 3, hasMarian: marian != null);
         }
 
         public bool Ready()
@@ -132,7 +137,7 @@ namespace Winda
             if (!cabin || !eyes || !indicator || !doors.left || !doors.right ||
                 !mirrorGlass || !mirrorView || mirrorView.parent != cabin ||
                 keys == null || faces == null || landings == null ||
-                keys.Length != 5 || faces.Length != keys.Length || landings.Length != keys.Length)
+                keys.Length != PassengerLines.FloorCount || faces.Length != keys.Length || landings.Length != keys.Length)
                 return false;
             for (int i = 0; i < keys.Length; i++)
                 if (!keys[i] || !faces[i] || !landings[i].left || !landings[i].right)
@@ -150,6 +155,7 @@ namespace Winda
         void BeginTest(TestEvent id)
         {
             // Clear the previous scene effects before replacing the clocks.
+            marian?.Hide();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
@@ -162,7 +168,7 @@ namespace Winda
             cue = helenaPassenger != null ? new HelenaCue(id) : null;
             Shift = null;
             if (id == TestEvent.None) StartShift();
-            else Shift = TestPlan.Begin(id, motion, Business, cue, businessReady);
+            else Shift = TestPlan.Begin(id, motion, Business, cue, businessReady, marian != null);
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
@@ -175,6 +181,8 @@ namespace Winda
 
         void Update()
         {
+            // In standalone corridor rehearsals G retains its existing charge shortcut.
+            if (!console.Open && (book.Open || Shift != null) && book.Handle()) return;
             if (console.Handle(out var selected))
             {
                 if (selected.HasValue) BeginTest(selected.Value);
@@ -229,15 +237,25 @@ namespace Winda
         void LateUpdate()
         {
             if (AdminOpen) return;
+            marian?.Pose(Shift);
             if (HelenaActive) helenaPassenger.Pose(cue, motion, Shift);
             helenaVoice?.Tick(cue, Shift);
         }
 
         void OnGUI()
         {
+            if (book.Open)
+            {
+                book.Draw(Shift);
+                return;
+            }
             if (!AdminOpen)
             {
-                if (Shift != null) prompt.Draw(Shift, motion, MirrorFocused);
+                if (Shift != null)
+                {
+                    prompt.Draw(Shift, motion, MirrorFocused);
+                    if (TestEvent == TestEvent.None && !lookingAtMirror) book.Hint(Shift);
+                }
                 else if (motion.EchoPlaying) prompt.DrawEcho(motion.Echo, MirrorFocused);
                 else if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
                 else helenaPassenger?.Hint(cue, motion);
@@ -248,10 +266,17 @@ namespace Winda
         void OnDisable()
         {
             console.Close();
+            book.Close();
+            marian?.Hide();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
         }
-        void OnDestroy() => helenaPassenger?.Dispose();
+        void OnDestroy()
+        {
+            book.Dispose();
+            marian?.Dispose();
+            helenaPassenger?.Dispose();
+        }
 
         public void FaceDoors()
         {

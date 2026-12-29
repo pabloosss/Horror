@@ -9,18 +9,20 @@ namespace Winda
     public sealed class NightShift
     {
         enum Stage { Pickup, Boarding, Riding, Uncalled, Exiting, Pause }
+        public const float MarianDuration = 152f / 30f;
         const int MinimumQuiet = 3;
         const float EmptyStopSeconds = 2.4f, CorridorSeconds = 4.8f;
         readonly LiftMotion lift;
         readonly BusinessCue man;
         readonly HelenaCue woman;
+        readonly PassengerRoster roster;
         readonly Random random;
         readonly int chance, mirrorFloor;
         readonly bool rehearsal;
         Stage stage;
-        bool businessman, wrong;
+        bool wrong;
         float age, delay, requestTime;
-        int otherGuest, hisLine = -1, herLine = -1, quiet, subtle;
+        int quiet, subtle;
         int rest = MinimumQuiet;
         bool hadEmptyStop;
         TestEvent previous;
@@ -29,7 +31,14 @@ namespace Winda
         public int Completed { get; private set; }
         public int Events { get; private set; }
         public TestEvent Variant { get; private set; }
-        public bool WaitingMan => stage == Stage.Pickup && businessman && lift.State == Door.Opening;
+        public PassengerProfile Passenger => roster.Current.Profile;
+        public BusinessCue Marian { get; }
+        BusinessCue Male => Passenger.Id == GuestId.Marian ? Marian : man;
+        bool IsHelena => Passenger.Id == GuestId.Helena;
+        bool Opening => stage == Stage.Pickup && lift.State == Door.Opening;
+        public bool WaitingMan => Opening && Passenger.Id == GuestId.Businessman;
+        public bool WaitingMarian => Opening && Passenger.Id == GuestId.Marian;
+        public float ExitBlend => lift.State == Door.Opening && lift.Current == Destination ? lift.DoorOpen : 0f;
         public bool Requesting => stage == Stage.Riding && lift.State == Door.Open;
         public bool Speaking => Requesting && requestTime < 2.8f;
         public bool WrongStop => Requesting && wrong;
@@ -38,12 +47,35 @@ namespace Winda
         public bool SayingThanks => stage == Stage.Exiting && age < 1.8f;
         public bool UncalledStop => stage == Stage.Uncalled;
         public bool CorridorStop => UncalledStop && Variant == TestEvent.Occupied;
-        public int Line => businessman ? hisLine : herLine;
+        public int Line => roster.Current.Line;
+        public int Minute => roster.Minute;
+        public static string Clock(int minutes)
+        {
+            int value = (22 * 60 + minutes) % (24 * 60);
+            return $"{value / 60:00}:{value % 60:00}";
+        }
+
+        public string Note(GuestId id)
+        {
+            var guest = roster.Find(id);
+            if (guest == null) return "Poza zmianą";
+            string at = guest.Landing == 0 ? "Parter" : $"Piętro {guest.Landing}";
+            if (guest != roster.Current || stage == Stage.Pause)
+            {
+                if (rehearsal && Completed > 0) return at + "   ·   koniec kursu";
+                return at + (guest.Due <= Minute ? "   ·   czeka na windę" : "   ·   wezwanie o " + Clock(guest.Due));
+            }
+            if (stage == Stage.Pickup) return at + "   ·   winda w drodze";
+            if (stage == Stage.Boarding) return at + "   ·   wsiada";
+            if (stage == Stage.Exiting) return "Wysiada";
+            return Destination == 0 ? "W kabinie   ·   na parter" : $"W kabinie   ·   na piętro {Destination}";
+        }
 
         public NightShift(LiftMotion lift, BusinessCue man, HelenaCue woman, int chancePercent,
-                          Random random, int mirrorFloor = 3, TestEvent rehearsal = TestEvent.None)
+                          Random random, int mirrorFloor = 3, TestEvent rehearsal = TestEvent.None,
+                          bool hasMarian = false)
         {
-            if (man == null && woman == null) throw new ArgumentException("Brak pasażerów.");
+            roster = new PassengerRoster(man != null, woman != null, hasMarian);
             if (lift.Count < 2) throw new ArgumentException("Potrzebne są co najmniej dwa piętra.");
             this.lift = lift;
             this.man = man;
@@ -51,26 +83,10 @@ namespace Winda
             this.random = random;
             chance = chancePercent;
             this.mirrorFloor = mirrorFloor;
-            businessman = man != null;
-            otherGuest = woman != null && man != null ? random.Next(1, lift.Count) : -1;
+            if (hasMarian) Marian = new BusinessCue(MarianDuration);
             this.rehearsal = rehearsal != TestEvent.None;
-            Variant = rehearsal;
+            Variant = rehearsal == Passenger.Test ? TestEvent.None : rehearsal;
             Board();
-        }
-
-        // Hotel traffic favours the lobby. Keep the two guests at different
-        // landings so we never drop one off in front of an invisible second guest.
-        int PickFloor(bool longerTrip)
-        {
-            int from = lift.Current;
-            bool Eligible(int floor) => floor != from && floor != otherGuest &&
-                (!longerTrip || Math.Abs(floor - from) > 1);
-            if (Eligible(0) && random.Next(2) == 0) return 0;
-            int choice = -1, count = 0;
-            for (int i = 0; i < lift.Count; ++i)
-                if (Eligible(i) && random.Next(++count) == 0) choice = i;
-            // Small test buildings can have just two floors.
-            return choice < 0 ? otherGuest : choice;
         }
 
         void Enter(Stage value)
@@ -81,28 +97,21 @@ namespace Winda
 
         void Board()
         {
-            Destination = rehearsal ? lift.Count - 1 : PickFloor(Variant == TestEvent.Uncalled);
-            // Keep each guest's last phrase out of the rotation.
-            int line = 0;
-            if (Completed != 0)
-            {
-                line = random.Next(PassengerLines.Count);
-                while (line == hisLine || line == herLine) line = (line + 1) % PassengerLines.Count;
-            }
+            Destination = roster.Destination;
+            // Small development scenes can omit the upper floors. Never
+            // ask the operator for the current floor or a non-existent button.
+            if (Destination >= lift.Count || Destination == lift.Current)
+                Destination = lift.Current == 0 ? Math.Min(lift.Count - 1, Passenger.Home) : 0;
+            roster.Current.Line = Completed == 0 ? 0 : roster.NewLine(random);
             wrong = false;
             requestTime = 0;
             delay = .24f + .38f * (float)random.NextDouble();
-            if (businessman)
+            if (IsHelena)
             {
-                hisLine = line;
-                man.Board(Destination);
-            }
-            else
-            {
-                herLine = line;
                 woman.Dispatch(Destination, Variant);
                 woman.Tick(0, lift, false);
             }
+            else Male.Board(Destination);
             Enter(Stage.Boarding);
         }
 
@@ -115,6 +124,7 @@ namespace Winda
             int choice = -1, count = 0;
             for (int i = 0; i < lift.Count; ++i)
                 if (i != lift.Current && i != Destination && i != mirrorFloor &&
+                    (Variant != TestEvent.Occupied || i <= 4) &&
                     random.Next(++count) == 0) choice = i;
             return choice;
         }
@@ -141,23 +151,31 @@ namespace Winda
             return true;
         }
 
+        bool EventDue()
+        {
+            if (chance <= 0 || quiet < rest) return false;
+            return quiet >= 6 || random.Next(100) < chance + 20 * (quiet - rest);
+        }
+
         TestEvent NextVariant()
         {
-            // A short, variable rest avoids synchronising every event with
-            // the same guest. At six quiet fares the next one is guaranteed.
-            if (chance <= 0 || quiet < rest) return TestEvent.None;
-            if (quiet < 6 && random.Next(100) >= chance + 20 * (quiet - rest)) return TestEvent.None;
-
-            // Establish a familiar routine before showing anything monstrous.
-            if (subtle >= 2 && random.Next(3) == 0)
+            // The first two anomalies of a shift are always subtle. The
+            // negative never gets a separate random roll on quiet journeys.
+            bool photographer = Passenger.Id == GuestId.Marian;
+            if (subtle >= 2 && (photographer || random.Next(3) == 0))
             {
                 subtle = 0;
+                if (photographer) return TestEvent.Negative;
                 if (hadEmptyStop && random.Next(3) == 0) return TestEvent.Occupied;
-                if (businessman) return TestEvent.Listener;
-                return random.Next(2) == 0 ? TestEvent.Helena : TestEvent.Remains;
+                if (!IsHelena) return TestEvent.Listener;
+                // The remnant lasts until the car moves to a different floor.
+                // Two guests can now be waiting in the same lobby.
+                return roster.Count > 1 && roster.Destination == Passenger.Home && random.Next(2) == 0
+                    ? TestEvent.Remains : TestEvent.Helena;
             }
             ++subtle;
-            var gesture = businessman ? TestEvent.LateWatch : TestEvent.LateExit;
+            if (photographer) return TestEvent.Uncalled;
+            var gesture = IsHelena ? TestEvent.LateExit : TestEvent.LateWatch;
             if (lift.Count >= 5 && previous != TestEvent.Uncalled &&
                 (previous == gesture || random.Next(3) == 0)) return TestEvent.Uncalled;
             return gesture;
@@ -165,12 +183,13 @@ namespace Winda
 
         void Finish()
         {
+            roster.Arrive(lift.Current);
             ++Completed;
             if (rehearsal) { Enter(Stage.Pause); return; }
             quiet = Variant == TestEvent.None ? quiet + 1 : 0;
-            // The other guest calls from the floor we last left them on.
-            if (man != null && woman != null) businessman = !businessman;
-            Variant = NextVariant();
+            bool due = EventDue();
+            roster.Next(random, due && subtle < 2 && previous == TestEvent.Uncalled);
+            Variant = due ? NextVariant() : TestEvent.None;
             if (Variant != TestEvent.None)
             {
                 previous = Variant;
@@ -184,23 +203,24 @@ namespace Winda
 
         public void Tick(float dt, bool watching)
         {
+            if (!rehearsal || Completed == 0) roster.Tick(dt);
             age += dt;
             if (woman != null && woman.Active) woman.Tick(dt, lift, watching);
-            if (man != null && man.Active) man.Tick(dt, lift, null);
+            if (!IsHelena && Male.Active) Male.Tick(dt, lift, null);
 
             switch (stage)
             {
                 case Stage.Pickup:
-                    if (lift.State == Door.Open || !businessman && lift.State == Door.Opening) Board();
+                    if (lift.State == Door.Open || IsHelena && lift.State == Door.Opening) Board();
                     break;
                 case Stage.Boarding:
                     // Give the guest time to settle before speaking.
-                    if (businessman ? man.State == Man.Riding && man.Time >= delay :
-                        woman.State == Woman.Riding && woman.Time >= delay) Enter(Stage.Riding);
+                    if (IsHelena ? woman.State == Woman.Riding && woman.Time >= delay :
+                        Male.State == Man.Riding && Male.Time >= delay) Enter(Stage.Riding);
                     break;
                 case Stage.Riding:
                     if (Requesting) requestTime += dt;
-                    if (man?.State == Man.Exiting || woman?.State == Woman.Exiting) Enter(Stage.Exiting);
+                    if (IsHelena ? woman.State == Woman.Exiting : Male.State == Man.Exiting) Enter(Stage.Exiting);
                     break;
                 case Stage.Uncalled:
                     if (lift.State != Door.Open) age = 0f;
@@ -208,14 +228,13 @@ namespace Winda
                         Enter(Stage.Riding);
                     break;
                 case Stage.Exiting:
-                    if (businessman && !man.Active && lift.State == Door.Open) lift.CloseAtStop();
+                    if (!IsHelena && !Male.Active && lift.State == Door.Open) lift.CloseAtStop();
                     if (lift.State == Door.Closed) Finish();
                     break;
                 case Stage.Pause:
                     if (rehearsal || age < delay) break;
-                    int stop = otherGuest < 0 ? PickFloor(false) : otherGuest;
-                    if (otherGuest >= 0) otherGuest = lift.Current;
-                    lift.Select(stop);
+                    roster.SkipIdle();
+                    lift.Select(Math.Min(lift.Count - 1, roster.Current.Landing));
                     Enter(Stage.Pickup);
                     break;
             }
