@@ -6,7 +6,13 @@
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 15 gestów i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki i intonację nagrania.
 
-**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 48 600 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. W obu kamerach widać tę samą postać na warstwie 0. Dopiero **K → Rozdziel** uruchamia osobną mimikę i przemianę w odbiciu.
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 48 600 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
+
+### Przemiana podczas jazdy
+
+[MirrorFlicker](Horror/Assets/Code/MirrorFlicker.cs) korzysta z czasu ruchu windy. [CabinFlicker](Horror/Assets/Code/CabinFlicker.cs) steruje plafonem i odtwarza pierwszy trzask z `Audio/electric`. Marian korzysta z dwóch egzemplarzy V2 na warstwach 10 i 9. Oba dostają tę samą pozę. Tylko odbicie przyjmuje kształt `Monster` i kieruje wzrok na `CabinMirror.VirtualEye`.
+
+Aby podłączyć kolejnego pasażera z parą gotowych modeli, dodaj [MirrorActor](Horror/Assets/Code/MirrorActor.cs) na wspólnym rodzicu obu modeli pod kabiną. Włącz **Flicker Only**, wybierz **Passenger** i przypisz **In Cabin** oraz **In Mirror**. Oba modele muszą mieć zgodny szkielet, skalę i unikalne nazwy kości, w tym `Neck`, `Head`, `EyeCentre` i `EyeAxis`. Model odbicia powinien zawierać tylko elementy wizualne. Komponent kopiuje pozę po animacji gościa, przed renderowaniem lustra.
 
 ![Marian V2 w Blenderze](Modele/Meshy/MarianV2/Podglad.jpg)
 
@@ -60,5 +66,5 @@ blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/helena.py
 ## Testy w Unity
 
 1. **Hotel → Sprawdź animacje szkieletowe** sprawdza oznaczenia, kontakt stóp, wychylenie głowy, ruch barków, powtarzalność gestu aparatu i przejście do wyjścia.
-2. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza trasę 24, przypomnienie po 10 sekundach i reakcje na błędne piętro.
+2. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza trasę 24, przypomnienie po 10 sekundach, reakcje na błędne piętro i przebieg próby 27 przy 24, 60 i 144 FPS.
 3. [Próba w windzie](Horror/Marian.md#próba-w-windzie) pozwala ocenić ruch i głos z perspektywy gracza w Play. Ta ocena pozostaje otwarta.

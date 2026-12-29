@@ -15,11 +15,11 @@
 
 Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-Obie kamery widzą te same gesty pasażerów. Wszystkie przejazdy są zwyczajne. [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
+Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
 ## Marian V3
 
-Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przypomina o sobie. Kiedy już zna operatora, czasem zagaduje w drodze na siódme piętro i kończy opowieść przy powrocie. Nastrój i narastające zmęczenie wpływają na gesty i dobór słów. V3 nie dodaje zdarzeń grozy.
+Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przypomina o sobie. Kiedy już zna operatora, czasem zagaduje w drodze na siódme piętro i kończy opowieść przy powrocie. Nastrój i narastające zmęczenie wpływają na gesty i dobór słów.
 
 [Karta Mariana](Marian.md) · [30 kwestii do ElevenLabs](Marian.md#kwestie-do-elevenlabs) · [Próba w grze](Marian.md#próba-w-windzie) · [Animacje V3](MarianV3.md)
 
@@ -41,11 +41,12 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
-**K** zatrzymuje grę i dźwięk oraz otwiera panel Mariana. W menu **Wszystkie próby** dostępna jest tylko próba 24. Pozostałe pozycje z tabeli wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
+**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbie 27 otwiera listę bezpośrednio. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
 | --- | --- |
 | 24 Marian | Seria z jednym gościem. Marian jedzie na 2, później na 7, wraca na 2 i jedzie do recepcji. Cykl powtarza się. |
+| 27 Migotanie światła | Jeden kurs z Marianem z parteru na 2. Światło na pewno zamigocze. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |
@@ -62,6 +63,15 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 - **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
 
 **K** wraca do gry z bieżącymi ustawieniami. Przy zamkniętym panelu **Backspace** powtarza wejście i pierwszą kwestię.
+
+### 27 Migotanie światła
+
+1. Wybierz **K → Wszystkie próby → 27 Migotanie światła** lub skorzystaj ze skrótu **K → Przemiana → Uruchom próbę 27**. Marian wsiądzie na parterze.
+2. Kiedy poprosi o drugie piętro, naciśnij **2**, następnie **F**. Przy błędnym wyborze próba poczeka, aż wybierzesz właściwe piętro.
+3. Podczas jazdy plafon przygaśnie 3 lub 4 razy. Każdemu przygaszeniu towarzyszy trzask. Marian w kabinie zachowuje się zwyczajnie. W lustrze coraz dłużej widać Negatyw, który za ostatnim razem patrzy prosto na operatora. Między mignięciami i przed otwarciem drzwi wraca zwykłe odbicie.
+4. **Backspace** powtarza próbę z nowym rytmem mignięć. **K → 24 Marian** przywraca zwykłą serię kursów.
+
+W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
 
 ## Sterowanie
 

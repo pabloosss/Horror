@@ -9,11 +9,12 @@ namespace Winda
         readonly struct Entry
         {
             public readonly TestEvent id;
-            public readonly string title, hint, floor;
+            public readonly string title, hint, floor, heading;
             public Entry(TestEvent id, string title, string hint, string floor = null)
             {
                 this.id = id;
                 this.title = title;
+                heading = $"{(int)id:00} / {title}  ·  K menu  ·  Backspace powtórz";
                 this.hint = hint;
                 this.floor = floor;
             }
@@ -25,10 +26,12 @@ namespace Winda
             foreach (var guest in TestPlan.Guests)
             {
                 string hint = guest.Id == GuestId.Marian
-                    ? "K otwiera panel mimiki, gestów i aparatu. Po prośbie odczekaj 10 s lub pomyl piętro."
+                    ? "Po prośbie poczekaj 10 s lub pomyl piętro.\nK → Przemiana → Migotanie światła"
                     : $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.";
                 list.Add(new Entry(guest.Test, guest.Name, hint, guest.Id == GuestId.Marian ? "0  /  2  /  7" : $"PARTER   →   {guest.Home}"));
             }
+            list.Add(new Entry(TestEvent.MirrorFlicker, "Migotanie światła",
+                "Gdy Marian poprosi o piętro, naciśnij 2, a potem F.\nPodczas jazdy obserwuj jego odbicie.", "MARIAN  ·  0 → 2"));
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
@@ -36,6 +39,7 @@ namespace Winda
         }
 
         static readonly Entry[] entries = BuildEntries();
+        static int IndexOf(TestEvent id) => System.Array.FindIndex(entries, entry => entry.id == id);
         static readonly Color Ink = new Color(.93f,.90f,.82f);
         static readonly Color Gold = new Color(.90f,.72f,.42f);
         static readonly Color Muted = new Color(.65f,.73f,.71f);
@@ -46,7 +50,7 @@ namespace Winda
         public bool MarianOpen { get; private set; }
         float previousScale;
         bool previousAudio;
-        int selected, active = TestPlan.MarianOnly ? 0 : -1;
+        int selected, active = TestPlan.MarianOnly ? IndexOf(TestEvent.MarianRide) : -1;
         int pending = -1;
         GUIStyle large, normal, caption, instructions;
         Vector2 cursor;
@@ -79,7 +83,7 @@ namespace Winda
                 }
                 return true;
             }
-            if (MarianOpen)
+            if (MarianOpen && pending < 0)
             {
                 if (Input.GetKeyDown(KeyCode.F)) MarianPanel.ViewMirror = true;
                 if (Input.GetKeyDown(KeyCode.R)) MarianPanel.ViewMirror = false;
@@ -91,7 +95,7 @@ namespace Winda
                 if (!Input.GetKeyDown(KeyCode.Backspace)) return false;
                 pending = active;
             }
-            else
+            else if (pending < 0)
             {
                 Vector2 now = Input.mousePosition;
                 mouseMoved = now != cursor;
@@ -133,11 +137,12 @@ namespace Winda
         {
             if (MarianOpen)
             {
-                switch (MarianPanel.Draw(canPose))
+                switch (MarianPanel.Draw(canPose, out var requested))
                 {
                     case MarianPanel.Action.Menu: MarianOpen = false; break;
                     case MarianPanel.Action.Resume: Close(); break;
                 }
+                if (requested.HasValue) pending = IndexOf(requested.Value);
                 return;
             }
             if (!Open && active < 0) return;
@@ -155,6 +160,7 @@ namespace Winda
             GUI.depth = -100;
             float scale = Mathf.Min(Screen.width / (Width+32), Screen.height / (Height+32));
             if (Open) Fill(new Rect(0,0,Screen.width,Screen.height), new Color(0,0,0,.68f));
+            else scale = Mathf.Min(scale, Mathf.Max(1f, Screen.height / 900f));
             var origin = Open ? new Vector3((Screen.width-Width*scale)*.5f,(Screen.height-Height*scale)*.5f,0)
                               : new Vector3(12,12,0);
             GUI.matrix = Matrix4x4.TRS(origin, Quaternion.identity, new Vector3(scale,scale,1));
@@ -162,8 +168,9 @@ namespace Winda
             else
             {
                 Fill(new Rect(0,0,465,78), new Color(.02f,.034f,.036f,.87f));
-                GUI.Label(new Rect(12,3,452,23), "TEST    /    " + entries[active].title + "      ·      K  menu    ·    Backspace  od nowa", caption);
-                GUI.Label(new Rect(12,24,444,49), entries[active].hint, instructions);
+                var entry = entries[active];
+                GUI.Label(new Rect(12,3,452,23), entry.heading, caption);
+                GUI.Label(new Rect(12,24,444,49), entry.hint, instructions);
             }
             GUI.matrix = matrix;
             GUI.depth = depth;
@@ -173,8 +180,8 @@ namespace Winda
         {
             Fill(new Rect(0,0,Width,Height), Dark);
             Fill(new Rect(0,0,Width,3), Gold);
-            GUI.Label(new Rect(32,19,425,40),"Próby pasażerów",large);
-            GUI.Label(new Rect(34,61,Width-68,30),"Kliknij kurs lub użyj strzałek i klawisza Enter.",instructions);
+            GUI.Label(new Rect(32,19,425,40),"Wszystkie próby",large);
+            GUI.Label(new Rect(34,61,Width-68,30),"Kliknij próbę lub użyj strzałek i klawisza Enter.",instructions);
             if (MarianPanel.Enabled)
             {
                 var panel = new Rect(Width-178,70,146,32);

@@ -16,6 +16,8 @@ namespace Winda
         public int Target { get; private set; }
         public float Height { get; private set; }
         public float DoorOpen { get; private set; } = 1f;
+        internal float TravelDuration => (float)travelSeconds;
+        internal float MovingSeconds => (float)(elapsed - doorSeconds);
         // Read the same eased travel clock that sets Height. This is a signed
         // animation impulse, never fed back into the physical motion.
         public float CabinImpulse

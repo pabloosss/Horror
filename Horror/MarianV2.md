@@ -19,7 +19,7 @@
 | Gesty | **Gesty →** wybierz jedną z siedmiu reakcji. Automatyczny gest czeka na przerwę w mowie. Kaszel, chrząknięcie i westchnienie mają na razie sam ruch. |
 | Powrót | **Reset obu widoków** przywraca automatykę. **K** wznawia kurs. **Backspace** powtarza serię po zamknięciu panelu. |
 
-Trzy miejsca na zestawy w panelu zapisują lokalnie ustawienia obu widoków i wybór Auto. Połączenie widoków pozostawia ustawienia kabiny. W normalnej zmianie obie kamery widzą jednego Mariana. Przemianę można ustawić ręcznie w próbie 24.
+Trzy miejsca na zestawy w panelu zapisują lokalnie ustawienia obu widoków i wybór Auto. Połączenie widoków pozostawia ustawienia kabiny. Przemianę można ustawić ręcznie w próbie 24. [Migotanie światła](README.md#27-migotanie-światła) rozdziela widoki na czas zdarzenia i zachowuje zapisane zestawy.
 
 ## Dźwięk
 

@@ -26,7 +26,7 @@ Po prośbie o piętro otwórz **K → Gesty**. Możesz wywołać każdy z 15 ges
 | Aparat | Przetrzyj obiektyw, Licznik klatek, Popraw pasek, Rezygnacja ze zdjęcia, Pokaż odbitkę |
 | Kontakt z operatorem | Odwzajemnij wzrok, Wskaż piętro, Odkiwnij, Spójrz w lustro |
 
-**Zrób zdjęcie** uruchamia pełny ruch aparatu. V3 rozwija zwykłe zachowania Mariana. Nie dodaje zdarzeń grozy.
+**Zrób zdjęcie** uruchamia pełny ruch aparatu. [Migotanie światła](README.md#27-migotanie-światła) zmienia tylko odbicie Mariana podczas jazdy.
 
 ## Pozostałe pomysły do sprawdzenia
 

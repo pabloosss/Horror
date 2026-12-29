@@ -65,6 +65,9 @@ namespace Winda
         public static bool ViewMirror { get; set; }
         public static bool Zoom { get; private set; }
         public static bool PreviewMirror { get; private set; }
+        public static bool CustomReflection => Enabled && (PreviewMirror ||
+            cabin[index["Monster"]] > 0f || cabin[index["Neck"]] > 0f ||
+            cabin[index["Arms"]] > 0f || cabin[index["Fingers"]] > 0f);
         public static int ShotId { get; private set; }
         public static int SpeechId { get; private set; }
         public static int GestureId { get; private set; }
@@ -247,8 +250,9 @@ namespace Winda
             state.Override(mood, fatigue);
         }
 
-        public static Action Draw(bool ready)
+        public static Action Draw(bool ready, out TestEvent? requested)
         {
+            requested = null;
             if (text == null)
             {
                 title = Label(24, Ink, false, true);
@@ -282,6 +286,12 @@ namespace Winda
             if (tab == 4) DrawMood();
             else if (tab != 3) Sliders();
             else if (DrawGestures(ready) == Action.Resume) result = Action.Resume;
+            if (tab == 2)
+            {
+                if (Press(18,408,396,38,"Uruchom próbę 27   ·   Migotanie światła",true))
+                    requested = TestEvent.MirrorFlicker;
+                GUI.Label(new Rect(18,450,396,28),"Marian wsiądzie ponownie na parterze.",small);
+            }
             Fill(new Rect(18,557,396,1),Button);
             for (int i=0; i<3; i++)
                 if (Press(18+44*i,570,38,32,(i+1).ToString(),slot == i)) slot = i;

@@ -33,6 +33,8 @@ namespace Winda
         [SerializeField] Collider mirrorGlass;
         [SerializeField] Transform mirrorView;
         [SerializeField, Range(35, 85)] float focusFov = 59f;
+        [Tooltip("Szansa migotania w procentach przy prawidłowym wyborze piętra. Próba 27 pomija losowanie.")]
+        [SerializeField, Range(0, 100)] int flickerChance = 20;
 
         [Header("Od parteru w górę")]
         [SerializeField] Collider[] keys;
@@ -57,6 +59,7 @@ namespace Winda
         public bool AdminOpen => console.Open || book.Open;
         MarianPassenger marian;
         CabinMirror mirror;
+        CabinFlicker fixture;
         internal float ViewPitch => pitch;
         internal bool CanAcknowledge => !lookingAtMirror && focus < .001f && !previewing && !AdminOpen;
         public bool MirrorFocused => lookingAtMirror && focus > .85f;
@@ -106,6 +109,7 @@ namespace Winda
         void Start()
         {
             mirror = mirrorGlass.GetComponent<CabinMirror>();
+            fixture = new CabinFlicker(cabin);
             if (!TestPlan.MarianOnly)
             {
                 guest = cabin.GetComponentInChildren<BusinessPassenger>();
@@ -130,6 +134,7 @@ namespace Winda
         void StartShift(TestEvent requested = TestEvent.None)
         {
             // Sync the preview counters even if Unity kept static panel state across plays.
+            fixture.Reset();
             marian?.Hide();
             TestEvent = TestPlan.ForStation(requested);
             Shift = TestPlan.Begin(TestEvent, motion, Business, cue, businessReady, marian != null);
@@ -157,11 +162,23 @@ namespace Winda
             return true;
         }
 
+        // Only roll for a passenger with a working alternate reflection.
+        // New paired models can opt in directly on their MirrorActor.
+        bool CanFlicker()
+        {
+            if (!mirror || !mirror.isActiveAndEnabled) return false;
+            if (Shift.Marian?.Active == true)
+                return marian != null && !marian.PreviewingGesture && !MarianPanel.CustomReflection;
+            foreach (var actor in cabin.GetComponentsInChildren<MirrorActor>())
+                if (actor.SupportsFlicker(Shift.Passenger.Id)) return true;
+            return false;
+        }
+
         void Select(int floor)
         {
             if (Shift != null)
             {
-                if (Shift.Select(floor) && Shift.Marian?.Active == true)
+                if (Shift.Select(floor, CanFlicker() ? flickerChance : 0) && Shift.Marian?.Active == true)
                     marian?.Selected(floor, Shift.Marian.Time);
             }
             else motion.Select(floor);
@@ -235,7 +252,10 @@ namespace Winda
                 ApplyPose();
             }
             bool hadHelena = HelenaActive;
+            int previousPulse = Shift?.Flicker.Pulse ?? 0;
             Shift?.Tick(Time.deltaTime);
+            if (Shift != null && previousPulse != Shift.Flicker.Pulse)
+                fixture.Apply(Shift.Flicker.Brightness, Shift.Flicker.Visible);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
@@ -290,12 +310,15 @@ namespace Winda
             book.Close();
             if (previewing) { previewing = false; ApplyView(); }
             MarianPanel.Begin(false);
+            Shift?.Flicker.Reset();
+            fixture?.Reset();
             marian?.Hide();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
         }
         void OnDestroy()
         {
+            fixture?.Dispose();
             book.Dispose();
             marian?.Dispose();
             helenaPassenger?.Dispose();

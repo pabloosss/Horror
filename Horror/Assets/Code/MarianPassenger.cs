@@ -5,7 +5,7 @@ using Object = UnityEngine.Object;
 
 namespace Winda
 {
-    // One clock, one voice. Only test 24 can separate the two views.
+    // Both views share one passenger clock, gesture selection and voice.
     sealed class MarianPassenger
     {
         const string Human = "Marian/MarianV2";
@@ -145,7 +145,10 @@ namespace Winda
                 }
                 else voice.Tick(cue, shift);
             }
-            bool separate = MarianPanel.Enabled && MarianPanel.PreviewMirror;
+            // Prepare the second rig while the doors close. Sample it through
+            // the lit gaps too so its hands and camera stay in step.
+            var flicker = shift.Flicker;
+            bool separate = flicker.Planned || (MarianPanel.Enabled && MarianPanel.PreviewMirror);
             if (split != separate)
             {
                 split = separate;
@@ -255,7 +258,13 @@ namespace Winda
             }
             int trip = state.Trips;
             real.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
-            if (split) reflected.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
+            if (split)
+            {
+                pose.monster = flicker.Visible;
+                pose.stare = flicker.Staring;
+                if (pose.monster) pose.mirrorLook = Mathf.Max(pose.mirrorLook, .72f);
+                reflected.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
+            }
             if (cue.Crossing && !paused)
             {
                 int count = Mathf.Clamp(Mathf.FloorToInt((t * 30f - 1f) / 15f), 0, 10);
@@ -287,6 +296,7 @@ namespace Winda
             public float gazeX, gazeY, tip, twist, keyLook, mirrorLook;
             public Vector3 key, glass;
             public MarianMood mood;
+            public bool monster, stare;
 
             public static Gesture At(float ask, bool wrong, float reminder, float move)
             {
@@ -513,6 +523,8 @@ namespace Winda
             public float Weight(string key) => face.Weight(key);
             public Vector3 Wrist => hand.position;
             public float ShoulderHeight => cabin.InverseTransformPoint(arm.position).y;
+            public float GazeError(Vector3 point) =>
+                Vector3.Angle(axis.position - eyes.position, point - eyes.position);
 #endif
 
             void Dip(float angle)
@@ -534,7 +546,7 @@ namespace Winda
                 }
                 else Ride(t, settle, target, pose);
 
-                face.Proportions();
+                face.Proportions(pose.monster);
                 bool riding = phase == Phase.Riding;
                 float fade = riding ? pose.weight * (1f - settle) : 0;
                 camera.Sample(t, pose.camera, shot, settle, !riding, pose.id, pose.age,
@@ -543,8 +555,10 @@ namespace Winda
                 hands.Sample(pose.id, pose.age, fade, pose.number, target, pose.key);
                 hands.Rest(t, pose.nerves, pose.rest * (1f - settle), cabin.up);
                 face.Sample(t, trip, camera.Squint, pose.lookDown, pose.turn, pose.concern, gestures,
-                    pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY);
+                    pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY, pose.stare);
                 posture.Swallow(cabin.up, face.Swallow);
+                if (pose.stare)
+                    MirrorActor.FaceViewer(neck, Head, eyes, axis, pose.glass);
             }
 
             void Ride(float t, float settle, Vector3 target, Gesture pose)
@@ -607,17 +621,43 @@ namespace Winda
         {
             if (!Ready()) throw new System.InvalidOperationException("Sprawdź modele, tekstury i klipy Mariana.");
             var preview = new Material(Resources.Load<Shader>(ShaderPath));
-            Figure guest = null;
+            Figure guest = null, reflection = null;
             try
             {
                 guest = new Figure(stage, Human, preview);
                 CheckMotion(stage, guest);
+                reflection = new Figure(stage, Human, preview, true);
+                CheckReflection(stage, guest, reflection);
             }
             finally
             {
+                reflection?.Dispose();
                 guest?.Dispose();
                 Object.DestroyImmediate(preview);
             }
+        }
+
+        static void CheckReflection(Transform stage, Figure guest, Figure reflection)
+        {
+            var viewer = stage.TransformPoint(0f, 1.54f, -.82f);
+            var eye = stage.TransformPoint(2.53f, 1.548f, -.52f);
+            guest.Layer = CabinMirror.CabinOnly;
+            guest.Sample(Phase.Riding, 3.4f, 0f, viewer, default);
+            var head = guest.Head.rotation;
+            var pose = new Gesture { monster = true, stare = true, glass = eye, gazeX = .65f };
+            reflection.Sample(Phase.Riding, 3.4f, 0f, viewer, pose);
+            if (guest.Layer != CabinMirror.CabinOnly || reflection.Layer != CabinMirror.ReflectionOnly ||
+                guest.Weight("Monster") > 0f || reflection.Weight("Monster") < .99f ||
+                reflection.Weight("LookLeft") > 0f || reflection.GazeError(eye) > 1f ||
+                Quaternion.Angle(head, guest.Head.rotation) > .1f ||
+                Vector3.Distance(guest.Left.position, reflection.Left.position) > .001f)
+                throw new System.InvalidOperationException("Sprawdź warstwy, przemianę i spojrzenie w próbie 27.");
+            reflection.Sample(Phase.Riding, 3.4f, 0f, viewer, default);
+            if (reflection.Weight("Monster") > 0f ||
+                Vector3.Distance(guest.Eyes.position, reflection.Eyes.position) > .001f ||
+                Quaternion.Angle(head, reflection.Head.rotation) > .1f)
+                throw new System.InvalidOperationException("Po mignięciu odbicie powinno wrócić do pozy Mariana.");
+            guest.Layer = 0;
         }
 
         static void CheckMotion(Transform stage, Figure guest)

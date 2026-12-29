@@ -227,7 +227,8 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
-            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 1)
+            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 2 ||
+                (int)TestEvent.MirrorFlicker != 27)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
             if (TestPlan.MarianOnly
@@ -235,11 +236,20 @@ namespace Winda
                 : TestPlan.Guests != PassengerRoster.Sorted)
                 throw new InvalidOperationException("Nieprawidłowa obsada w konsoli lub księdze gości.");
             foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
-                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly ? TestEvent.MarianRide : id))
+                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly && id != TestEvent.MirrorFlicker
+                    ? TestEvent.MarianRide : id))
                     throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
 
             // Keep validating every route, even when the station only offers Marian.
-            foreach (int fps in new[] { 24, 60, 144 }) CheckMarianWait(fps);
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                CheckMarianWait(fps);
+                CheckFlicker(fps, TestEvent.MirrorFlicker, 0, false);
+                CheckFlicker(fps, TestEvent.MirrorFlicker, 0, true);
+                CheckFlicker(fps, TestEvent.MarianRide, 0, false);
+                foreach (var profile in PassengerRoster.Sorted)
+                    CheckFlicker(fps, profile.Test, 100, false);
+            }
             foreach (int fps in new[] { 24, 60, 144 })
             foreach (var profile in PassengerRoster.Sorted)
             foreach (bool mistake in new[] { false, true })
@@ -320,7 +330,61 @@ namespace Winda
                     Check(shift.Completed == completed + 1 && lift.Current == next && lift.State == Phase.Closed);
                 }
             }
-            Debug.Log("Sprawdzono kursy trojga gości, przypomnienie Mariana, pomyłki, czas przejścia przez drzwi i zakończenie prób.");
+            Debug.Log("Sprawdzono kursy trojga gości, przypomnienie Mariana, pomyłki, migotanie i zakończenie prób.");
+        }
+
+        static void CheckFlicker(int fps, TestEvent id, int chance, bool mistake)
+        {
+            var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+            var shift = TestPlan.Begin(id, lift, new BusinessCue(), new HelenaCue(), true);
+            bool forced = id == TestEvent.MirrorFlicker;
+            bool expected = forced || chance == 100;
+            float dt = 1f / fps;
+            void Check(bool ok)
+            {
+                if (!ok) throw new InvalidOperationException(
+                    $"Migotanie, próba {(int)id}, {fps} FPS, szansa {chance}, pomyłka {mistake}, faza {lift.State}.");
+            }
+            Check(shift != null && (!forced || shift.Passenger.Id == GuestId.Marian && shift.Destination == 2));
+            var effect = shift.Flicker;
+            int pulses = 0, last = 0, frames = 0, previousLength = 0;
+            bool corrected = !mistake, stared = false;
+            for (int i = 0; i < fps * 45 && shift.Completed == 0; ++i)
+            {
+                lift.Tick(dt);
+                shift.Tick(dt);
+                if (shift.Requesting)
+                {
+                    if (shift.WrongStop) corrected = true;
+                    Check(shift.Select(corrected ? shift.Destination : 1, chance));
+                    Check(effect.Planned == (expected && corrected));
+                }
+                Check(effect.Visible == (effect.Brightness < 1f));
+                if (effect.Visible)
+                {
+                    Check(expected && corrected && lift.State == Phase.Moving && lift.DoorOpen == 0f);
+                    if (last == 0)
+                    {
+                        Check(!stared && effect.Pulse == ++pulses);
+                        float light = effect.Brightness;
+                        shift.Tick(0f);
+                        Check(effect.Pulse == pulses && effect.Brightness == light);
+                    }
+                    Check(effect.Pulse == pulses);
+                    ++frames;
+                    if (effect.Staring) stared = true;
+                }
+                else if (last != 0)
+                {
+                    Check(frames >= previousLength && frames > 0);
+                    previousLength = frames;
+                    frames = 0;
+                }
+                last = effect.Pulse;
+            }
+            Check(shift.Completed == 1 && lift.State == Phase.Closed && !effect.Planned &&
+                  !effect.Visible && !effect.Staring && effect.Brightness == 1f);
+            Check(expected ? stared && pulses >= 3 && pulses <= 4 && previousLength >= fps * .31f : pulses == 0);
         }
 
         static void CheckMarianWait(int fps)

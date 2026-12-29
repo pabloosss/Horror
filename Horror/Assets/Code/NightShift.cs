@@ -15,7 +15,7 @@ namespace Winda
         readonly HelenaCue woman;
         readonly PassengerRoster roster;
         readonly Random random;
-        readonly bool rehearsal;
+        readonly bool rehearsal, forceFlicker;
         Stage stage;
         bool wrong;
         float age, delay, requestTime;
@@ -23,6 +23,7 @@ namespace Winda
         string marianRequest, marianCorrection, marianThanks, conversation;
 
         public LiftMotion Lift => lift;
+        public MirrorFlicker Flicker { get; } = new MirrorFlicker();
         public int Destination { get; private set; }
         public int Completed { get; private set; }
         public PassengerProfile Passenger => roster.Current.Profile;
@@ -90,6 +91,7 @@ namespace Winda
             this.random = random;
             if (hasMarian) Marian = new BusinessCue(MarianDuration);
             this.rehearsal = rehearsal != TestEvent.None;
+            forceFlicker = rehearsal == TestEvent.MirrorFlicker;
             // Reuse the initial boarding roll as an independent dialogue seed.
             // Extra conversations never consume a roll from the hotel schedule.
             double firstDelay = random.NextDouble();
@@ -132,10 +134,11 @@ namespace Winda
             Enter(Stage.Boarding);
         }
 
-        public bool Select(int floor)
+        public bool Select(int floor, int flickerChance = 0)
         {
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
+            if (!wrong) Flicker.Plan(lift, forceFlicker ? 100 : flickerChance);
             if (Photographer)
             {
                 if (wrong)
@@ -167,6 +170,7 @@ namespace Winda
 
         public void Tick(float dt, bool previewGesture = false)
         {
+            Flicker.Sample(lift);
             if (!rehearsal || Completed == 0) roster.Tick(dt);
             age += dt;
             if (woman != null && woman.Active) woman.Tick(dt, lift);
