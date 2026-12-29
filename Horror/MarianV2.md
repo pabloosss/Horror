@@ -1,5 +1,7 @@
 # Marian V2 · próba głosu i animacji
 
+[Marian V3](MarianV3.md) korzysta z tego samego modelu. W V3 rozszerzono zestaw gestów, analizę głosu i obsługę aparatu.
+
 **K → 24 Marian** zaczyna kurs z parteru na drugie piętro. Po wejściu usłyszysz „Dobry wieczór. Na drugie piętro, proszę”. Zanim wybierzesz piętro, otwórz ponownie **K**.
 
 ![Model w Blenderze. Od lewej spoczynek, samogłoska w słowie „Na” i przykładowa przemiana](../Modele/Meshy/MarianV2/Podglad.jpg)

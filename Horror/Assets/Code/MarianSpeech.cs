@@ -96,11 +96,83 @@ namespace Winda
             return keys.ToArray();
         }
 
-        // Compute small RMS frames once per utterance. Compressed or streaming
-        // clips still follow timeSamples, without requiring read access to PCM.
+        // Time is still measured in source samples, even if Windows playback
+        // changes pitch. A relative contour is invariant to that pitch change.
         const int FramesPerSecond = 100;
+        const int PointsPerFrame = 32; // 3.2 kHz downmix for pitch detection only.
+        struct Frame
+        {
+            public float Gain, Pitch, Intensity;
+        }
+
+        // Normalised autocorrelation of a 40 ms window, at 20 ms intervals.
+        // Find the earliest strong period in the 62–320 Hz range. A fricative
+        // or a breath without a clear repetition should not lift the brows.
+        static float Fundamental(float[] mono, int frame, float[] correlations)
+        {
+            int from = (frame - 2) * PointsPerFrame, end = from + 4 * PointsPerFrame;
+            float best = .6f;
+            for (int lag = 9; lag <= 53; ++lag)
+            {
+                float dot = 0f, power = 0f;
+                for (int j = from + lag; j < end; ++j)
+                {
+                    float a = mono[j], b = mono[j - lag];
+                    dot += a * b;
+                    power += a * a + b * b;
+                }
+                correlations[lag] = 2f * dot / (power + 1e-10f);
+                best = Mathf.Max(best, correlations[lag]);
+            }
+            for (int lag = 10; lag <= 52; ++lag)
+            {
+                float a = correlations[lag - 1], b = correlations[lag], c = correlations[lag + 1];
+                if (b < .6f || b < .9f * best || b <= a || b < c) continue;
+                // Interpolate the peak so pitch does not jump in whole samples.
+                float period = lag + .5f * (c - a) / ((b - a) + (b - c));
+                return FramesPerSecond * PointsPerFrame / period;
+            }
+            return 0f;
+        }
+
+        static void Prosody(Frame[] frames, float[] mono, float peak)
+        {
+            var frequency = new float[frames.Length];
+            var correlations = new float[54];
+            float total = 0f, weight = 0f;
+            for (int i = 2; i + 2 <= frames.Length; i += 2)
+            {
+                float rms = frames[i].Gain;
+                if (rms < .04f * peak) continue;
+                frequency[i] = Fundamental(mono, i, correlations);
+                if (frequency[i] == 0f) continue;
+                total += rms * frequency[i];
+                weight += rms;
+            }
+            float mean = weight > 0f ? total / weight : 0f;
+            for (int i = 0; i < frames.Length; ++i)
+            {
+                // Facial muscles move more slowly than the lips. Smooth across
+                // consonants, leading the stressed syllable by about 30 ms.
+                float contour = 0f, level = 0f;
+                for (int j = -11; j <= 11; ++j)
+                {
+                    int k = i + j + 3;
+                    if (k < 0 || k >= frames.Length) continue;
+                    float w = 12 - Math.Abs(j);
+                    level += w * frames[k].Gain;
+                    if (frequency[k] > 0f)
+                        contour += w * Mathf.InverseLerp(.80f * mean, 1.24f * mean, frequency[k]);
+                }
+                frames[i].Pitch = contour / 72f;
+                frames[i].Intensity = Mathf.InverseLerp(.015f * peak, .59f * peak, level / 144f);
+            }
+        }
+
+        // Analyse once before playback. No audio reads, allocations or pitch
+        // searches in Tick, or in the second renderer used for the reflection.
         static float[] buffer;
-        static float[] Envelope(AudioClip clip, float[] samples)
+        static Frame[] Analyse(AudioClip clip, float[] samples)
         {
             if (samples == null && (clip.loadType != AudioClipLoadType.DecompressOnLoad ||
                 clip.loadState != AudioDataLoadState.Loaded)) return null;
@@ -115,6 +187,7 @@ namespace Winda
                 buffer = new float[size];
 
             var rms = new float[frames];
+            var mono = new float[frames * PointsPerFrame];
             for (int i = 0; i < frames; ++i)
             {
                 if (samples == null && i % block == 0 && !clip.GetData(buffer, i * hop)) return null;
@@ -122,45 +195,67 @@ namespace Winda
                 int start = (samples == null ? i % block : i) * hop * channels;
                 int count = Math.Min(hop, clip.samples - i * hop) * channels;
                 float sum = 0f;
-                for (int s = start; s < start + count; ++s) sum += data[s] * data[s];
+                // Average each bucket for pitch, retain full-band energy for lip sync.
+                int offset = 0;
+                for (int n = 0; n < PointsPerFrame; ++n)
+                {
+                    int end = Math.Min(count, (n + 1) * hop / PointsPerFrame * channels);
+                    float value = 0f;
+                    for (int s = offset; s < end; ++s)
+                    {
+                        float x = data[start + s];
+                        value += x;
+                        sum += x * x;
+                    }
+                    if (end > offset) mono[i * PointsPerFrame + n] = value / (end - offset);
+                    offset = end;
+                }
                 rms[i] = Mathf.Sqrt(sum / count);
             }
 
             float peak = 0;
-            var gain = new float[frames];
+            var result = new Frame[frames];
             for (int i = 0; i < frames; ++i)
             {
                 // Short blur avoids chatter and keeps closures as p/b go briefly silent.
                 float energy = 0f;
                 for (int j = -4; j <= 4; ++j)
                     energy += rms[Mathf.Clamp(i + j, 0, frames - 1)] * (5 - Math.Abs(j));
-                gain[i] = energy / 25f;
-                peak = Mathf.Max(peak, gain[i]);
+                result[i].Gain = energy / 25f;
+                peak = Mathf.Max(peak, result[i].Gain);
             }
+            if (peak > .00035f) Prosody(result, mono, peak);
             float floor = Mathf.Max(.00035f, .009f * peak);
             for (int i = 0; i < frames; ++i)
             {
-                float audible = Mathf.InverseLerp(floor, floor * 3f, gain[i]);
-                gain[i] = audible * (.65f + .35f * Mathf.InverseLerp(floor, .48f * peak, gain[i]));
+                float level = result[i].Gain;
+                float audible = Mathf.InverseLerp(floor, floor * 3f, level);
+                result[i].Gain = audible * (.65f + .35f * Mathf.InverseLerp(floor, .48f * peak, level));
             }
-            return gain;
+            return result;
         }
 
         public static Mouth Current { get; private set; }
+        public static float Pitch { get; private set; }
+        public static float Intensity { get; private set; }
+        public static float Accent => Intensity * (.32f + .68f * Pitch);
         public static bool Active => keys != null;
         static AudioSource voice;
         static AudioClip audio;
         static (float time, char sound)[] keys;
         static float started;
-        static float[] envelope, progress;
+        static Frame[] envelope;
+        static float[] progress;
 
         public static void Stop()
         {
             Current = default;
+            Pitch = Intensity = 0f;
             keys = null;
             voice = null;
             audio = null;
-            envelope = progress = null;
+            envelope = null;
+            progress = null;
         }
 
         public static void Begin(string text, AudioSource source = null, float[] samples = null)
@@ -170,13 +265,13 @@ namespace Winda
             started = Time.time;
             voice = source;
             audio = voice ? voice.clip : null;
-            if (audio) envelope = Envelope(audio, samples);
+            if (audio) envelope = Analyse(audio, samples);
             // A replacement may happen to be equally long. Check that the
             // original two phrases and their long pause are still present.
             bool original = audio && samples == null && text == PassengerLines.MarianRequest(2, 0, false)
                          && Mathf.Abs(audio.length - 3.31755f) < .035f
                          && (envelope == null || (envelope.Length > 186 &&
-                             envelope[23] > .25f && envelope[142] < .1f && envelope[186] > .25f));
+                             envelope[23].Gain > .25f && envelope[142].Gain < .1f && envelope[186].Gain > .25f));
             if (original)
             {
                 keys = Greeting;
@@ -194,7 +289,7 @@ namespace Winda
             // cannot silently consume words from the next phrase.
             progress = new float[envelope.Length + 1];
             for (int i = 0; i < envelope.Length; ++i)
-                progress[i + 1] = progress[i] + Mathf.Min(1f, 4f * envelope[i]);
+                progress[i + 1] = progress[i] + Mathf.Min(1f, 4f * envelope[i].Gain);
             float unit = keys[keys.Length - 1].time / Mathf.Max(1f, progress[envelope.Length]);
             for (int i = 1; i < progress.Length; ++i) progress[i] *= unit;
         }
@@ -216,7 +311,11 @@ namespace Winda
                 {
                     float cursor = (float)sample / Math.Max(1, audio.frequency / FramesPerSecond);
                     int i = Mathf.Clamp((int)cursor, 0, envelope.Length - 1);
-                    gain = Mathf.Lerp(envelope[i], envelope[Math.Min(i+1, envelope.Length-1)], cursor - i);
+                    var frame = envelope[i];
+                    var nextFrame = envelope[Math.Min(i + 1, envelope.Length - 1)];
+                    gain = Mathf.Lerp(frame.Gain, nextFrame.Gain, cursor - i);
+                    Pitch = Mathf.Lerp(frame.Pitch, nextFrame.Pitch, cursor - i);
+                    Intensity = Mathf.Lerp(frame.Intensity, nextFrame.Intensity, cursor - i);
                     if (progress != null) t = Mathf.Lerp(progress[i], progress[i+1], cursor - i);
                 }
             }
@@ -226,6 +325,7 @@ namespace Winda
             var a = keys[next - 1];
             var b = keys[next];
             float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a.time, b.time, t));
+            if (a.sound == ' ' && b.sound == ' ') Pitch = Intensity = 0f;
             Current = Mouth.Blend(Shape(a.sound), Shape(b.sound), mix, gain);
         }
 

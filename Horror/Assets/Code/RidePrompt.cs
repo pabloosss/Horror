@@ -10,16 +10,23 @@ namespace Winda
         string request, reminder, controls, returnView, key, call;
         int previous = -1, previousLine = -1, lastCall = -1;
         PassengerProfile previousGuest;
+        NightShift previousShift;
+        int previousMistakes = -1;
         int previousTrip = -1;
 
         public void Draw(NightShift shift, LiftMotion lift, bool focused)
         {
             if (Event.current.type != EventType.Repaint) return;
+            if (shift.SmallTalk != null) Caption($"„{shift.SmallTalk}”", .845f, 1f, true);
             if (shift.Requesting)
             {
-                if (previous != shift.Destination || previousLine != shift.Line ||
+                int mistakes = shift.MarianState?.Mistakes ?? 0;
+                if (previousShift != shift || previousMistakes != mistakes ||
+                    previous != shift.Destination || previousLine != shift.Line ||
                     previousGuest != shift.Passenger || previousTrip != shift.Completed)
                 {
+                    previousShift = shift;
+                    previousMistakes = mistakes;
                     previousGuest = shift.Passenger;
                     previousTrip = shift.Completed;
                     previous = shift.Destination;

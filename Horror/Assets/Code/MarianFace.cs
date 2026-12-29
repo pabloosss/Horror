@@ -85,47 +85,108 @@ namespace Winda
             skin.SetPropertyBlock(block);
         }
 
-        static float Blink(float time) =>
-            Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0f, .064f, time)) *
-            Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(.088f, .205f, time));
+        public float Swallow { get; private set; }
 
-        // No per-frame randomness. Resampling or changing view keeps the same blink.
+        static float Pulse(float t, float begin, float top, float release, float end)
+        {
+            if (t <= begin || t >= end) return 0f;
+            return Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(begin, top, t)) *
+                   Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(release, end, t));
+        }
+
+        static float Blink(float t, float tired)
+        {
+            // The lid closes quickly. Fatigue lengthens the hold and the reopening.
+            return Pulse(t, 0f, .061f + .035f * tired, .092f + .106f * tired, .203f + .203f * tired);
+        }
+
+        static float Lids(float t, float tired, bool nervous)
+        {
+            float a = Mathf.Max(Blink(t - 1.15f, tired), Blink(t - 4.77f, .64f * tired));
+            float b = Mathf.Max(Blink(t - 9.18f, tired), Blink(t - 13.42f, .84f * tired));
+            float c = Mathf.Max(Blink(t - 16.3f, tired), Blink(t - 21.76f, .73f * tired));
+            float extra = (nervous ? 1f : .76f) * Blink(t - 5.08f - .14f * tired, .32f * tired);
+            if (nervous) extra = Mathf.Max(extra, Blink(t - 13.81f, .35f * tired));
+            return Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, extra));
+        }
+
+        // All timing is absolute so the expression can be resampled on a frozen
+        // frame or applied to two renderers with independent manual overrides.
         public void Sample(float t, int trip, float squint, float downward, float attention,
-                           float concern, MarianIdle idle)
+                           float concern, MarianIdle idle, MarianMood mood = MarianMood.Thoughtful,
+                           float fatigue = 0f, float inhale = 0f, float rest = 0f,
+                           float gazeX = 0f, float gazeY = 0f)
         {
             var mouth = MarianSpeech.Current;
-            float time = Mathf.Repeat(t + .73f * (trip % 5), 11.6f);
-            float blink = Mathf.Max(Blink(time - 1.15f), Blink(time - 4.77f));
-            blink = Mathf.Max(blink, Mathf.Max(Blink(time - 5.08f), Blink(time - 9.18f)));
-            blink = Mathf.Max(blink * (1f - monster), idle.Blink);
-            Drive("BlinkL", Mathf.Max(squint, blink));
-            Drive("BlinkR", blink);
+            float time = Mathf.Repeat(t + .73f * (trip % 5), 23.2f);
+            float human = 1f - monster;
+            float tired = Mathf.Clamp01(fatigue + (mood == MarianMood.Tired ? .21f : 0f));
+            float annoyed = mood == MarianMood.Irritated ? 1f : 0f;
+            float sad = mood == MarianMood.Sad ? 1f : 0f;
+            bool nervous = mood == MarianMood.Nervous;
+            float pitch = MarianSpeech.Pitch, energy = MarianSpeech.Intensity;
+            float stress = MarianSpeech.Accent;
+            float quiet = MarianSpeech.Active ? 0f : human;
+            float breath = quiet * Mathf.Clamp01(inhale);
+            float still = quiet * Mathf.Clamp01(rest) * (1f - breath);
+
+            // Very small mouth movements in the gaps between large gestures.
+            // Part lips before the tongue, withdraw it before closing them.
+            float cycle = Mathf.Repeat(t + 2.71f * (trip % 9), 26.4f);
+            float wet = still * Pulse(cycle, 8.87f, 9.05f, 9.29f, 9.52f);
+            float tongue = still * Pulse(cycle, 8.99f, 9.12f, 9.17f, 9.35f);
+            float seal = still * Pulse(cycle, 11.97f, 12.21f, 12.57f, 12.89f);
+            Swallow = still * Pulse(cycle, 12.14f, 12.35f, 12.4f, 12.76f);
+
+            // A raised pitch lifts the upper lids. Firm, lower notes narrow them.
+            // Offset the sides slightly without preventing a full bilateral blink.
+            float lid = Mathf.Clamp01(.052f + .175f * tired + .077f * sad + .074f * annoyed
+                + .10f * energy - .17f * pitch + .085f * downward + .12f * Swallow);
+            float left = Mathf.Max(lid, Lids(time, tired, nervous));
+            float right = Mathf.Max(lid, Lids(time - .011f, tired, nervous));
+            Drive("BlinkL", Mathf.Max(squint, Mathf.Max(left * human, idle.Blink)));
+            Drive("BlinkR", Mathf.Max(right * human, idle.Blink));
+
             float follow = 1f - .8f * Mathf.Max(attention, squint);
-            float glance = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.1f, 2.22f, time)) -
-                           Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(2.93f, 3.04f, time));
-            float x = Get("GazeX", idle.GazeX + follow * (.42f * glance + .067f * Mathf.Sin(3.2f * time)));
-            float y = Get("GazeY", idle.GazeY - .86f * downward + follow * .07f * Mathf.Cos(4.2f * time));
+            float glance = Pulse(Mathf.Repeat(time, 11.6f), 2.1f, 2.22f, 2.93f, 3.04f);
+            float side = gazeX + idle.GazeX + follow * (.42f * glance + .067f * Mathf.Sin(3.2f * time));
+            float height = gazeY + idle.GazeY - .86f * downward + follow * .07f * Mathf.Cos(4.2f * time);
+            float x = Get("GazeX", Mathf.Clamp(side, -1f, 1f));
+            float y = Get("GazeY", Mathf.Clamp(height, -1f, 1f));
             Set("LookLeft", x);
             Set("LookRight", -x);
             Set("LookUp", y);
             Set("LookDown", -y);
             Drive("Pupil", .24f + .07f * Mathf.Sin(time * 1.6f) + .62f * monster);
 
-            float smile = Mathf.Max(idle.Smile, .19f * attention * (1f - concern));
-            Drive("SmileL", smile);
-            Drive("SmileR", .73f * smile);
-            Drive("Cheek", .56f * smile);
-            Drive("BrowUp", Mathf.Max(idle.BrowUp, attention * .37f));
-            Drive("Frown", Mathf.Max(idle.Frown, .62f * concern));
+            // One corner leads a fleeting half-smile. Keep pressure on p/b/m
+            // and preserve the lip silhouette of rounded vowels.
+            float warmth = mood == MarianMood.Cheerful ? 1f :
+                mood == MarianMood.Thoughtful ? .58f : nervous ? .36f : .15f;
+            float smile = Mathf.Max(idle.Smile, attention * (.11f + .15f * warmth) * (1f - concern));
+            float hint = still * warmth * (1f - .46f * tired) * (1f - seal) * .32f;
+            float lead = Pulse(time, 7.07f, 7.55f, 7.94f, 8.67f);
+            float trail = Pulse(time, 7.21f, 7.71f, 7.97f, 8.42f);
+            float space = (1f - .93f * mouth.Close) * (1f - .74f * mouth.Round);
+            float first = space * Mathf.Max(smile, hint * lead);
+            float second = space * Mathf.Max(.73f * smile, .56f * hint * trail);
+            Drive("SmileL", trip % 2 == 0 ? first : second);
+            Drive("SmileR", trip % 2 == 0 ? second : first);
+            Drive("Cheek", .56f * first + human * (.13f * energy + .16f * stress));
+            float brow = .30f * attention + human * (.33f * pitch + .14f * stress + .12f * breath
+                + (nervous ? .13f : .08f * sad));
+            Drive("BrowUp", Mathf.Max(idle.BrowUp, brow));
+            Drive("Frown", Mathf.Max(idle.Frown, .62f * concern +
+                human * (.19f * annoyed + .085f * sad + .105f * energy * (1f - pitch))));
             Drive("Fear", 0f);
             Set("Monster", monster);
-            Drive("Open", Mathf.Max(idle.Open, mouth.Open));
-            Drive("Close", mouth.Close);
-            Drive("Round", mouth.Round);
+            Drive("Open", Mathf.Max(Mathf.Max(idle.Open, mouth.Open), .18f * breath + .24f * wet));
+            Drive("Close", Mathf.Max(mouth.Close, .34f * seal));
+            Drive("Round", Mathf.Max(mouth.Round, .09f * breath + .075f * wet));
             Drive("Wide", mouth.Wide);
             Drive("Teeth", mouth.Teeth);
-            Drive("Tongue", mouth.Tongue);
-            Drive("JawForward", .18f * mouth.Round + .34f * monster);
+            Drive("Tongue", Mathf.Max(mouth.Tongue, .9f * tongue));
+            Drive("JawForward", .18f * mouth.Round + .34f * monster + .12f * wet + .08f * Swallow);
         }
     }
 }

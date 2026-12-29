@@ -19,12 +19,15 @@ namespace Winda
         Stage stage;
         bool wrong;
         float age, delay, requestTime;
+        float travelTime;
+        string marianRequest, marianCorrection, marianThanks, conversation;
 
         public LiftMotion Lift => lift;
         public int Destination { get; private set; }
         public int Completed { get; private set; }
         public PassengerProfile Passenger => roster.Current.Profile;
         public BusinessCue Marian { get; }
+        public MarianState MarianState { get; }
         BusinessCue Male => Passenger.Id == GuestId.Marian ? Marian : man;
         bool IsHelena => Passenger.Id == GuestId.Helena;
         bool Opening => stage == Stage.Pickup && lift.State == Door.Opening;
@@ -32,6 +35,9 @@ namespace Winda
         public bool WaitingMarian => Opening && Passenger.Id == GuestId.Marian;
         public float ExitBlend => lift.State == Door.Opening && lift.Current == Destination ? lift.DoorOpen : 0f;
         public bool Requesting => stage == Stage.Riding && lift.State == Door.Open;
+        public float WaitingSeconds => Requesting ? requestTime : 0f;
+        public string SmallTalk => stage == Stage.Riding && lift.State == Door.Moving &&
+            travelTime >= 3.1f && travelTime < 6.9f ? conversation : null;
         const float DefaultRequestSeconds = 2.8f;
         float requestSeconds = DefaultRequestSeconds;
         public bool Speaking => Requesting && requestTime < requestSeconds;
@@ -45,9 +51,9 @@ namespace Winda
             requestTime >= 10f && requestTime < 12.8f;
         public string WaitingLine => PassengerLines.MarianWait;
         public string Request(bool wrongStop) => Photographer
-            ? PassengerLines.MarianRequest(Destination, roster.Current.Trips, wrongStop)
+            ? (wrongStop ? marianCorrection : marianRequest)
             : PassengerLines.Request(Destination, Line, wrongStop);
-        public string Thanks => Photographer ? PassengerLines.MarianThanks(roster.Current.Trips) : PassengerLines.Thanks(Line);
+        public string Thanks => Photographer ? marianThanks : PassengerLines.Thanks(Line);
         public int Line => roster.Current.Line;
         public int Minute => roster.Minute;
         public static string Clock(int minutes)
@@ -84,7 +90,11 @@ namespace Winda
             this.random = random;
             if (hasMarian) Marian = new BusinessCue(MarianDuration);
             this.rehearsal = rehearsal != TestEvent.None;
-            Board();
+            // Reuse the initial boarding roll as an independent dialogue seed.
+            // Extra conversations never consume a roll from the hotel schedule.
+            double firstDelay = random.NextDouble();
+            MarianState = new MarianState((int)(firstDelay * int.MaxValue));
+            Board(firstDelay);
         }
 
         void Enter(Stage value)
@@ -93,7 +103,7 @@ namespace Winda
             age = 0;
         }
 
-        void Board()
+        void Board(double? firstDelay = null)
         {
             Destination = roster.Destination;
             // Small development scenes can omit the upper floors. Never
@@ -104,7 +114,15 @@ namespace Winda
             wrong = false;
             requestTime = 0;
             requestSeconds = DefaultRequestSeconds;
-            delay = .24f + .38f * (float)random.NextDouble();
+            delay = .24f + .38f * (float)(firstDelay ?? random.NextDouble());
+            conversation = null;
+            if (Photographer)
+            {
+                // Preloading, subtitles and playback must use the same wording.
+                marianRequest = PassengerLines.MarianRequest(Destination, MarianState, false);
+                marianCorrection = PassengerLines.MarianRequest(Destination, MarianState, true);
+                marianThanks = PassengerLines.MarianThanks(MarianState);
+            }
             if (IsHelena)
             {
                 woman.Dispatch(Destination);
@@ -118,6 +136,19 @@ namespace Winda
         {
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
+            if (Photographer)
+            {
+                if (wrong)
+                {
+                    MarianState.WrongFloor();
+                    marianCorrection = PassengerLines.MarianRequest(Destination, MarianState, true);
+                }
+                travelTime = 0f;
+                // Leave room for a longer replacement recording before any aside.
+                conversation = wrong || requestSeconds - requestTime > 3.8f
+                    ? null : MarianState.Conversation(lift.Current, floor);
+                marianThanks = PassengerLines.MarianThanks(MarianState);
+            }
             requestTime = 0;
             requestSeconds = DefaultRequestSeconds;
             return true;
@@ -125,6 +156,7 @@ namespace Winda
 
         void Finish()
         {
+            if (Photographer) MarianState.Arrive();
             roster.Arrive(lift.Current);
             ++Completed;
             if (rehearsal) { Enter(Stage.Pause); return; }
@@ -133,7 +165,7 @@ namespace Winda
             Enter(Stage.Pause);
         }
 
-        public void Tick(float dt)
+        public void Tick(float dt, bool previewGesture = false)
         {
             if (!rehearsal || Completed == 0) roster.Tick(dt);
             age += dt;
@@ -151,7 +183,11 @@ namespace Winda
                         Male.State == Man.Riding && Male.Time >= delay) Enter(Stage.Riding);
                     break;
                 case Stage.Riding:
-                    if (Requesting) requestTime += dt;
+                    // A manually requested rehearsal should not trigger a late
+                    // reminder while the hands are busy. Let any current line finish.
+                    if (Requesting && (!previewGesture || !Photographer || Speaking || WaitingReminder))
+                        requestTime += dt;
+                    if (conversation != null && lift.State == Door.Moving) travelTime += dt;
                     if (IsHelena ? woman.State == Woman.Exiting : Male.State == Man.Exiting) Enter(Stage.Exiting);
                     break;
                 case Stage.Exiting:
@@ -165,6 +201,7 @@ namespace Winda
                     Enter(Stage.Pickup);
                     break;
             }
+            MarianState.UpdateClock(roster.Minute);
         }
     }
 }

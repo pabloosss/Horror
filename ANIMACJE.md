@@ -4,6 +4,8 @@
 
 ## Marian i Negatyw
 
+**[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. W **K → 24 → K** są dostępne próby 15 gestów i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki i intonację nagrania.
+
 **[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 48 600 trójkątów i 21 kształtów twarzy. **K → 24** uruchamia serię kursów z Marianem. W obu kamerach widać tę samą postać na warstwie 0. Dopiero **K → Rozdziel** uruchamia osobną mimikę i przemianę w odbiciu.
 
 ![Marian V2 w Blenderze](Modele/Meshy/MarianV2/Podglad.jpg)

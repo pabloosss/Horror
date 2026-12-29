@@ -30,17 +30,70 @@ namespace Winda
             "Nie tutaj, proszę pana. Na siódme.",
             "Przepraszam… możemy już jechać?",
             "Dziękuję. Spokojnej zmiany.",
-            "O, tutaj. Dziękuję."
+            "O, tutaj. Dziękuję.",
+            // 13–15. A second wrong stop on this ride.
+            "Drugie, proszę.",
+            "Na parter, proszę.",
+            "Siódme, proszę.",
+            // 16–18. Only on the ride after a detour.
+            "Na drugie. Tym razem prosto do pokoju, dobrze?",
+            "Na parter. Tym razem bez przystanków, dobrze?",
+            "Na siódme. Od razu na samą górę, dobrze?",
+            // 19–21. Familiar requests.
+            "To znowu ja. Na drugie.",
+            "Teraz na parter, jak zwykle.",
+            "Na siódme. Jeszcze jedno zdjęcie.",
+            // 22–24. Farewells.
+            "Do zobaczenia za chwilę.",
+            "Dziękuję panu.",
+            "No, jesteśmy.",
+            // 25–30. An observation going up and its answer coming down.
+            "Chyba się przejaśnia. Oby starczyło filmu.",
+            "Chmury się rozeszły. A mnie się skończył film.",
+            "Wie pan, o tej porze świeci się tylko dworzec.",
+            "Dziś i na dworcu pogasili światła.",
+            "Została mi już tylko jedna klatka.",
+            "I akurat wtedy drgnęła mi ręka."
         };
 
         public static string MarianWait => Marian[9];
         public static string MarianThanks(int trips) => Marian[10 + trips % 2];
 
+        internal static string MarianStory(int topic, bool returning) => Marian[24 + 2 * topic + (returning ? 1 : 0)];
+
+        internal static string MarianThanks(MarianState state)
+        {
+            if (state.RideMistakes > 1) return Marian[23];
+            if (state.Trips < 2) return MarianThanks(state.Trips);
+            if (state.Mood == MarianMood.Cheerful && state.Trips % 2 == 0 && state.RideMistakes == 0)
+                return Marian[21];
+            bool quiet = state.Fatigue >= .6f || state.Mood == MarianMood.Irritated || state.Mood == MarianMood.Sad;
+            return quiet && state.Trips % 3 != 1
+                ? Marian[22] : MarianThanks(state.Trips);
+        }
+
+        internal static string MarianRequest(int floor, MarianState state, bool wrong)
+        {
+            int route = Route(floor);
+            if (route < 0) return Request(floor, 0, wrong);
+            if (wrong) return Marian[(state.RideMistakes > 1 ? 12 : 6) + route];
+            if (state.LastRideWrong) return Marian[15 + route];
+            if (state.Trips >= 2)
+            {
+                bool terse = state.Fatigue >= .7f || state.Mood == MarianMood.Irritated;
+                if (terse && state.Trips % 3 != 1) return Marian[12 + route];
+                if (state.Trips % 3 == 2 || floor == 2 && state.Trips % 4 == 0) return Marian[18 + route];
+            }
+            return MarianRequest(floor, state.Trips, false);
+        }
+
+        static int Route(int floor) => floor == 2 ? 0 : floor == 0 ? 1 : floor == 7 ? 2 : -1;
+
         public static string MarianRequest(int floor, int trips, bool wrong)
         {
             // His first trip may start in the lobby (test) or in his room (shift).
             // At home he alternates reception and the rooftop every other outing.
-            int route = floor == 2 ? 0 : floor == 0 ? 1 : floor == 7 ? 2 : -1;
+            int route = Route(floor);
             if (route < 0) return Request(floor, 0, wrong);
             if (wrong) return Marian[6 + route];
             int visit = floor == 2 ? (trips + 1) / 2 : trips / 4;

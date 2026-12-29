@@ -79,7 +79,7 @@ namespace Winda
         {
             if (!cue.Active || shift == null) { Stop(); return; }
             if (marian) MarianSpeech.Tick();
-            var line = cue.TakeLine(shift);
+            var line = cue.TakeLine(shift) ?? (marian ? cue.TakeSmallTalk(shift) : null);
             var recording = Recording(line);
             if (recording)
             {
@@ -94,7 +94,8 @@ namespace Winda
                 if (Recording(request)) prepared = request;
                 else Prepare(request);
             }
-            Speak(line, shift.Speaking || shift.WaitingReminder || shift.SayingThanks);
+            Speak(line, shift.Speaking || shift.WaitingReminder || shift.SayingThanks ||
+                (marian && shift.SmallTalk != null));
 #else
             if (marian && line != null) MarianSpeech.Begin(line);
 #endif

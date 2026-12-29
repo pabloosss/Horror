@@ -15,19 +15,17 @@ Zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte p
 
 Obie kamery widzą te same gesty pasażerów. Wszystkie przejazdy są zwyczajne. [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
-## Marian
+## Marian V3
 
-Marian reaguje na ruszenie windy i wybór piętra. Podczas postoju opuszcza wzrok i sięga do aparatu, rozluźnia barki albo rozgląda się w stronę drzwi. Kiedy operator nie wybiera piętra przez 10 sekund, Marian raz ponawia kontakt. Przy pomyłce kręci głową i podaje właściwe piętro. Podczas wysiadania kiwa na pożegnanie.
+Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przypomina o sobie. Kiedy już zna operatora, czasem zagaduje w drodze na siódme piętro i kończy opowieść przy powrocie. Nastrój i narastające zmęczenie wpływają na gesty i dobór słów. V3 nie dodaje zdarzeń grozy.
 
-[Karta Mariana i plan zachowań](Marian.md) · [12 kwestii do ElevenLabs](Marian.md#kwestie-do-elevenlabs) · [Próba w grze](Marian.md#próba-w-windzie)
-
-Gra na Windows korzysta z lokalnej syntezy polskiej, dopóki dana kwestia nie ma nagrania. Przy braku polskiego głosu pozostają napisy.
+[Karta Mariana](Marian.md) · [30 kwestii do ElevenLabs](Marian.md#kwestie-do-elevenlabs) · [Próba w grze](Marian.md#próba-w-windzie) · [Animacje V3](MarianV3.md)
 
 ## Księga gości
 
 Wciśnij **G** podczas nocnej zmiany. Wybierz portret myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
 
-Lewa strona zawiera spis według piętra zamieszkania. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy.
+Lewa strona zawiera spis według piętra zamieszkania. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy. **G → Marian** pokazuje też nastrój, zmęczenie i liczbę zakończonych wspólnych kursów tej nocy.
 
 | Gość | Mieszka na piętrze | Jeździ też na | Powód wyjazdu |
 | --- | --- | --- | --- |
@@ -55,11 +53,13 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra zatrzyma się na podglądzie Mariana.
 
 - **R** pokazuje kabinę, **F** lustro. Użyj **Oddal**, żeby zobaczyć sylwetkę. Kliknij **Rozdziel**, a następnie **F**, żeby zmieniać tylko odbicie.
-- Zakładki **Twarz**, **Usta** i **Przemiana** mają suwaki. **Auto** oddaje sterowanie jednym ruchem grze. **Reset obu widoków** przywraca pełną automatykę.
-- Wybierz miejsce **1–3** i kliknij **Zapisz zestaw** lub **Wczytaj zestaw**. Zapis obejmuje kabinę, odbicie i ustawienia Auto.
-- **Gesty** pozwalają wywołać m.in. ziewnięcie, kaszel i poprawienie wąsa. Wybór gestu lub **Zrób zdjęcie** wznawia kurs. **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
+- Zakładki **Twarz**, **Usta** i **Przemiana** mają suwaki. **Auto** przywraca animację wybranego ruchu. **Reset obu widoków** przywraca automatyczną mimikę, nastrój i zmęczenie oraz łączy oba widoki.
+- W zakładce **Nastrój** wybierz jeden z sześciu nastrojów i ustaw zmęczenie suwakiem. Zmiany dotyczą obu widoków. **Przywróć nastrój i zmęczenie z gry** zachowuje historię kursów i pomyłek.
+- Wybierz miejsce **1–3** i kliknij **Zapisz zestaw** lub **Wczytaj zestaw**. Zestaw przechowuje suwaki mimiki i przemiany oraz połączenie widoków. Nastrój i zmęczenie ustawiasz osobno.
+- **Gesty** zawierają [15 prób](Marian.md#gesty-w-kabinie), w tym czyszczenie obiektywu, pokazanie odbitki i wskazanie piętra. Wybór gestu lub **Zrób zdjęcie** wznawia kurs.
+- **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
 
-**K** wraca do gry z bieżącymi ustawieniami. **Wszystkie próby → 00** przywraca zwykłą zmianę. [Szczegóły modelu i animacji Mariana](./MarianV2.md)
+**K** wraca do gry z bieżącymi ustawieniami. **Wszystkie próby → 00** przywraca zwykłą zmianę.
 
 ## Sterowanie
 
@@ -74,7 +74,7 @@ Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra
 
 ## Głosy gości
 
-**Pierwszy kurs próby 24** · Marian odtwarza [nagranie ElevenLabs](Assets/Resources/Audio/Marian/marian_01.mp3) z ręcznie dopasowaną mimiką. Działa również bez głosu systemowego.
+**Pierwszy kurs próby 24** · Marian odtwarza [nagranie ElevenLabs](Assets/Resources/Audio/Marian/marian_01.mp3) z ręcznie dopasowaną mimiką. Działa również bez głosu systemowego. To jedyne nagranie Mariana. V3 dodaje 18 tekstów z numerami **13–30**.
 
 **Pierwszy kurs biznesmena** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
 

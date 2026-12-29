@@ -57,6 +57,8 @@ namespace Winda
         public bool AdminOpen => console.Open || book.Open;
         MarianPassenger marian;
         CabinMirror mirror;
+        internal float ViewPitch => pitch;
+        internal bool CanAcknowledge => !lookingAtMirror && focus < .001f && !previewing && !AdminOpen;
         public bool MirrorFocused => lookingAtMirror && focus > .85f;
         BusinessPassenger guest;
         bool businessReady;
@@ -111,7 +113,7 @@ namespace Winda
                 cue = new HelenaCue();
             }
             if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
-                marian = new MarianPassenger(cabin, mirror);
+                marian = new MarianPassenger(cabin, mirror, this);
             else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, FBX, klipy i teksturę.", this);
             StartShift();
         }
@@ -138,8 +140,20 @@ namespace Winda
 
         void Select(int floor)
         {
-            if (Shift != null) Shift.Select(floor);
+            if (Shift != null)
+            {
+                if (Shift.Select(floor) && Shift.Marian?.Active == true)
+                    marian?.Selected(floor, Shift.Marian.Time);
+            }
             else motion.Select(floor);
+        }
+
+        void SelectWithKeyboard()
+        {
+            for (int i = 0; i < keys.Length; i++)
+                if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
+                    Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
+                    Select(i);
         }
 
         void BeginTest(TestEvent id)
@@ -182,6 +196,12 @@ namespace Winda
                 return;
             }
             if (marian != null && marian.PreviewingVoice) return;
+            if (marian != null && marian.PreviewingGesture && Shift?.Requesting == true)
+            {
+                SelectWithKeyboard();
+                Shift.Tick(Time.deltaTime, previewGesture: true);
+                return;
+            }
             int hot = -1;
             bool clickGlass = false;
             if (!Input.GetMouseButton(1))
@@ -196,10 +216,7 @@ namespace Winda
                 if (CanSelect)
                 {
                     if (hot >= 0 && Input.GetMouseButtonDown(0)) Select(hot);
-                    for (int i = 0; i < keys.Length; i++)
-                        if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + i)) ||
-                            Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + i)))
-                            Select(i);
+                    SelectWithKeyboard();
                 }
             }
             Look(clickGlass);
@@ -218,8 +235,11 @@ namespace Winda
         // CabinMirror renders at order 200, after the passenger has been posed.
         void LateUpdate()
         {
+            if (MarianPanel.Enabled && Shift?.MarianState != null)
+                MarianPanel.Apply(Shift.MarianState);
             if (marian != null && Shift?.Marian?.Active == true &&
-                (console.MarianOpen || (marian.PreviewingVoice && !AdminOpen)))
+                (console.MarianOpen || (!AdminOpen && (marian.PreviewingVoice ||
+                 (marian.PreviewingGesture && Shift.Requesting)))))
             {
                 previewing = true;
                 marian.Pose(Shift);
@@ -245,7 +265,7 @@ namespace Winda
                 book.Draw(Shift);
                 return;
             }
-            if (!AdminOpen && (marian == null || !marian.PreviewingVoice))
+            if (!AdminOpen && (marian == null || (!marian.PreviewingVoice && !marian.PreviewingGesture)))
             {
                 if (Shift != null)
                 {
@@ -302,10 +322,13 @@ namespace Winda
         void FrameMarian(bool panelVisible)
         {
             var origin = MarianPanel.ViewMirror ? mirrorView.localPosition : seat;
-            var target = marian.PreviewEyes - cabin.up * (MarianPanel.Zoom ? .045f : .32f);
+            bool action = !panelVisible && marian.PreviewingGesture;
+            float offset = action ? .265f : MarianPanel.Zoom ? .045f : .32f;
+            float radius = action ? .63f : MarianPanel.Zoom ? .24f : .86f;
+            var target = marian.PreviewEyes - cabin.up * offset;
             if (MarianPanel.ViewMirror) target = mirror.Reflect(target);
             Vector3 direction = cabin.InverseTransformPoint(target) - origin;
-            float fov = 2f * Mathf.Atan2(MarianPanel.Zoom ? .24f : .86f, direction.magnitude) * Mathf.Rad2Deg;
+            float fov = 2f * Mathf.Atan2(radius, direction.magnitude) * Mathf.Rad2Deg;
             // Shift Marian to the middle of the free space next to the controls.
             float shift = Mathf.Atan(Mathf.Tan(.5f*fov*Mathf.Deg2Rad) * (panelVisible ? MarianPanel.SideWidth : 0f) /
                 Mathf.Max(1f, Screen.height)) * Mathf.Rad2Deg;

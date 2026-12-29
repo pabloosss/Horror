@@ -12,12 +12,27 @@ namespace Winda
         const float Automatic = -2f;
         const float Width = 432, Height = 744;
         const string SaveKey = "Winda.Marian.Pose.v2.";
-        static readonly string[] Tabs = { "Twarz", "Usta", "Przemiana", "Gesty" };
-        // Button order follows MarianIdle.Trigger, starting at action 1.
+        static readonly string[] Tabs = { "Twarz", "Usta", "Przemiana", "Gesty", "Nastrój" };
+        static readonly float[] TabX = { 18, 87, 151, 261, 332, 418 };
+        static readonly string[] Moods =
+            { "Pogodny", "Zamyślony", "Zmęczony", "Nerwowy", "Rozdrażniony", "Smutny" };
+        static int mood = -1;
+        static float fatigue = -1;
+        static MarianState state;
+
+        public static void Apply(MarianState active)
+        {
+            state = active;
+            state.Override(mood, fatigue);
+        }
+
+        // Button order follows MarianBehaviour, starting at action 1.
         static readonly string[] Gestures =
         {
             "Ziewnięcie", "Chrząknięcie", "Westchnienie", "Kaszel",
-            "Poprawienie wąsa", "Rozciągnięcie karku", "Reakcja na spojrzenie"
+            "Poprawienie wąsa", "Rozciągnięcie karku", "Odwzajemnij wzrok",
+            "Przetrzyj obiektyw", "Licznik klatek", "Popraw pasek", "Rezygnacja ze zdjęcia",
+            "Pokaż odbitkę", "Wskaż piętro", "Odkiwnij", "Spójrz w lustro"
         };
         static readonly (string key, string label, int tab)[] fields =
         {
@@ -67,6 +82,7 @@ namespace Winda
         public static void Begin(bool enabled)
         {
             Enabled = enabled;
+            state = null;
             ViewMirror = false;
             Zoom = true;
             tab = 0;
@@ -76,6 +92,8 @@ namespace Winda
         static void ResetPose()
         {
             PreviewMirror = false;
+            mood = -1;
+            fatigue = -1;
             until = 0;
             for (int i = 0; i < fields.Length; i++)
             {
@@ -197,22 +215,36 @@ namespace Winda
 
         static Action DrawGestures(bool ready)
         {
-            GUI.Label(new Rect(18,190,396,28),"Wybierz gest, aby wznowić kurs i zobaczyć ruch.",text);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && ready;
             Action result = Action.None;
             for (int i = 0; i < Gestures.Length; ++i)
             {
-                if (!Press(18 + i%2*200,232 + i/2*52,i == 6 ? 396 : 196,44,Gestures[i])) continue;
+                if (!Press(18 + i%2*200,189 + i/2*40,i == 14 ? 396 : 196,35,Gestures[i])) continue;
                 GestureAction = i + 1;
                 ++GestureId;
                 result = Action.Resume;
             }
             GUI.enabled = enabled;
-            GUI.Label(new Rect(18,451,396,28),"Ręczne ustawienia mogą ograniczyć mimikę.",small);
-            GUI.Label(new Rect(18,476,396,28),"Reset przywraca automat w kabinie i w lustrze.",small);
             if (Press(18,513,396,33,"Reset obu widoków")) ResetPose();
             return result;
+        }
+
+        static void DrawMood()
+        {
+            if (state == null) return;
+            GUI.Label(new Rect(18,190,396,28),"Dzisiejszy nastrój   ·   " + state.MoodText,text);
+            for (int i = 0; i < Moods.Length; ++i)
+                if (Press(18 + i%2*200,226 + i/2*40,196,35,Moods[i],mood == i)) mood = i;
+            if (Press(18,346,396,32,"Nastrój z początku zmiany",mood < 0)) mood = -1;
+            GUI.Label(new Rect(18,386,396,26),"Zmęczenie   ·   " + state.FatigueText,text);
+            float current = fatigue < 0 ? state.Fatigue : fatigue;
+            float next = GUI.HorizontalSlider(new Rect(20,429,292,20), current, 0, 1);
+            if (!Mathf.Approximately(current, next)) fatigue = next;
+            if (Press(332,422,82,30,"Auto",fatigue < 0)) fatigue = -1;
+            GUI.Label(new Rect(18,460,396,36),"Zmiany dotyczą obu widoków i trwają do końca próby.",small);
+            if (Press(18,513,396,33,"Przywróć nastrój i zmęczenie z gry")) { mood = -1; fatigue = -1; }
+            state.Override(mood, fatigue);
         }
 
         public static Action Draw(bool ready)
@@ -246,8 +278,9 @@ namespace Winda
                 if (PreviewMirror) Array.Copy(cabin, mirror, fields.Length);
             }
             for (int i=0; i<Tabs.Length; i++)
-                if (Press(18+100*i,145,96,32,Tabs[i],i == tab)) tab = i;
-            if (tab != 3) Sliders();
+                if (Press(TabX[i],145,TabX[i+1]-TabX[i]-4,32,Tabs[i],i == tab)) tab = i;
+            if (tab == 4) DrawMood();
+            else if (tab != 3) Sliders();
             else if (DrawGestures(ready) == Action.Resume) result = Action.Resume;
             Fill(new Rect(18,557,396,1),Button);
             for (int i=0; i<3; i++)

@@ -16,14 +16,15 @@ namespace Winda
 
         readonly Transform neck, hips, eyes, axis, eyeUp;
         readonly Grip right, left;
-        readonly Transform camera, focus, release, lever, lamp;
+        readonly Transform camera, focus, release, lever, lamp, cloth;
+        readonly ShirtCorner corner;
         readonly Light flash;
         readonly AudioSource sound;
         readonly AudioClip shutterSound, filmSound;
         readonly Ribbon strap;
         readonly Material metal;
         readonly Texture2D swatches;
-        readonly List<Mesh> owned = new List<Mesh>(6);
+        readonly List<Mesh> owned = new List<Mesh>(7);
         readonly int layer;
         float lastShot = -1f;
 
@@ -67,6 +68,9 @@ namespace Winda
             lamp.gameObject.SetActive(false);
             strap = new Ribbon();
             Piece(camera, strap.mesh);
+            corner = new ShirtCorner();
+            cloth = Piece(camera, corner.mesh);
+            cloth.gameObject.SetActive(false);
 
             if (!reflection)
             {
@@ -107,19 +111,42 @@ namespace Winda
 
         // t = phase time, shotTime = seconds since the start of the photograph,
         // or -1 outside the gesture. Call *after* the body clip and neck rotations.
-        public void Sample(float t, float inspect, float shotTime = -1f, float settle = 0f, bool walking = false)
+        public void Sample(float t, float inspect, float shotTime = -1f, float settle = 0f, bool walking = false,
+                           int action = 0, float actionTime = 0f, float brake = 0f, float impulse = 0f,
+                           float nerves = 0f, float fade = 1f)
         {
             if (!Ready) return;
             float weight = walking ? 0f : Mathf.Clamp01(1f - settle);
             float shot = walking ? -1f : shotTime;
-            float hold = Pulse(shot, 0f, .78f, 3.74f, Duration) * weight;
-            float lift = Pulse(shot, .77f, 1.61f, 2.52f, 3.27f) * weight;
+            // A real exposure owns both hands. The abandoned shot only borrows
+            // the reach and focus poses, never the shutter, light or sound clock.
+            float w = shot < 0f ? weight * Mathf.Clamp01(fade) : 0f;
+            float u = actionTime;
+            float wipe = action == 8 ? w : 0f;
+            float check = action == 9 ? w : 0f;
+            float strapFix = action == 10 ? w : 0f;
+            float cancel = action == 11 ? w : 0f;
+            float clean = wipe * Pulse(u, .52f, 1.25f, 3.7f, 4.22f);
+            float read = check * (Pulse(u, .44f, 1.25f, 1.76f, 2.6f)
+                                + .14f * Pulse(u, 1.47f, 1.8f, 1.98f, 2.24f));
+            float tug = strapFix * Pulse(u, .79f, 1.43f, 1.76f, 2.58f);
+            float abandon = cancel * Pulse(u, .8f, 1.63f, 2.03f, 3.08f);
+            float hold = weight * Pulse(shot, 0f, .78f, 3.74f, Duration)
+                       + cancel * Pulse(u, 0f, .8f, 3.11f, 3.8f);
+            float lift = weight * Pulse(shot, .77f, 1.61f, 2.52f, 3.27f)
+                       + abandon * (.84f - .09f * Ease(1.63f, 1.99f, u));
             float adjust = Mathf.Clamp01(inspect) * weight * (1f - hold);
             float press = Pulse(shot, 2.09f, Exposure, 2.28f, 2.43f) * weight;
             float wind = Pulse(shot, 3.26f, 3.59f, 3.64f, 3.81f) * weight;
-            float turn = Pulse(shot, 1.42f, 1.94f, 2.66f, 3.45f) * weight;
-            float grip = hold + adjust;
-            Squint = Pulse(shot, 1.32f, 1.65f, 2.56f, 2.95f) * weight;
+            float turn = weight * Pulse(shot, 1.42f, 1.94f, 2.66f, 3.45f)
+                       + .36f * cancel * Pulse(u, 1.24f, 1.91f, 2.06f, 2.73f);
+            float steady = Mathf.Clamp01(brake) * weight;
+            float reach = wipe * Pulse(u, 0f, .69f, 4.12f, 4.8f)
+                        + check * Pulse(u, 0f, .61f, 2.57f, 3.2f)
+                        + strapFix * Pulse(u, .24f, .94f, 2.48f, 3.22f);
+            float grip = Mathf.Max(Mathf.Max(hold + adjust, reach), steady);
+            Squint = weight * Pulse(shot, 1.32f, 1.65f, 2.56f, 2.95f)
+                   + .48f * cancel * Pulse(u, 1.32f, 1.67f, 1.84f, 2.23f);
 
             var up = (neck.position - hips.position).normalized;
             var across = right.Shoulder - left.Shoulder;
@@ -129,12 +156,30 @@ namespace Winda
                 eyeUp ? eyeUp.position - eyes.position : up);
             float swing = Mathf.Sin(t * (walking ? Mathf.PI * 2f : 2.43f)) * (walking ? 1f : .19f);
             float bounce = Mathf.Sin(t * (walking ? Mathf.PI * 4f : 2.7f)) * (walking ? 1f : .22f);
-            var hang = neck.position + torso * new Vector3(.014f * swing,
-                -.300f + .004f * bounce + .022f * adjust, .218f + .008f * bounce + .014f * grip);
+            // The input is the signed acceleration response from the cabin. No
+            // integration here, so a held frame or a new reflection cannot drift.
+            float lag = Mathf.Clamp(impulse, -1f, 1f) * (1f - .74f * grip);
+            float shake = grip * (.14f + .86f * Mathf.Clamp01(nerves));
+            float tx = shake * (.6f * Mathf.Sin(48f * t) + .4f * Mathf.Sin(63.3f * t));
+            float ty = shake * Mathf.Sin(53.8f * t + .8f * Mathf.Sin(5.1f * t));
+            float rub = wipe * Pulse(u, 1.42f, 1.68f, 3.25f, 3.56f);
+            float phase = 6f * Mathf.PI * Ease(1.38f, 3.58f, u);
+            float scrub = rub * Mathf.Sin(phase);
+            swing *= 1f - .92f * grip;
+            bounce *= 1f - .81f * grip;
+            var hang = neck.position + torso * new Vector3(
+                .014f * swing + .016f * read - .012f * tug + .002f * tx - .003f * scrub,
+                -.300f + .004f * bounce + .022f * adjust + .095f * read + .044f * clean
+                + .021f * tug + .018f * lag + .002f * ty,
+                .218f + .008f * bounce + .014f * grip + .052f * read + .014f * clean
+                - .017f * steady + .011f * lag);
             var finder = eyes.position + sight * new Vector3(.032f, -.031f, .056f);
             float arc = 4f * lift * (1f - lift);
             var position = Vector3.Lerp(hang, finder, lift) + front * (.066f * arc);
-            var tilt = Quaternion.Euler(7f - 19f * adjust + 2.2f * bounce, -6f * adjust, -3f * swing);
+            var tilt = Quaternion.Euler(
+                7f - 19f * adjust + 2.2f * bounce + 16f * clean - 28f * read + lag * 6f + .58f * ty,
+                -6f * adjust - 17f * clean - 9f * read + 4f * tug + .45f * tx,
+                -3f * swing - 9f * read - 7f * tug + 3f * clean + 1.5f * scrub + 2f * lag);
             var rotation = Quaternion.Slerp(torso * tilt, sight, lift);
             camera.SetPositionAndRotation(position, rotation);
 
@@ -143,9 +188,31 @@ namespace Winda
             focus.localRotation = Quaternion.AngleAxis(-49f * rack, Vector3.forward);
             release.localPosition = new Vector3(.048f, .046f - .003f * press, .012f);
             lever.localRotation = Quaternion.AngleAxis(-69f * wind, Vector3.up);
-            strap.Sample(camera, neck.position, torso, lift, swing);
+            var pinch = strap.Sample(camera, neck.position, torso, lift, swing, lag, tug,
+                .31f - .28f * Pulse(u, .78f, 1.55f, 1.8f, 2.54f));
             right.Pose(camera, torso, grip, lift, press, wind);
-            left.Pose(camera, torso, hold, lift, rack, 0f);
+            float pickup = wipe * Pulse(u, .1f, .83f, 4.01f, 4.8f);
+            float pinchWeight = strapFix * Pulse(u, 0f, .8f, 2.56f, 3.4f);
+            float draw = wipe * Pulse(u, .83f, 1.47f, 3.54f, 4.06f);
+            bool visible = draw > .001f;
+            if (cloth.gameObject.activeSelf != visible) cloth.gameObject.SetActive(visible);
+            if (pickup > 0f)
+            {
+                var hem = neck.position + torso * new Vector3(-.052f, -.408f, .165f);
+                var glass = camera.TransformPoint(new Vector3(.015f * scrub,
+                    -.004f + .012f * rub * Mathf.Cos(phase), .079f + .008f * rack));
+                var touch = Vector3.Lerp(hem, glass, draw)
+                    + torso * new Vector3(-.031f, -.016f, .068f) * (4f * draw * (1f - draw));
+                var frame = Quaternion.Slerp(torso, rotation, draw);
+                if (visible) corner.Sample(camera, hem, touch, frame, draw, scrub);
+                left.Pinch(touch, frame, torso, pickup, draw);
+            }
+            else if (pinchWeight > 0f)
+            {
+                var frame = torso * Quaternion.AngleAxis(49f + 10f * tug, Vector3.forward);
+                left.Pinch(pinch, frame, torso, pinchWeight, tug);
+            }
+            else left.Pose(camera, torso, hold + check * Pulse(u, .15f, .8f, 2.47f, 3.07f), lift, rack, 0f);
 
             bool click = shot >= Exposure && lastShot < Exposure && shot < Exposure + .18f;
             bool advance = shot >= Wind && lastShot < Wind && shot < Wind + .18f;
@@ -164,6 +231,7 @@ namespace Winda
         {
             if (sound) sound.Stop();
             if (lamp) lamp.gameObject.SetActive(false);
+            if (cloth) cloth.gameObject.SetActive(false);
             lastShot = -1f;
             Squint = 0f;
         }
@@ -243,18 +311,33 @@ namespace Winda
             public void Pose(Transform camera, Quaternion torso, float weight, float lift, float action, float wind)
             {
                 if (weight <= .0001f) return;
-                Vector3 middle = fingers[1, 0].position - wrist.position;
-                var radial = fingers[0, 0].position - fingers[3, 0].position;
-                var palm = Quaternion.LookRotation(middle, radial);
                 var palmGoal = camera.rotation * (right
                     ? Quaternion.LookRotation(new Vector3(-.43f, .05f + .53f * lift, .80f - .15f * lift),
                         new Vector3(-.22f, 1f, .04f))
                     : Quaternion.LookRotation(new Vector3(.83f, -.06f + .54f * lift, .56f - .17f * lift), Vector3.forward));
-                var correction = palmGoal * Quaternion.Inverse(palm);
-                var wristRotation = correction * wrist.rotation;
                 var knuckle = right ? new Vector3(.086f, .009f, .021f)
                     : new Vector3(-.022f, -.055f, .054f + .008f * action);
-                Vector3 goal = camera.position + camera.rotation * knuckle - correction * middle;
+                Solve(camera.position, camera.rotation, torso, palmGoal, knuckle, weight, action, wind, false);
+            }
+
+            // The same fingertips follow a fold of shirt or the moving left
+            // edge of the strap. Local X runs along the index finger.
+            public void Pinch(Vector3 contact, Quaternion frame, Quaternion torso, float weight, float squeeze)
+            {
+                var palmGoal = frame * Quaternion.LookRotation(new Vector3(1f, -.16f, .54f), Vector3.up);
+                Solve(contact, frame, torso, palmGoal, new Vector3(-.074f, -.020f, .028f),
+                      weight, squeeze, 0f, true);
+            }
+
+            void Solve(Vector3 origin, Quaternion frame, Quaternion torso, Quaternion palmGoal,
+                       Vector3 knuckle, float weight, float action, float wind, bool pinch)
+            {
+                Vector3 middle = fingers[1, 0].position - wrist.position;
+                var radial = fingers[0, 0].position - fingers[3, 0].position;
+                var palm = Quaternion.LookRotation(middle, radial);
+                var correction = palmGoal * Quaternion.Inverse(palm);
+                var wristRotation = correction * wrist.rotation;
+                Vector3 goal = origin + frame * knuckle - correction * middle;
                 float side = right ? 1f : -1f;
                 goal += torso * new Vector3(side * .056f, 0f, .082f) * (1f - weight);
 
@@ -273,7 +356,7 @@ namespace Winda
                 wrist.rotation = Quaternion.Slerp(wrist.rotation, wristRotation, weight);
 
                 // Solve for the fully closed grip even while interpolating the reach.
-                var local = Quaternion.Inverse(camera.rotation) * wristRotation * Quaternion.Inverse(wrist.rotation);
+                var local = Quaternion.Inverse(frame) * wristRotation * Quaternion.Inverse(wrist.rotation);
                 for (int i = 0; i < 5; ++i)
                 {
                     var p = fingers[i, 0];
@@ -282,7 +365,22 @@ namespace Winda
                     if (!p || !q || !r) continue;
                     var start = knuckle + local * (p.position - fingers[1, 0].position);
                     Vector3 one, two;
-                    if (i == 4)
+                    if (pinch)
+                    {
+                        if (i == 4)
+                        {
+                            one = new Vector3(1f, .62f - .21f * action, -.25f);
+                            two = new Vector3(.88f, -.36f, -.65f);
+                        }
+                        else
+                        {
+                            // Leave the index pad flat against the fabric and
+                            // curl each successive finger a little further.
+                            one = new Vector3(1f, .09f, -.18f + .095f * i);
+                            two = new Vector3(1f, -.07f * i, -.14f - .09f * i * i);
+                        }
+                    }
+                    else if (i == 4)
                     {
                         one = (right ? new Vector3(.081f, .008f + .027f * wind, -.043f)
                             : new Vector3(-.068f, -.034f, .041f + .019f * action)) - start;
@@ -301,11 +399,11 @@ namespace Winda
                         one = new Vector3(1f, .038f + .06f * action, .06f);
                         two = new Vector3(1f, i == 3 ? .06f : .36f + .084f * action, .04f);
                     }
-                    Aim(p, q, camera.rotation * one, weight);
-                    Aim(q, r, camera.rotation * two, weight);
+                    Aim(p, q, frame * one, weight);
+                    Aim(q, r, frame * two, weight);
                     var curl = Quaternion.FromToRotation(one, two);
-                    var end = camera.rotation * Quaternion.Slerp(Quaternion.identity, curl, .48f) *
-                              Quaternion.Inverse(camera.rotation);
+                    var end = frame * Quaternion.Slerp(Quaternion.identity, curl, .48f) *
+                              Quaternion.Inverse(frame);
                     r.rotation = Quaternion.Slerp(Quaternion.identity, end, weight) * r.rotation;
                 }
             }
@@ -345,10 +443,12 @@ namespace Winda
                 mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1.7f);
             }
 
-            public void Sample(Transform camera, Vector3 neck, Quaternion chest, float lift, float sway)
+            public Vector3 Sample(Transform camera, Vector3 neck, Quaternion chest, float lift, float sway,
+                                  float lag, float tug, float slide)
             {
                 Quaternion relative = Quaternion.Inverse(camera.rotation) * chest;
                 Vector3 origin = camera.InverseTransformPoint(neck);
+                Vector3 pinch = default;
                 for (int j = 0; j < 2; ++j)
                 {
                     float sign = 2 * j - 1;
@@ -357,8 +457,13 @@ namespace Winda
                     Vector3 collar = origin + relative * new Vector3(.141f * sign, .046f, .112f);
                     Vector3 anchor = origin + relative * new Vector3(.106f * sign, -.057f, .113f);
                     Vector3 lug = new Vector3(.074f * sign, .021f, -.016f);
-                    Vector3 bow = relative * new Vector3(sign * lift * .036f + .006f * sway,
-                        -.17f * lift, -.003f + .128f * lift);
+                    Vector3 bow = relative * new Vector3(sign * lift * .036f + .006f * sway + .007f * lag,
+                        -.17f * lift + .009f * lag, -.003f + .128f * lift + .015f * lag);
+                    var pull = relative * new Vector3(-.028f, .015f, .055f) * tug;
+                    if (j == 0) anchor += .76f * pull;
+                    Vector3 Strand(float f) => Vector3.Lerp(anchor, lug, f) + bow * (4f * f * (1f - f))
+                        + (j == 0 ? .42f * pull * Mathf.Min(f / slide, (1f - f) / (1f - slide)) : Vector3.zero);
+                    if (j == 0) pinch = camera.TransformPoint(Strand(slide));
                     for (int i = 0; i <= Steps; ++i)
                     {
                         Vector3 p;
@@ -370,7 +475,7 @@ namespace Winda
                         else
                         {
                             float t = (i - 9f) / (Steps - 9f);
-                            p = Vector3.Lerp(anchor, lug, t) + bow * (4f * t * (1f - t));
+                            p = Strand(t);
                         }
                         var band = relative * Vector3.Slerp(Vector3.up, Vector3.right,
                             Ease(2f, 9f, i));
@@ -382,6 +487,68 @@ namespace Winda
                             points[row + k] = p + band * offsets[k];
                             normals[row + k] = normal;
                         }
+                    }
+                }
+                mesh.SetVertices(points);
+                mesh.SetNormals(normals);
+                return pinch;
+            }
+        }
+
+        // A folded triangular flap between the shirt beneath the open jacket
+        // and the pad of the index finger. The stitched edge overlaps the pad.
+        sealed class ShirtCorner
+        {
+            const int Rows = 17, Columns = 13;
+            public readonly Mesh mesh = new Mesh { name = "Róg koszuli" };
+            readonly Vector3[] points = new Vector3[Rows * Columns];
+
+            public ShirtCorner()
+            {
+                var uv = new Vector2[points.Length];
+                var faces = new int[(Rows - 1) * (Columns - 1) * 12];
+                int n = 0;
+                for (int i = 0; i < Rows; ++i)
+                for (int j = 0; j < Columns; ++j)
+                {
+                    int k = Columns * i + j;
+                    uv[k] = Parts.Ink(i == Rows - 2 || j == 1 || j == Columns - 2 ? 13 : 12);
+                    if (i == Rows - 1 || j == Columns - 1) continue;
+                    faces[n++] = k; faces[n++] = k + 1; faces[n++] = k + Columns;
+                    faces[n++] = k + 1; faces[n++] = k + Columns + 1; faces[n++] = k + Columns;
+                    faces[n++] = k; faces[n++] = k + Columns; faces[n++] = k + 1;
+                    faces[n++] = k + 1; faces[n++] = k + Columns; faces[n++] = k + Columns + 1;
+                }
+                mesh.MarkDynamic();
+                mesh.vertices = points;
+                mesh.uv = uv;
+                mesh.triangles = faces;
+                mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 1.2f);
+            }
+
+            readonly Vector3[] normals = new Vector3[Rows * Columns];
+            public void Sample(Transform camera, Vector3 hem, Vector3 touch, Quaternion frame, float draw, float rub)
+            {
+                Vector3 start = camera.InverseTransformPoint(hem);
+                Vector3 pad = camera.InverseTransformPoint(touch);
+                var basis = Quaternion.Inverse(camera.rotation) * frame;
+                Vector3 side = basis * Vector3.right, up = basis * Vector3.up, normal = basis * Vector3.forward;
+                Vector3 fold = start + draw * (.097f * normal - .012f * up);
+                Vector3 edge = pad + draw * (.024f * up - .011f * side);
+                Vector3 bend = pad + draw * (-.057f * up + .032f * normal);
+                for (int i = 0; i < Rows; ++i)
+                {
+                    float v = (float)i / (Rows - 1), a = 1f - v;
+                    var center = start * (a*a*a) + fold * (3*a*a*v) + bend * (3*a*v*v) + edge * (v*v*v);
+                    for (int j = 0; j < Columns; ++j)
+                    {
+                        float x = 2f * j / (Columns - 1) - 1f;
+                        float crease = x * 10f - .8f * v + rub * a;
+                        float pleat = (.0026f + .004f * a) * (1f + Mathf.Cos(crease));
+                        int k = i * Columns + j;
+                        points[k] = center + draw * (side * (x * (.036f + .021f * a)) +
+                            normal * pleat - up * (x * x * .014f * v));
+                        normals[k] = (normal + .65f * Mathf.Sin(crease) * side - a * up).normalized;
                     }
                 }
                 mesh.SetVertices(points);
@@ -399,17 +566,18 @@ namespace Winda
             const int Dark = 0, Leather = 1, Paint = 2, Edge = 3, Alloy = 4, Satin = 5,
                 Red = 6, Gold = 7, Glass = 8, Violet = 9, Aqua = 10, Ivory = 11;
 
-            public static Vector2 Ink(int slot) => new Vector2((slot + .5f) / 12f, .5f);
+            public static Vector2 Ink(int slot) => new Vector2((slot + .5f) / 14f, .5f);
 
             public static Texture2D Palette()
             {
-                var map = new Texture2D(12, 1, TextureFormat.RGBA32, false)
+                var map = new Texture2D(14, 1, TextureFormat.RGBA32, false)
                     { name = "Aparat — emalia i chrom", filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
                 map.SetPixels32(new Color32[] {
                     new Color32(10,11,13,255), new Color32(29,27,25,255), new Color32(42,43,44,255),
                     new Color32(82,80,74,255), new Color32(167,163,148,255), new Color32(214,211,197,255),
                     new Color32(153,36,26,255), new Color32(198,151,74,255), new Color32(17,34,41,255),
-                    new Color32(50,41,70,255), new Color32(92,144,148,255), new Color32(249,249,230,255)
+                    new Color32(50,41,70,255), new Color32(92,144,148,255), new Color32(249,249,230,255),
+                    new Color32(112,139,166,255), new Color32(168,185,203,255)
                 });
                 map.Apply(false, true);
                 return map;
@@ -503,6 +671,16 @@ namespace Winda
                     p.Disc(side*54,44,-9,7,2,Edge,Paint,0,true,24);
                 }
                 p.Disc(48,38,12,7,6,Edge,Paint,0,true,24);
+                // Frame-count window on the film advance spindle.
+                p.Disc(54,46,-9,8,2,Alloy,Dark,0,true,24);
+                for (int i = 0; i < 12; ++i)
+                {
+                    float a = i * Mathf.PI / 6f;
+                    p.Disc(54 + Mathf.Sin(a)*5.8f,48,-9 + Mathf.Cos(a)*5.8f,
+                        i % 3 == 0 ? .9f : .45f,.48f,Edge,i == 0 ? Red : Ivory,0,true,8);
+                }
+                p.Box(54,48.5f,-7,1,1,5,Gold);
+                p.Disc(54,48,-9,1.3f,1,Dark,Satin,0,true,12);
                 return p.Build("Marian — aparat 35 mm");
             }
 

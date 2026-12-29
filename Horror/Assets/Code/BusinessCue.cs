@@ -12,7 +12,7 @@ namespace Winda
         public bool Crossing => State == Phase.Boarding || State == Phase.Exiting;
         public int Destination { get; private set; }
         public bool Asked { get; private set; }
-        bool spoke, reminded;
+        bool spoke, reminded, chatted;
         double elapsed;
         public float Time => (float)elapsed;
         public bool ReservesHall(LiftMotion ride) => Crossing ||
@@ -21,7 +21,7 @@ namespace Winda
         internal void Board(int destination)
         {
             Destination = destination;
-            Asked = spoke = reminded = false;
+            Asked = spoke = reminded = chatted = false;
             Enter(Phase.Boarding);
         }
 
@@ -41,6 +41,14 @@ namespace Winda
             if (thanks) return shift.Thanks;
             Asked = true;
             return shift.Request(shift.WrongStop);
+        }
+
+        public string TakeSmallTalk(NightShift shift)
+        {
+            if (chatted || this != shift.Marian || State != Phase.Riding) return null;
+            string line = shift.SmallTalk;
+            if (line != null) chatted = true;
+            return line;
         }
 
         void Enter(Phase phase)

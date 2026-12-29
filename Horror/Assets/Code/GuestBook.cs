@@ -193,7 +193,7 @@ namespace Winda
             GUI.Label(new Rect(51,565,193,39),"GODZINA ZMIANY",tab);
             GUI.Label(new Rect(407,550,110,62),NightShift.Clock(shift.Minute),name);
             Fill(new Rect(50,611,469,1),Rule);
-            Profile(profiles[selected]);
+            Profile(profiles[selected], shift);
 
             GUI.Label(new Rect(0,H+33,640,40),"Wybierz osobę z listy albo użyj strzałek.",small);
             var close = new Rect(W-320,H+33,310,40);
@@ -204,7 +204,7 @@ namespace Winda
             GUI.depth = depth;
         }
 
-        void Profile(PassengerProfile profile)
+        void Profile(PassengerProfile profile, NightShift shift)
         {
             GUI.Label(new Rect(622,40,420,26),$"KARTA GOŚCIA     /     {(selected+1):00}",tab);
             Fill(new Rect(622,78,462,1),Rule);
@@ -214,7 +214,15 @@ namespace Winda
             GUI.matrix = matrix;
             GUI.Label(new Rect(824,102,267,59),profile.Name,name);
             GUI.Label(new Rect(826,164,258,23),$"MIESZKA NA PIĘTRZE  {profile.Home}",tab);
-            GUI.Label(new Rect(825,203,262,134),profile.Description,print);
+            if (profile.Id == GuestId.Marian && shift.Marian != null)
+            {
+                var state = shift.MarianState;
+                GUI.Label(new Rect(825,199,262,67),"72 lata, emerytowany fotograf.",print);
+                GUI.Label(new Rect(825,255,262,27),"Nastrój  ·  " + state.MoodText,notes);
+                GUI.Label(new Rect(825,284,262,27),"Zmęczenie  ·  " + state.FatigueText,notes);
+                GUI.Label(new Rect(825,313,262,27),"Wspólne kursy  ·  " + state.Trips,notes);
+            }
+            else GUI.Label(new Rect(825,203,262,134),profile.Description,print);
             Fill(new Rect(622,355,462,1),Rule);
             GUI.Label(new Rect(622,373,462,26),"W KABINIE",tab);
             GUI.Label(new Rect(622,411,462,83),profile.Habit,print);

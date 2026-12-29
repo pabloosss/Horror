@@ -1,6 +1,6 @@
 # Zmiennik
 
-Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zwykłe zachowania pasażerów. [Marian · karta postaci, zachowania i 12 kwestii](Horror/Marian.md).
+Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zwykłe zachowania pasażerów. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
 
 **Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 
@@ -25,7 +25,7 @@ git sparse-checkout set Horror
 
 **Nocna zmiana** · Goście sami wsiadają, proszą o piętro i wysiadają. **G** otwiera [księgę gości](Horror/README.md#księga-gości) z portretami, numerami pięter i godzinami wezwań. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**[Test Mariana V2](Horror/MarianV2.md)** · Wybierz **K → 24**. Po prośbie o piętro otwórz **K → Sprawdź głos**, aby powtórzyć nagranie w zbliżeniu. W tej serii jeździ tylko Marian, między parterem a piętrami 2 i 7. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. **K → 00** przywraca zwykłą zmianę.
+**[Test Mariana V3](Horror/MarianV3.md)** · Wybierz **K → 24**. Po prośbie o piętro wybierz **K → Gesty → Pokaż odbitkę** lub **K → Sprawdź głos**. Księga pod **G** pokazuje nastrój i zmęczenie. W tej serii jeździ tylko Marian, między parterem a piętrami 2 i 7. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. **K → 00** przywraca zwykłą zmianę.
 
 ## Gdzie co jest
 

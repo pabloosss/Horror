@@ -16,6 +16,35 @@ namespace Winda
         public int Target { get; private set; }
         public float Height { get; private set; }
         public float DoorOpen { get; private set; } = 1f;
+        // Read the same eased travel clock that sets Height. This is a signed
+        // animation impulse, never fed back into the physical motion.
+        public float CabinImpulse
+        {
+            get
+            {
+                if (State != Phase.Moving || ramp <= 0) return 0f;
+                double t = elapsed - doorSeconds;
+                double remaining = travelSeconds - t;
+                double impulse = t < ramp ? Math.Sin(Math.PI * t / ramp) :
+                    remaining < ramp ? -Math.Sin(Math.PI * remaining / ramp) : 0;
+                return Math.Sign(Target - origin) * (float)impulse;
+            }
+        }
+
+        public float BrakeGrip
+        {
+            get
+            {
+                if (distance <= 0 || travelSeconds <= 0 || origin == Target) return 0f;
+                double remaining = travelSeconds - (elapsed - doorSeconds);
+                if (State == Phase.Moving)
+                    return Ease(Math.Max(0, Math.Min(1, (ramp + .65 - remaining) / .77)) *
+                                Math.Min(1, (elapsed - doorSeconds) / .52));
+                if (State == Phase.Opening) return Ease(Math.Max(0, 1 + remaining / .56));
+                return 0f;
+            }
+        }
+
         public Phase State { get; private set; } = Phase.Open;
 
         public LiftMotion(int count, float spacing, float doorSeconds, float speed)
