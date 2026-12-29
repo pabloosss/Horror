@@ -2,7 +2,7 @@
 
 [Marian V3](MarianV3.md) korzysta z tego samego modelu. W V3 rozszerzono zestaw gestów, analizę głosu i obsługę aparatu.
 
-**K → 24 Marian** zaczyna kurs z parteru na drugie piętro. Po wejściu usłyszysz „Dobry wieczór. Na drugie piętro, proszę”. Zanim wybierzesz piętro, otwórz ponownie **K**.
+**Play** uruchamia teraz próbę 24 z samym Marianem. Pierwszy kurs prowadzi z parteru na drugie piętro. Po wejściu usłyszysz „Dobry wieczór. Na drugie piętro, proszę”. Zanim wybierzesz piętro, otwórz panel klawiszem **K**.
 
 ![Model w Blenderze. Od lewej spoczynek, samogłoska w słowie „Na” i przykładowa przemiana](../Modele/Meshy/MarianV2/Podglad.jpg)
 
@@ -17,7 +17,7 @@
 | Samo odbicie | **Rozdziel → F → Przemiana**. Zwiększ pierwszy suwak. Długość ramion, palców i szyi możesz potem zmieniać niezależnie. **R** pokazuje, co zostało w kabinie. |
 | Aparat | **Oddal → Zrób zdjęcie**. Marian podnosi aparat, przymyka lewe oko, ustawia ostrość, wciska spust i przesuwa film. Błysk pojawia się po 2,22 s. Sekwencja trwa 4,5 s. |
 | Gesty | **Gesty →** wybierz jedną z siedmiu reakcji. Automatyczny gest czeka na przerwę w mowie. Kaszel, chrząknięcie i westchnienie mają na razie sam ruch. |
-| Powrót | **Reset obu widoków** przywraca automatykę. **K** wznawia kurs. **Wszystkie próby → 00** przywraca zmianę z pozostałymi gośćmi. |
+| Powrót | **Reset obu widoków** przywraca automatykę. **K** wznawia kurs. **Backspace** powtarza serię po zamknięciu panelu. |
 
 Trzy miejsca na zestawy w panelu zapisują lokalnie ustawienia obu widoków i wybór Auto. Połączenie widoków pozostawia ustawienia kabiny. W normalnej zmianie obie kamery widzą jednego Mariana. Przemianę można ustawić ręcznie w próbie 24.
 
@@ -43,4 +43,4 @@ blender -b --factory-startup --python-exit-code 1 -t 6 -P Modele/Animacje/marian
 blender -b --factory-startup --python-exit-code 1 -t 6 -P Modele/Animacje/marian_v2_test.py
 ```
 
-W Unity 6000.0.40f1 uruchom **Hotel → Sprawdź scenę windy**, następnie **Play → K → 24**. W grze sprawdź domykanie warg, palce na aparacie, widoczność paska i odbicie. W szczególności sprawdź zatrzymanie powtórki klawiszem **K** i zmianę widoku podczas pauzy.
+W Unity 6000.2.5f1 uruchom **Hotel → Sprawdź scenę windy**, następnie **Play**. Wykonaj [próbę obrazu](README.md#jak-działa-lustro). W grze sprawdź domykanie warg, palce na aparacie, widoczność paska i odbicie. W szczególności sprawdź zatrzymanie powtórki klawiszem **K** i zmianę widoku podczas pauzy.

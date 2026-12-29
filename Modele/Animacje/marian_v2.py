@@ -131,13 +131,18 @@ def build_surface(m):
                 row=[]
                 for dx in np.linspace(-18,18,31):
                     arc=max(0.,1-(dx/15.75)**2)**.78
-                    z0=1631+(.4 if upper else -.25)+arc*(3.92 if upper else -3.60)
+                    # Meet at the outer corner and wrap behind the white of the
+                    # eye, including in profile when the lids are fully closed.
+                    outer=sign*dx
+                    gap=1.-smooth(13,15.75,outer)
+                    z0=1631+(.4 if upper else -.25)*gap+arc*(3.92 if upper else -3.60)
                     z1=1631+(12.1 if upper else -11.8)
                     z=z0+q*(z1-z0)
                     depth=eyey(dx,z-1631)-2.40
                     # At both corners blend smoothly into the surrounding skin.
                     depth=min(depth,-61.9+.019*dx**2+.005*(z-1631)**2)
                     depth+=9.1*q*q+6.6*smooth(13,18,abs(dx))
+                    depth+=9.*smooth(15.72,18,outer)
                     close=(1630.45+(.0 if upper else .24)-z0)*(1-q)
                     row.append(point((cx+dx,depth,z),'lid',sign=sign,upper=upper,q=q,dx=dx,
                                      close=close,uvz=z,arc=arc))

@@ -47,6 +47,9 @@ namespace Winda
                         if (!mirror.Ready() || !mirror.GetComponent<Collider>() ||
                             !mirror.Viewer || (mirror.Viewer.cullingMask & (1 << CabinMirror.GlassLayer)) == 0)
                             throw new InvalidOperationException("Nieprawidłowa tafla lub kamera lustra.");
+                        if (!mirror.Viewer.allowMSAA || mirror.Viewer.renderingPath != RenderingPath.Forward ||
+                            !mirror.GetComponent<MeshRenderer>().sharedMaterial.HasProperty("_PaneUV"))
+                            throw new InvalidOperationException("Sprawdź MSAA, tryb Forward i materiał tafli lustra.");
                         Vector3 eye = mirror.Viewer.transform.position;
                         if ((mirror.Reflect(mirror.Reflect(eye)) - eye).sqrMagnitude > .000001f ||
                             Vector3.Dot(mirror.transform.position - eye, mirror.transform.forward) <= 0f)
@@ -67,6 +70,11 @@ namespace Winda
                 if (found != 1) throw new InvalidOperationException("W scenie powinna być jedna winda.");
                 if (passengers != 1) throw new InvalidOperationException("Dodaj jednego biznesmena do kabiny.");
                 if (mirrors != 1) throw new InvalidOperationException("W kabinie powinno być jedno lustro.");
+                var portrait = Resources.Load<Texture2D>("Marian/MarianV2_Twarz");
+                if (!portrait || portrait.width < 1024 || portrait.height < 1024 ||
+                    portrait.mipmapCount < 2 || !portrait.ignoreMipmapLimit ||
+                    portrait.filterMode != FilterMode.Trilinear || portrait.anisoLevel < 8)
+                    throw new InvalidOperationException("Sprawdź rozdzielczość, mipmapy i filtrację portretu Mariana.");
                 foreach (string name in new[] { "Digit", "Lustro", "Zmiennik" })
                 {
                     var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Materials/" + name + ".shader");

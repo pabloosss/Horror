@@ -18,7 +18,7 @@ Wciśnij **G** i wybierz Mariana. Karta pokazuje nastrój, zmęczenie i liczbę 
 
 Spójrz na twarz Mariana i wykonaj krótki ruch kamerą w dół i z powrotem. Może odwzajemnić skinienie. Reaguje też na dłuższe spojrzenie oraz na lustro. W czasie jazdy zerka na przyciski i stabilizuje się przy hamowaniu. Nie każdy kurs ma dodatkowy gest.
 
-Po prośbie o piętro w próbie **K → 24 Marian** otwórz **K → Gesty**. Możesz wywołać każdy z 15 gestów osobno.
+Po prośbie o piętro otwórz **K → Gesty**. Możesz wywołać każdy z 15 gestów osobno.
 
 | Grupa | Przyciski |
 | --- | --- |
@@ -79,10 +79,10 @@ Krótkie prośby **13–15** pojawiają się także po kilku kursach, gdy Marian
 
 ## Próba w windzie
 
-1. Wybierz **K → 24 Marian**. Po prośbie o drugie piętro odczekaj **10 sekund**. Marian zapyta, czy można już jechać.
+1. Włącz **Play**. Po prośbie o drugie piętro odczekaj **10 sekund**. Marian zapyta, czy można już jechać.
 2. Wybierz kolejno **1**, **3** i **2**, za każdym razem czekając na otwarcie drzwi. W napisach pojawią się kwestie **07**, **13** i **24**. W kolejnym kursie Marian poprosi o siódme piętro (kwestia **18**).
 3. Po prośbie o piętro otwórz **K → Nastrój**. Ustaw nastrój i zmęczenie, wznów grę i zajrzyj do **G**. Powrót do automatyki zachowuje historię zmiany.
-4. **Backspace** rozpoczyna serię od nowa. Przejedź trasę **0 → 2 → 7 → 2 → 0** bez pomyłek i zacznij kolejny cykl. Przy domyślnych ustawieniach próby wypatruj rozmowy o dworcu w kursach **6 i 7**. **K → Wszystkie próby → 00** przywraca pełną obsadę.
+4. **Backspace** rozpoczyna serię od nowa. Przejedź trasę **0 → 2 → 7 → 2 → 0** bez pomyłek i zacznij kolejny cykl. Przy domyślnych ustawieniach próby wypatruj rozmowy o dworcu w kursach **6 i 7**.
 
 ## Podmiana głosu
 

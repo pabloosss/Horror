@@ -4,14 +4,16 @@
 
 ## Pierwszy kurs
 
-1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.0.40f1) i wbudowanego renderera.
+1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.2.5f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
-3. Na parterze do kabiny wchodzi [biznesmen](#biznesmen). Poczekaj na słowa „Dobry wieczór. Na czwarte, proszę.” Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
-4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Pusta winda sama pojedzie po kolejnego gościa.
+3. Na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
+4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Marian wróci na kolejne kursy. Trasa **0 → 2 → 7 → 2 → 0** powtarza się.
 
 ## Nocna zmiana
 
-Zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
+**Teraz jeździ tylko Marian.** Gra uruchamia próbę 24. Księga i konsola pokazują tylko jego. Aby wrócić do pełnej obsady, w [TestEvent.cs](Assets/Code/TestEvent.cs) ustaw `MarianOnly = false` i ponownie uruchom Play.
+
+Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
 Obie kamery widzą te same gesty pasażerów. Wszystkie przejazdy są zwyczajne. [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
@@ -23,7 +25,7 @@ Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przy
 
 ## Księga gości
 
-Wciśnij **G** podczas nocnej zmiany. Wybierz portret myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
+Wciśnij **G**, aby otworzyć kartę Mariana. Przy pełnej obsadzie możesz wybrać inny portret myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
 
 Lewa strona zawiera spis według piętra zamieszkania. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy. **G → Marian** pokazuje też nastrój, zmęczenie i liczbę zakończonych wspólnych kursów tej nocy.
 
@@ -39,7 +41,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
-**K** zatrzymuje grę i dźwięk. Kliknij próbę albo użyj strzałek w górę i w dół oraz **Enter**. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
+**K** zatrzymuje grę i dźwięk oraz otwiera panel Mariana. W menu **Wszystkie próby** dostępna jest tylko próba 24. Pozostałe pozycje z tabeli wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
 | --- | --- |
@@ -50,7 +52,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ### 24 Marian · panel ręczny
 
-Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra zatrzyma się na podglądzie Mariana.
+Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 
 - **R** pokazuje kabinę, **F** lustro. Użyj **Oddal**, żeby zobaczyć sylwetkę. Kliknij **Rozdziel**, a następnie **F**, żeby zmieniać tylko odbicie.
 - Zakładki **Twarz**, **Usta** i **Przemiana** mają suwaki. **Auto** przywraca animację wybranego ruchu. **Reset obu widoków** przywraca automatyczną mimikę, nastrój i zmęczenie oraz łączy oba widoki.
@@ -59,7 +61,7 @@ Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra
 - **Gesty** zawierają [15 prób](Marian.md#gesty-w-kabinie), w tym czyszczenie obiektywu, pokazanie odbitki i wskazanie piętra. Wybór gestu lub **Zrób zdjęcie** wznawia kurs.
 - **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
 
-**K** wraca do gry z bieżącymi ustawieniami. **Wszystkie próby → 00** przywraca zwykłą zmianę.
+**K** wraca do gry z bieżącymi ustawieniami. Przy zamkniętym panelu **Backspace** powtarza wejście i pierwszą kwestię.
 
 ## Sterowanie
 
@@ -76,7 +78,7 @@ Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra
 
 **Pierwszy kurs próby 24** · Marian odtwarza [nagranie ElevenLabs](Assets/Resources/Audio/Marian/marian_01.mp3) z ręcznie dopasowaną mimiką. Działa również bez głosu systemowego. To jedyne nagranie Mariana. V3 dodaje 18 tekstów z numerami **13–30**.
 
-**Pierwszy kurs biznesmena** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
+**Pierwszy kurs biznesmena przy pełnej obsadzie** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
 
 **Kwestie bez własnych nagrań** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie. Otwarcie konsoli zatrzymuje dźwięk.
 
@@ -84,7 +86,9 @@ Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje m�
 
 ## Jak działa lustro
 
-Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w trybie Play. Jej pozycja jest symetryczna do pozycji oczu względem tafli. Drzwi, korytarze i zwykłe obiekty odbijają się bez dodatkowych kopii. Gdy tafla znajdzie się poza kadrem, kamera odbicia pomija renderowanie.
+Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w trybie Play. Jej pozycja jest symetryczna do pozycji oczu względem tafli. Drzwi, korytarze i zwykłe obiekty odbijają się bez dodatkowych kopii. Gdy tafla znajdzie się poza kadrem, kamera odbicia pomija renderowanie. W zbliżeniu kamera przeznacza teksturę odbicia na widoczny fragment tafli. Krawędzie ramy pozostają w tym samym miejscu.
+
+**Próba obrazu** · Ustaw okno Game na 1920 × 1080 przy skali 1×. Obserwuj wąsy i powieki podczas wejścia Mariana. Po prośbie o piętro otwórz **K**, wybierz **R → Sprawdź głos**, potem powtórz z **F**. Sprawdź też **Oddal** i obrót głowy. W lustrze porównaj położenie twarzy względem ramy podczas zmiany kadru.
 
 | Warstwa | Widok z kabiny | Widok w lustrze |
 | --- | --- | --- |

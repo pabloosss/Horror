@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace Winda
 {
     // Keep the familiar console numbers for the three passenger routes.
@@ -5,6 +8,15 @@ namespace Winda
 
     public static class TestPlan
     {
+        // Set to false to restore the normal shift, all console entries and guest cards.
+        public static readonly bool MarianOnly = true;
+        public static readonly IReadOnlyList<PassengerProfile> Guests = MarianOnly
+            ? new[] { PassengerRoster.Sorted.Single(p => p.Id == GuestId.Marian) }
+            : PassengerRoster.Sorted;
+
+        public static TestEvent ForStation(TestEvent requested) =>
+            MarianOnly ? TestEvent.MarianRide : requested;
+
         public static NightShift Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan,
                                        bool hasMarian = true)
         {

@@ -7,6 +7,7 @@ import sys
 
 import bpy
 import numpy as np
+from mathutils.bvhtree import BVHTree
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -87,6 +88,43 @@ def check_surface(file, body):
     check(min(portrait_image.size) >= 1024, "portrait resolution")
     print(f" {len(mesh.vertices)} vertices, {len(mesh.polygons)} triangles, UVMap + Portret,"
           f" Maska, portrait {tuple(portrait_image.size)}")
+    # MarianSkin.shader uses the green mask on solid inserts for sclera and iris.
+    return (solid & (mask[:, 1] > .5)).reshape(-1, 3).all(axis=1)
+
+
+def check_eyes(body, eye_faces):
+    mesh = body.data
+    triangles = np.empty(len(mesh.loops), dtype=np.int32)
+    mesh.loops.foreach_get("vertex_index", triangles)
+    triangles = triangles.reshape(-1, 3)
+    rest = xyz(body)
+    keys = mesh.shape_keys.key_blocks
+    basis = values(keys["Basis"].data, "co", 3)
+    blink = sum(values(keys[k].data, "co", 3) - basis for k in ("BlinkL", "BlinkR"))
+    closed = rest + blink @ np.asarray(body.matrix_world)[:3, :3].T
+    neutral, shut = (BVHTree.FromPolygons(points, triangles, all_triangles=True)
+                     for points in (rest, closed))
+
+    def sees_eye(tree, origin, direction):
+        face = tree.ray_cast(origin, direction)[2]
+        return face is not None and eye_faces[face]
+
+    # Sample each eye's projected bounds at 1 mm intervals. The old outer
+    # corners hid the whites from the front but exposed them in profile.
+    eyes = rest[triangles[eye_faces].ravel()]
+    for side, sign in (("L", 1), ("R", -1)):
+        eye = eyes[sign * eyes[:, 0] > 0]
+        check(len(eye), side+" missing eye geometry")
+        xs, ys, zs = (np.arange(axis.min(), axis.max(), .001) for axis in eye.T)
+        for view, origins, direction in (
+            ("front", [(x, -.2, z) for x in xs for z in zs], (0, 1, 0)),
+            ("profile", [(.2*sign, y, z) for y in ys for z in zs], (-sign, 0, 0)),
+        ):
+            check(any(sees_eye(neutral, p, direction) for p in origins),
+                  f"{side} eye hidden in neutral pose ({view})")
+            check(not any(sees_eye(shut, p, direction) for p in origins),
+                  f"{side} eye visible during full blink ({view})")
+    print(" Both eyes visible when open and covered at full blink, front and profile")
 
 
 def check_face(body):
@@ -145,8 +183,9 @@ def main():
     rig, = (obj for obj in objects if obj.type == "ARMATURE")
     body, = (obj for obj in objects if obj.type == "MESH")
     check_rig(rig, body)
-    check_surface(file, body)
+    eye_faces = check_surface(file, body)
     check_face(body)
+    check_eyes(body, eye_faces)
     print(f"PASS: Marian V2, {len(CLIPS)} clips, {sum(map(len, joints.values()))} skeletal samples")
 
 

@@ -9,11 +9,11 @@ Tworzymy pierwszoosobowy horror psychologiczny w Unity 6. Gracz pracuje na nocne
 3. Uruchom test zmienionego elementu i sprawdź jego zachowanie w grze, gdy Unity jest dostępne. Pełną kontrolę sceny wykonuj przy zmianach wspólnych mechanizmów, importu, powiązań sceny oraz przed wydaniem. Jeśli brakuje Unity, przetestuj dostępną część i zaznacz, co pozostaje do sprawdzenia.
 4. Zapisz poprawkę na GitHubie, sprawdź zdalny commit i podaj krótko, co się zmieniło oraz jak to zobaczyć. **Film, pełny ZIP, osobny eksport modelu i kompilację do wydania przygotuj tylko na prośbę użytkownika.**
 
-**Aktualny etap** · Testujemy [Mariana V3](Horror/MarianV3.md). Domyślnie jest zwykłym gościem. Przemianę i rozdzielenie odbicia uruchamiamy ręcznie w próbie 24. [Karta postaci](Horror/Marian.md) opisuje reakcje, nastrój i rozmowy Mariana. **K → 24** uruchamia powtarzaną serię na trasie **0 → 2 → 7 → 2 → 0**. Pozostałe osoby mają normalne kursy w głównej zmianie. **K → 00** wraca do pełnej obsady. [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) zachowuje działanie poprzedniej wersji, instrukcje, modele, scenę i testy. Na `main` nie ma losowania ani przycisków straszaków.
+**Aktualny etap** · Testujemy [Mariana V3](Horror/MarianV3.md). Domyślnie jest zwykłym gościem. Przemianę i rozdzielenie odbicia uruchamiamy ręcznie w próbie 24. [Karta postaci](Horror/Marian.md) opisuje reakcje, nastrój i rozmowy Mariana. Od **Play** działa tylko próba Mariana na trasie **0 → 2 → 7 → 2 → 0**. **K** otwiera jego panel, **G** jego kartę, a **Backspace** rozpoczyna serię od nowa. Pełną obsadę, księgę i listę prób przywraca ustawienie `MarianOnly = false` w [TestEvent.cs](Horror/Assets/Code/TestEvent.cs). [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) zachowuje działanie poprzedniej wersji, instrukcje, modele, scenę i testy. Na `main` nie ma losowania ani przycisków straszaków.
 
 ## Gdzie pracować
 
-Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.0.40f1**. Używamy wbudowanego renderera. Wybierz **Hotel → Otwórz windę** lub [Winda.unity](Horror/Assets/Scenes/Winda.unity). [Instrukcja gry](Horror/README.md).
+Otwórz w Unity Hub katalog [Horror](Horror) w wersji **6000.2.5f1**. Używamy wbudowanego renderera. Wybierz **Hotel → Otwórz windę** lub [Winda.unity](Horror/Assets/Scenes/Winda.unity). [Instrukcja gry](Horror/README.md).
 
 | Obszar | Gdzie zacząć w [Horror/Assets/Code](Horror/Assets/Code) |
 | --- | --- |

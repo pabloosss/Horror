@@ -1,6 +1,6 @@
 # Zmiennik
 
-Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zwykłe zachowania pasażerów. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
+Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zachowania Mariana. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
 
 **Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 
@@ -18,14 +18,14 @@ git sparse-checkout set Horror
 
 ## Uruchom grę
 
-1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.0.40f1**.
+1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.2.5f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game**. Zaczekaj, aż biznesmen wsiądzie i poprosi o piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
+3. Kliknij okno **Game**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
 4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi.
 
-**Nocna zmiana** · Goście sami wsiadają, proszą o piętro i wysiadają. **G** otwiera [księgę gości](Horror/README.md#księga-gości) z portretami, numerami pięter i godzinami wezwań. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
+**Tylko Marian** · Trasa **0 → 2 → 7 → 2 → 0** powtarza się od uruchomienia gry. **G** otwiera [kartę Mariana](Horror/README.md#księga-gości) z nastrojem i zmęczeniem. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**[Test Mariana V3](Horror/MarianV3.md)** · Wybierz **K → 24**. Po prośbie o piętro wybierz **K → Gesty → Pokaż odbitkę** lub **K → Sprawdź głos**. Księga pod **G** pokazuje nastrój i zmęczenie. W tej serii jeździ tylko Marian, między parterem a piętrami 2 i 7. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. **K → 00** przywraca zwykłą zmianę.
+**[Test Mariana V3](Horror/MarianV3.md)** · Po prośbie o piętro otwórz panel klawiszem **K**. Porównaj twarz w kabinie (**R**) i w lustrze (**F**). Użyj **Sprawdź głos**, żeby obejrzeć mimikę podczas tej samej wypowiedzi. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. Pozostali goście są [tymczasowo wyłączeni](Horror/README.md#nocna-zmiana).
 
 ## Gdzie co jest
 

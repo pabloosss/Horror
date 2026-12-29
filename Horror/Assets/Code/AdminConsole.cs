@@ -22,15 +22,16 @@ namespace Winda
         static Entry[] BuildEntries()
         {
             var list = new System.Collections.Generic.List<Entry>();
-            foreach (var guest in PassengerRoster.Sorted)
+            foreach (var guest in TestPlan.Guests)
             {
                 string hint = guest.Id == GuestId.Marian
                     ? "K otwiera panel mimiki, gestów i aparatu. Po prośbie odczekaj 10 s lub pomyl piętro."
                     : $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.";
                 list.Add(new Entry(guest.Test, guest.Name, hint, guest.Id == GuestId.Marian ? "0  /  2  /  7" : $"PARTER   →   {guest.Home}"));
             }
-            list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
-                "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
+            if (!TestPlan.MarianOnly)
+                list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
+                    "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
             return list.ToArray();
         }
 
@@ -45,7 +46,7 @@ namespace Winda
         public bool MarianOpen { get; private set; }
         float previousScale;
         bool previousAudio;
-        int selected, active = -1;
+        int selected, active = TestPlan.MarianOnly ? 0 : -1;
         int pending = -1;
         GUIStyle large, normal, caption, instructions;
         Vector2 cursor;
@@ -161,7 +162,7 @@ namespace Winda
             else
             {
                 Fill(new Rect(0,0,465,78), new Color(.02f,.034f,.036f,.87f));
-                GUI.Label(new Rect(12,3,452,23), "TEST    /    " + entries[active].title + "      ·      K  menu", caption);
+                GUI.Label(new Rect(12,3,452,23), "TEST    /    " + entries[active].title + "      ·      K  menu    ·    Backspace  od nowa", caption);
                 GUI.Label(new Rect(12,24,444,49), entries[active].hint, instructions);
             }
             GUI.matrix = matrix;

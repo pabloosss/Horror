@@ -227,7 +227,7 @@ Camera:
   m_CullingMask:
     serializedVersion: 2
     m_Bits: 4294966783
-  m_RenderingPath: -1
+  m_RenderingPath: 1
   m_TargetTexture: {fileID: 0}
   m_TargetDisplay: 0
   m_TargetEye: 3
@@ -15032,7 +15032,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier:
   eyes: {fileID: 100007}
-  resolution: 1440
+  resolution: 1920
 --- !u!1 &100841
 GameObject:
   m_ObjectHideFlags: 0

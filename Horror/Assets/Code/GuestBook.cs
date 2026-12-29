@@ -46,7 +46,7 @@ namespace Winda
             // Let the console take over only after restoring the old pause state.
             if (Input.GetKeyDown(KeyCode.K)) { Close(); return false; }
             if (g || closing || Input.GetKeyDown(KeyCode.Escape)) { Close(); return true; }
-            int count = PassengerRoster.Sorted.Count;
+            int count = TestPlan.Guests.Count;
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.DownArrow))
                 selected = (selected + 1) % count;
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.UpArrow))
@@ -94,9 +94,9 @@ namespace Winda
             tab.fontStyle = FontStyle.Bold;
             notes = Text(17, Blue);
             small = Text(17, White, TextAnchor.MiddleCenter);
-            photos = new Texture2D[PassengerRoster.Sorted.Count];
+            photos = new Texture2D[TestPlan.Guests.Count];
             for (int i = 0; i < photos.Length; ++i)
-                photos[i] = Resources.Load<Texture2D>(Portrait(PassengerRoster.Sorted[i]));
+                photos[i] = Resources.Load<Texture2D>(Portrait(TestPlan.Guests[i]));
             paper = Pages();
         }
 
@@ -171,7 +171,7 @@ namespace Winda
             GUI.Label(new Rect(53,166,320,22),"SPIS MIESZKAŃCÓW",tab);
             GUI.Label(new Rect(452,166,76,22),"PIĘTRO",tab);
             Fill(new Rect(50,195,469,2),Red);
-            var profiles = PassengerRoster.Sorted;
+            var profiles = TestPlan.Guests;
             const int perPage = 3;
             int first = selected / perPage * perPage;
             for (int i=first;i<Mathf.Min(first+perPage,profiles.Count);++i)
@@ -195,7 +195,8 @@ namespace Winda
             Fill(new Rect(50,611,469,1),Rule);
             Profile(profiles[selected], shift);
 
-            GUI.Label(new Rect(0,H+33,640,40),"Wybierz osobę z listy albo użyj strzałek.",small);
+            if (profiles.Count > 1)
+                GUI.Label(new Rect(0,H+33,640,40),"Wybierz osobę z listy albo użyj strzałek.",small);
             var close = new Rect(W-320,H+33,310,40);
             Fill(close, close.Contains(Event.current.mousePosition) ? Red : Shade);
             GUI.Label(close,"Zamknij księgę    [ G / Esc ]",small);

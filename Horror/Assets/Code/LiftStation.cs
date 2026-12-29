@@ -87,6 +87,12 @@ namespace Winda
                 enabled = false;
                 return;
             }
+            if (TestPlan.MarianOnly)
+            {
+                // This child normally builds the businessman's rig and audio in its later Awake.
+                var passenger = cabin.GetComponentInChildren<BusinessPassenger>();
+                if (passenger) passenger.gameObject.SetActive(false);
+            }
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             initialPosition = cabin.localPosition;
             initialRotation = eyes.transform.localRotation;
@@ -99,18 +105,21 @@ namespace Winda
 
         void Start()
         {
-            guest = cabin.GetComponentInChildren<BusinessPassenger>();
-            businessReady = guest && guest.isActiveAndEnabled;
-            if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i model.", this);
-
             mirror = mirrorGlass.GetComponent<CabinMirror>();
-            if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
-                Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
-            else
+            if (!TestPlan.MarianOnly)
             {
-                helenaPassenger = new HelenaPassenger(cabin, mirror);
-                helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
-                cue = new HelenaCue();
+                guest = cabin.GetComponentInChildren<BusinessPassenger>();
+                businessReady = guest && guest.isActiveAndEnabled;
+                if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i model.", this);
+
+                if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
+                    Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
+                else
+                {
+                    helenaPassenger = new HelenaPassenger(cabin, mirror);
+                    helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
+                    cue = new HelenaCue();
+                }
             }
             if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
                 marian = new MarianPassenger(cabin, mirror, this);
@@ -118,11 +127,21 @@ namespace Winda
             StartShift();
         }
 
-        void StartShift()
+        void StartShift(TestEvent requested = TestEvent.None)
         {
-            if (businessReady || cue != null || marian != null)
+            // Sync the preview counters even if Unity kept static panel state across plays.
+            marian?.Hide();
+            TestEvent = TestPlan.ForStation(requested);
+            Shift = TestPlan.Begin(TestEvent, motion, Business, cue, businessReady, marian != null);
+            if (Shift == null && !TestPlan.MarianOnly && (businessReady || cue != null || marian != null))
+            {
+                if (TestEvent != TestEvent.None)
+                    Debug.LogWarning("Brak pasażera do próby. Uruchamiam zwykłą zmianę.", this);
+                TestEvent = TestEvent.None;
                 Shift = new NightShift(motion, businessReady ? Business : null, cue,
                     new System.Random(), hasMarian: marian != null);
+            }
+            MarianPanel.Begin(TestEvent == TestEvent.MarianRide && Shift != null);
         }
 
         public bool Ready()
@@ -159,24 +178,13 @@ namespace Winda
         void BeginTest(TestEvent id)
         {
             // Clear the previous scene effects before replacing the clocks.
-            marian?.Hide();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
-            TestEvent = id;
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             Business = new BusinessCue();
             cue = helenaPassenger != null ? new HelenaCue() : null;
-            Shift = null;
-            if (id == TestEvent.None) StartShift();
-            else Shift = TestPlan.Begin(id, motion, Business, cue, businessReady, marian != null);
-            if (Shift == null && id != TestEvent.None)
-            {
-                Debug.LogWarning("Brak pasażera do próby. Uruchamiam zwykłą zmianę.", this);
-                TestEvent = TestEvent.None;
-                StartShift();
-            }
-            MarianPanel.Begin(TestEvent == TestEvent.MarianRide);
+            StartShift(id);
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
@@ -270,7 +278,7 @@ namespace Winda
                 if (Shift != null)
                 {
                     prompt.Draw(Shift, motion, MirrorFocused);
-                    if (TestEvent == TestEvent.None && !lookingAtMirror) book.Hint(Shift);
+                    if ((TestEvent == TestEvent.None || TestPlan.MarianOnly) && !lookingAtMirror) book.Hint(Shift);
                 }
             }
             console.Draw(Shift?.Requesting == true);

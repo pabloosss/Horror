@@ -1,6 +1,6 @@
 # Marian V3 · zachowanie fotografa
 
-Marian korzysta z [modelu i szkieletu V2](MarianV2.md). Nowe zachowania powstają w Unity. W zwykłej zmianie są częścią przejazdów Mariana. Próba **K → 24 Marian** pozwala je obejrzeć bez oczekiwania na innych gości.
+Marian korzysta z [modelu i szkieletu V2](MarianV2.md). Nowe zachowania powstają w Unity. Próba 24 uruchamia się razem z grą. Na czas testów tylko Marian korzysta z windy.
 
 ## Kilka minut w windzie
 
@@ -8,7 +8,7 @@ Marian korzysta z [modelu i szkieletu V2](MarianV2.md). Nowe zachowania powstaj�
 2. W **K → Nastrój** wybierz **Pogodny**, ustaw małe zmęczenie i użyj **Sprawdź głos**. Porównaj z mocno zmęczonym lub rozdrażnionym Marianem. Zwróć uwagę na powieki, brwi i kąciki ust przy tym samym nagraniu. **G → Marian** pokazuje bieżący stan oraz liczbę zakończonych kursów.
 3. Po wypowiedzi spójrz na twarz Mariana. Trzymając prawy przycisk myszy, pochyl widok o około 5–15° i szybko wróć. Marian może odwzajemnić skinienie. Samo **F** i **R** nie liczy się jako skinienie. Po dłuższej obserwacji może odwzajemnić spojrzenie. Czasem zerka również w lustro, kiedy operator na nie patrzy.
 4. Odczekaj bez otwierania panelu. Po 10 sekundach od prośby usłyszysz przypomnienie. Po około 13,4 s, gdy ręce są wolne, Marian wskaże cel. Kliknij inny przycisk. Zerknie na niego, przy przyspieszaniu i hamowaniu ugnie kolana, a przed zatrzymaniem chwyci aparat. Po błędnym przystanku poczeka na właściwy wybór.
-5. [Lista kwestii i próba dwóch pomyłek](Marian.md#próba-w-windzie) opisuje kolejne kursy. Pamięć dotyczy jednej nocnej zmiany. **Backspace** rozpoczyna próbę od nowa, a **K → Wszystkie próby → 00** przywraca pełną obsadę.
+5. [Lista kwestii i próba dwóch pomyłek](Marian.md#próba-w-windzie) opisuje kolejne kursy. Pamięć dotyczy jednej nocnej zmiany. **Backspace** rozpoczyna próbę od nowa. [Przywracanie pełnej obsady](README.md#nocna-zmiana).
 
 Pokaz gestu z panelu ustawia szerszy kadr. Jeżeli trwa wypowiedź, wybrany gest czeka na przerwę. Podczas ręcznego pokazu Marian nie dolicza czasu do kolejnego ponaglenia. Wybranie piętra cyfrą pozwala kontynuować przejazd. Po powrocie do zwykłego widoku gracz odzyskuje wcześniejsze ustawienie kamery. Odbitki pokazują dwa gotowe ujęcia. Nie zapisują zdjęć z ekranu gracza.
 

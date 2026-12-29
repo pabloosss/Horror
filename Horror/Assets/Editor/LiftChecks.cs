@@ -228,8 +228,17 @@ namespace Winda
         public static void CheckTestPlans()
         {
             if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 1)
-                throw new InvalidOperationException("W konsoli powinny być tylko kursy gości i nowa zmiana.");
+                throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
+            if (TestPlan.MarianOnly
+                ? TestPlan.Guests.Count != 1 || TestPlan.Guests[0].Id != GuestId.Marian
+                : TestPlan.Guests != PassengerRoster.Sorted)
+                throw new InvalidOperationException("Nieprawidłowa obsada w konsoli lub księdze gości.");
+            foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
+                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly ? TestEvent.MarianRide : id))
+                    throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
+
+            // Keep validating every route, even when the station only offers Marian.
             foreach (int fps in new[] { 24, 60, 144 }) CheckMarianWait(fps);
             foreach (int fps in new[] { 24, 60, 144 })
             foreach (var profile in PassengerRoster.Sorted)
