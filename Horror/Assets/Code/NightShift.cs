@@ -40,7 +40,10 @@ namespace Winda
         public bool WaitingMarian => Opening && Passenger.Id == GuestId.Marian;
         public float ExitBlend => lift.State == Door.Opening && lift.Current == Destination ? lift.DoorOpen : 0f;
         public bool Requesting => stage == Stage.Riding && lift.State == Door.Open;
-        public bool Speaking => Requesting && requestTime < 2.8f;
+        const float DefaultRequestSeconds = 2.8f;
+        float requestSeconds = DefaultRequestSeconds;
+        public bool Speaking => Requesting && requestTime < requestSeconds;
+        internal void HoldRequest(float seconds) => requestSeconds = Math.Max(requestSeconds, seconds);
         public bool WrongStop => Requesting && wrong;
         public bool CanSelect => Requesting || CorridorStop && lift.State == Door.Open;
         public bool AnsweringCall => stage == Stage.Pickup;
@@ -105,6 +108,7 @@ namespace Winda
             roster.Current.Line = Completed == 0 ? 0 : roster.NewLine(random);
             wrong = false;
             requestTime = 0;
+            requestSeconds = DefaultRequestSeconds;
             delay = .24f + .38f * (float)random.NextDouble();
             if (IsHelena)
             {
@@ -148,6 +152,7 @@ namespace Winda
             else if (!lift.Select(floor)) return false;
             wrong = floor != Destination;
             requestTime = 0;
+            requestSeconds = DefaultRequestSeconds;
             return true;
         }
 

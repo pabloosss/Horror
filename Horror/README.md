@@ -13,7 +13,7 @@
 
 Zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-**Pierwsze trzy kursy są spokojne.** W lustrze widać dokładnie ruchy pasażerów. Biznesmen mruga, oddycha, rozgląda się i sprawdza godzinę. Helena zerka na panel i lekko przenosi ciężar ciała przy ruszaniu. Marian poprawia postawę, patrzy na wskaźnik pięter i na aparat. Goście korzystają z ośmiu zestawów kwestii i czasem wspominają o celu wizyty na wyższych piętrach. Windows odczytuje je lokalnie, jeśli ma odpowiedni polski głos. Helena korzysta z głosu kobiecego. Bez głosu pozostają napisy.
+**Pierwsze trzy kursy są spokojne.** W lustrze widać dokładnie ruchy pasażerów. Biznesmen mruga, oddycha, rozgląda się i sprawdza godzinę. Helena zerka na panel i lekko przenosi ciężar ciała przy ruszaniu. Marian poprawia postawę, patrzy na wskaźnik pięter i na aparat. Goście korzystają z ośmiu zestawów kwestii i czasem wspominają o celu wizyty na wyższych piętrach. Pierwsza prośba biznesmena pochodzi z nagrania. Pozostałe wypowiedzi Windows odczytuje lokalnie, jeśli ma odpowiedni polski głos. Helena korzysta z głosu kobiecego. Bez głosu pozostają napisy.
 
 **Między anomaliami jest 3–6 spokojnych kursów.** Dwa pierwsze zdarzenia są subtelne. Może spóźnić się gest w lustrze lub winda może zatrzymać się bez wezwania. Później w grę wchodzą przemiana Heleny, pozostawione odbicie, Nasłuchujący i Negatyw Mariana. Podczas tej ostatniej anomalii człowiek pozostaje w kabinie, a jego spaczona postać pojawia się wyłącznie w lustrze przez cały kurs. Zmiana piętra lub odwrócenie wzroku nie losują nowego odbicia. Dopiero po wcześniejszym pustym przystanku winda może też otworzyć się na korytarz z potworem. Pasażer jedzie dalej do swojego celu. Za przeoczenie zdarzenia nie ma kary.
 
@@ -129,7 +129,9 @@ Korytarz korzysta z modelu `Assets/Resources/Runner/Bellhop.fbx` i tekstury `Bel
 
 Biznesmen wchodzi z korytarza, staje przy lustrze i wychodzi za prawą framugę na wskazanym piętrze. W zwykłej grze w obu widokach zachowuje ludzką twarz, również gdy w lustrze spóźnia gest. Demoniczne odbicie od pierwszego kroku do wyjścia możesz obejrzeć w próbach **6–9** pod **K**.
 
-**Głosy biznesmena i Mariana w Windows** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
+**Pierwszy kurs biznesmena** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
+
+**Pozostałe kwestie biznesmena i Mariana** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie, również podczas anomalii. Otwarcie konsoli zatrzymuje dźwięk.
 
 Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje męski. Jeśli dostępny jest tylko żeński, obniża jego brzmienie. Przy braku polskiego głosu lub na innych platformach pozostają napisy. Synteza odbywa się w pamięci, bez zapisywania głosu i plików audio.
 

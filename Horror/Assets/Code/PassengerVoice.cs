@@ -1,5 +1,8 @@
-using UnityEngine;
 #if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+#define WINDOWS_SPEECH
+#endif
+using UnityEngine;
+#if WINDOWS_SPEECH
 using System.Threading.Tasks;
 #endif
 
@@ -8,20 +11,29 @@ namespace Winda
     // Attach to the human only. Steps and the mirror have separate clocks.
     sealed class PassengerVoice
     {
-#if UNITY_EDITOR_WIN || (UNITY_STANDALONE_WIN && !UNITY_EDITOR)
+        static readonly string Greeting = PassengerLines.Request(4, 0, false);
         readonly AudioSource source;
+        readonly AudioClip greeting;
+#if WINDOWS_SPEECH
         readonly bool female, marian;
         readonly string speaker;
         Task<(PolishSpeech wave, string error)> pending;
         string prepared;
         bool play, warned, spoke;
-        AudioClip clip;
+        AudioClip clip; // Only the runtime speech buffer is ours to destroy.
+#endif
 
         public PassengerVoice(Transform head, bool female = false, bool marian = false)
         {
+            if (!female && !marian) greeting = Resources.Load<AudioClip>("Audio/biz_01");
+#if WINDOWS_SPEECH
             this.female = female;
             this.marian = marian;
             speaker = female ? "Helena" : marian ? "Marian" : "Biznesmen";
+#else
+            if (!greeting) return;
+            const string speaker = "Biznesmen";
+#endif
             source = new GameObject(speaker + " — głos").AddComponent<AudioSource>();
             source.transform.SetParent(head, false);
             source.playOnAwake = false;
@@ -33,6 +45,32 @@ namespace Winda
             source.volume = .88f;
         }
 
+        public void Tick(BusinessCue cue, NightShift shift, TestEvent test)
+        {
+            if (!cue.Active || shift == null && !TestPlan.SpokenRide(test)) { Stop(); return; }
+            var line = cue.TakeLine(shift, test);
+            if (greeting && line == Greeting)
+            {
+                Stop();
+                source.pitch = 1f;
+                source.clip = greeting;
+                source.Play();
+                shift?.HoldRequest(greeting.length);
+                return;
+            }
+#if WINDOWS_SPEECH
+            // No background synthesis for the line we already have on disk.
+            if (cue.State == BusinessCue.Phase.Boarding && prepared == null)
+            {
+                var request = PassengerLines.Request(cue.Destination, shift?.Line ?? 0, false);
+                if (greeting && request == Greeting) prepared = request;
+                else Prepare(request);
+            }
+            Speak(line, shift == null || shift.Speaking || shift.SayingThanks);
+#endif
+        }
+
+#if WINDOWS_SPEECH
         void Prepare(string text)
         {
             prepared = text;
@@ -41,16 +79,6 @@ namespace Winda
                 try { return (PolishSpeech.Render(text, female), null); }
                 catch (System.Exception error) { return (null, error.Message); }
             });
-        }
-
-        public void Tick(BusinessCue cue, NightShift shift, TestEvent test)
-        {
-            if (!cue.Active || shift == null && !TestPlan.SpokenRide(test)) { Stop(); return; }
-            // Prepare the first request while walking. Speak on exactly the
-            // same frame as the subtitle if the system has finished by then.
-            if (cue.State == BusinessCue.Phase.Boarding && pending == null)
-                Prepare(PassengerLines.Request(cue.Destination, shift?.Line ?? 0, false));
-            Speak(cue.TakeLine(shift, test), shift == null || shift.Speaking || shift.SayingThanks);
         }
 
         public void Tick(HelenaCue cue, NightShift shift)
@@ -125,18 +153,22 @@ namespace Winda
             play = false;
         }
 
+#else
+        public void Tick(HelenaCue cue, NightShift shift) { }
+#endif
+
         public void Stop()
         {
+#if WINDOWS_SPEECH
             spoke = false;
             ForgetPending();
             if (clip) ClearClip();
-        }
-#else
-        public PassengerVoice(Transform head, bool female = false, bool marian = false) { }
-        // Subtitles still trigger the encounter when speech isn't available.
-        public void Tick(BusinessCue cue, NightShift shift, TestEvent test) => cue.TakeLine(shift, test);
-        public void Tick(HelenaCue cue, NightShift shift) { }
-        public void Stop() { }
 #endif
+            if (source && source.clip)
+            {
+                source.Stop();
+                source.clip = null;
+            }
+        }
     }
 }

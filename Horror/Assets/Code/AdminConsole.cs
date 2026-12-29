@@ -31,7 +31,7 @@ namespace Winda
             new Entry(TestEvent.Unblinking, "Nie mruga", "Patrz w lustro przez 3,5 s po naciśnięciu F. Naciśnij R i porównaj spojrzenia."),
             new Entry(TestEvent.Fingers, "Za dużo palców", "Naciśnij F i obserwuj dłoń. W kabinie ręka pasażera pozostaje zwyczajna."),
             new Entry(TestEvent.Watch, "Zegarek", "Naciśnij F. Gdy mężczyzna sprawdza godzinę, jego odbicie nawiązuje kontakt wzrokowy."),
-            new Entry(TestEvent.BusinessRide, "Wsiadanie i wyjście", "Biznesmen prosi o czwarte piętro. Porównaj kroki przez F i R. Głos wymaga polskiej mowy w Windows."),
+            new Entry(TestEvent.BusinessRide, "Wsiadanie i wyjście", "Posłuchaj prośby o czwarte piętro. Porównaj kroki przez F i R."),
             new Entry(TestEvent.Passage, "Zszyty między pokojami", "Obserwuj drzwi na parterze. Po przebiegu naciśnij B, żeby sprawdzić drugi kierunek."),
             new Entry(TestEvent.Charge, "Szarża Zmiennika", "Po otwarciu drzwi patrz w głąb korytarza przez dwie sekundy."),
             new Entry(TestEvent.Spider, "Pajęczak w korytarzu", "Patrz w korytarz przez sekundę. F pokazuje pielęgniarkę. Po jej geście naciśnij R."),
