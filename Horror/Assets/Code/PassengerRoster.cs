@@ -45,7 +45,7 @@ namespace Winda
         {
             new PassengerProfile(GuestId.Marian, 2, 7, "Marian", TestEvent.MarianRide, 12, 31, 16,
                 "Starszy pan z siwym wąsem. Nosi bordową kurtkę i aparat na szyi.",
-                "Chodzi powoli. W kabinie zerka na numer piętra, potem spuszcza wzrok na aparat.",
+                "Chodzi powoli. Sprawdza numer piętra, poprawia aparat. Gdy długo czeka, przypomina o sobie.",
                 "Na parterze odbiera klucze. Z siódmego piętra fotografuje miasto.",
                 "Na {0}, proszę. Z góry lepiej widać miasto."),
             new PassengerProfile(GuestId.Helena, 3, 5, "Helena", TestEvent.HelenaRide, 25, 38, 22,
@@ -129,7 +129,7 @@ namespace Winda
             Current.Due = Minute + stay;
         }
 
-        internal void Next(Random random, bool needGesture)
+        internal void Next(Random random)
         {
             // Serve the earliest outstanding call. Keep delayed requests and
             // break ties randomly. No immediate reboarding in a staffed hotel.
@@ -138,8 +138,6 @@ namespace Winda
             foreach (var guest in guests)
             {
                 if (guest == Current && Count > 1) continue;
-                // Only Helena and the businessman have a subtle mirror gesture.
-                if (needGesture && Count >= 3 && guest.Profile.Id == GuestId.Marian) continue;
                 if (next != null && guest.Due > next.Due) continue;
                 if (next == null || guest.Due < next.Due) tied = 0;
                 if (random.Next(++tied) == 0) next = guest;

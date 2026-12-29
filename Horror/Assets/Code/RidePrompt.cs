@@ -9,27 +9,33 @@ namespace Winda
         GUIStyle style;
         string request, reminder, controls, returnView, key, call;
         int previous = -1, previousLine = -1, lastCall = -1;
+        PassengerProfile previousGuest;
+        int previousTrip = -1;
 
         public void Draw(NightShift shift, LiftMotion lift, bool focused)
         {
             if (Event.current.type != EventType.Repaint) return;
             if (shift.Requesting)
             {
-                if (previous != shift.Destination || previousLine != shift.Line)
+                if (previous != shift.Destination || previousLine != shift.Line ||
+                    previousGuest != shift.Passenger || previousTrip != shift.Completed)
                 {
+                    previousGuest = shift.Passenger;
+                    previousTrip = shift.Completed;
                     previous = shift.Destination;
                     previousLine = shift.Line;
-                    request = $"„{PassengerLines.Request(previous, previousLine, false)}”";
-                    reminder = $"„{PassengerLines.Request(previous, previousLine, true)}”";
+                    request = $"„{shift.Request(false)}”";
+                    reminder = $"„{shift.Request(true)}”";
                     key = $"[ {previous} ]   " + (previous == 0 ? "Parter" : "Piętro " + previous);
                     controls = key + "     ·     [ F ]   Lustro";
                     returnView = key + "     ·     [ R ]   Drzwi";
                 }
-                if (shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
+                if (shift.WaitingReminder) Caption($"„{shift.WaitingLine}”", .845f, 1f, true);
+                else if (shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
                 Caption(shift.Completed == 0 ? (focused ? returnView : controls) : key, .90f, .75f, false);
             }
             else if (shift.SayingThanks)
-                Caption($"„{PassengerLines.Thanks(shift.Line)}”", .845f, 1f, true);
+                Caption($"„{shift.Thanks}”", .845f, 1f, true);
             else if (shift.AnsweringCall && lift.State == LiftMotion.Phase.Moving)
             {
                 if (lastCall != lift.Target)
@@ -39,25 +45,6 @@ namespace Winda
                 }
                 Caption(call, .895f, .78f, false);
             }
-        }
-
-        public void DrawEcho(ButtonEchoCue echo, bool focused)
-        {
-            if (Event.current.type != EventType.Repaint || echo.Time < .65f || echo.Closing >= 0f) return;
-            if (focused) Caption("[ R ]   Drzwi", .91f, .75f, false);
-            else if (echo.Count == 0)
-                Caption("[ 0–7 ]   Naciśnij przycisk lub zachowaj ciszę", .91f, .75f, false);
-            else if (echo.Accepting)
-                Caption("[ 0–7 ]   Wystukaj rytm", .91f, .75f, false);
-        }
-
-        public void DrawListenerTest(BusinessCue cue, LiftMotion lift)
-        {
-            if (Event.current.type != EventType.Repaint || lift.State != LiftMotion.Phase.Open) return;
-            if (cue.State == BusinessCue.Phase.Riding && cue.Asked)
-                Caption($"„{PassengerLines.Request(cue.Destination, 0, false)}”", .845f, 1f, true);
-            else if (cue.State == BusinessCue.Phase.Exiting && cue.Time < 1.8f)
-                Caption($"„{PassengerLines.Thanks(0)}”", .845f, 1f, true);
         }
 
         void Caption(string text, float y, float scale, bool dialogue)

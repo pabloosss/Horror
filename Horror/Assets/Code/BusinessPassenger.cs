@@ -5,45 +5,36 @@ using Phase = Winda.BusinessCue.Phase;
 
 namespace Winda
 {
-    // Pose after the operator and other encounters, before CabinMirror renders.
+    // Both cameras see the same passenger, posed after the operator.
     [DefaultExecutionOrder(150), DisallowMultipleComponent]
     public sealed class BusinessPassenger : MonoBehaviour
     {
         [SerializeField] CabinMirror mirror;
-        [SerializeField] MirrorEncounter encounter;
-        [SerializeField] CorridorEncounter corridor;
         [SerializeField] Material suit;
         [SerializeField] Vector2 firstDelay = new Vector2(4f, 7f);
         [SerializeField] Vector2 interval = new Vector2(16f, 35f);
-        [SerializeField] Vector2 hold = new Vector2(2.6f, 3.5f);
 
-        const string Human = "Guests/BiznesmenRuch", Demon = "Guests/BiznesmenDemon";
+        const string Human = "Guests/BiznesmenRuch";
         LiftStation station;
-        PassengerRig cabin, reflection, lateReflection;
+        PassengerRig cabin;
         ContactShadow shadow;
         AudioSource steps;
         PassengerVoice voice;
         AudioClip heel;
-        WatchGesture gesture, delayed;
+        WatchGesture gesture;
         Phase previous;
-        TestEvent variant;
-        bool fingersNext, watchRequested, ordinary, requesting;
-        float wait, gaze, requestAt, mirrorTime;
+        bool requesting;
+        float wait, requestAt;
         int contacts;
 
-        bool LateWatch => variant == TestEvent.LateWatch;
-        bool Everyday => LateWatch || (ordinary && station.Shift != null);
-
         public static bool AssetsReady() =>
-            PassengerRig.Valid(Human) && PassengerRig.Valid(Demon) &&
-            Resources.Load<Texture2D>(Demon + "_Kolor") && Resources.Load<AudioClip>("Audio/heel") &&
+            PassengerRig.Valid() && Resources.Load<AudioClip>("Audio/heel") &&
             Resources.Load<Shader>("Monsters/Kontakt");
 
         public bool Ready() =>
-            mirror && mirror.Ready() && encounter && suit && suit.mainTexture &&
+            mirror && mirror.Ready() && suit && suit.mainTexture &&
             transform.parent && GetComponentInParent<LiftStation>() && mirror.transform.IsChildOf(transform.parent) &&
-            mirror.Viewer.transform.parent == transform.parent && encounter.transform.parent == transform.parent &&
-            AssetsReady();
+            mirror.Viewer.transform.parent == transform.parent && AssetsReady();
 
         static float Seconds(Vector2 range) => Random.Range(Mathf.Max(.1f, range.x),
             Mathf.Max(.1f, Mathf.Max(range.x, range.y)));
@@ -52,14 +43,13 @@ namespace Winda
         {
             if (!Ready())
             {
-                Debug.LogError("Sprawdź oba modele biznesmena, klipy, materiały i powiązanie z windą.", this);
+                Debug.LogError("Sprawdź model biznesmena, klipy, materiał i powiązanie z windą.", this);
                 enabled = false;
                 return;
             }
             station = GetComponentInParent<LiftStation>();
-            cabin = new PassengerRig(transform, Human, suit, CabinMirror.CabinOnly);
+            cabin = new PassengerRig(transform, suit);
             voice = new PassengerVoice(cabin.HeadBone);
-            reflection = new PassengerRig(transform, Demon, suit, CabinMirror.ReflectionOnly);
             shadow = new ContactShadow(transform);
             heel = Resources.Load<AudioClip>("Audio/heel");
             steps = new GameObject("Biznesmen — kroki").AddComponent<AudioSource>();
@@ -75,8 +65,6 @@ namespace Winda
         {
             voice?.Stop();
             cabin?.Hide();
-            reflection?.Hide();
-            lateReflection?.Hide();
             shadow?.Hide();
             if (steps) steps.Stop();
             previous = Phase.Quiet;
@@ -87,43 +75,25 @@ namespace Winda
         {
             shadow?.Dispose();
             cabin?.Blink.Dispose();
-            lateReflection?.Blink.Dispose();
-            reflection?.Anomalies.Dispose();
         }
 
         internal void ResetForTest()
         {
             Hide();
             contacts = 0;
-            gesture = delayed = null;
-            variant = TestEvent.None;
-            fingersNext = watchRequested = false;
-            wait = gaze = 0;
+            gesture = null;
         }
 
         void LateUpdate()
         {
-            if (station.AdminOpen || !TestPlan.Business(station.TestEvent)) return;
+            if (station.AdminOpen) return;
             var cue = station.Business;
-            // The guest is already visible as the doors part, but starts
-            // walking only once the opening is wide enough.
-            var motion = station.Motion;
-            bool waiting = station.Shift?.WaitingMan ?? (!cue.Active && motion != null && motion.Current == 0 &&
-                motion.State == LiftMotion.Phase.Opening && !station.HelenaActive);
-            if (!cue.Active && !waiting)
+            // Hold the first step until the doors finish opening.
+            bool waiting = station.Shift?.WaitingMan == true;
+            if (station.Shift == null || !cue.Active && !waiting)
             {
                 if (previous != Phase.Quiet) Hide();
                 return;
-            }
-            if (previous == Phase.Quiet)
-            {
-                // Keep one reflection for the entire walk, ride and exit.
-                variant = station.Shift?.Variant ?? station.TestEvent;
-                ordinary = station.Shift != null || LateWatch || variant == TestEvent.Listener;
-                cabin.SetLayer(ordinary && !LateWatch ? 0 : CabinMirror.CabinOnly);
-                if (ordinary) reflection.Hide();
-                if (LateWatch && lateReflection == null)
-                    lateReflection = new PassengerRig(transform, Human, suit, CabinMirror.ReflectionOnly);
             }
             if (cue.Crossing || waiting)
             {
@@ -131,10 +101,8 @@ namespace Winda
                 float t = waiting ? 0f : cue.Time;
                 // The exit clip already leads the turn towards the operator.
                 // Add a small dip on the first step, over the freshly sampled pose.
-                float nod = exiting && Everyday ? 7f * Pulse(t, .07f, .32f, .4f, .76f) : 0f;
+                float nod = exiting ? 7f * Pulse(t, .07f, .32f, .4f, .76f) : 0f;
                 cabin.Walk(exiting, t, nod);
-                if (LateWatch) lateReflection.Walk(exiting, t, nod);
-                else if (!ordinary) reflection.Walk(exiting, t);
 
                 // One impact for both views. The ten plants are frames
                 // 14, 27, ..., 131 at 30 Hz, with opposite leading feet.
@@ -149,109 +117,39 @@ namespace Winda
                     contacts = count;
                 }
             }
-            else Ride(cue.ReservesHall(motion));
-            voice.Tick(cue, station.Shift, station.TestEvent);
+            else Ride(cue.ReservesHall(station.Motion));
+            voice.Tick(cue, station.Shift);
             shadow.Track(cabin.Left, cabin.Right, 0, Vector3.zero);
             previous = waiting ? Phase.Boarding : cue.State;
-        }
-
-        void Ride(bool exitingSoon)
-        {
-            bool busy = exitingSoon || encounter.ReservesMirror || (corridor && corridor.Active);
-            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
-            if (Everyday)
-            {
-                EverydayRide(busy, weight);
-                return;
-            }
-            if (previous != Phase.Riding)
-            {
-                gesture = new WatchGesture();
-                wait = Seconds(firstDelay);
-                gaze = 0;
-                if (!ordinary && (variant == TestEvent.None || variant == TestEvent.BusinessRide))
-                {
-                    variant = fingersNext ? TestEvent.Fingers : TestEvent.Unblinking;
-                    fingersNext = !fingersNext;
-                }
-                watchRequested = variant == TestEvent.Watch;
-            }
-
-            var anomaly = reflection.Anomalies;
-            float dt = Time.deltaTime;
-            if (!busy && !gesture.Playing && Input.GetKeyDown(KeyCode.T)) watchRequested = true;
-            bool watching = !ordinary && !busy && !gesture.Playing && !watchRequested &&
-                variant != TestEvent.Watch && station.MirrorFocused && anomaly.InView(mirror);
-            gaze = Mathf.MoveTowards(gaze, watching ? 3.6f : 0f, dt * (watching ? 1f : 6f));
-
-            // T lets the reflection lower its hand before the watch moves.
-            // Automatic gestures wait for a break in the player's gaze.
-            if (!busy && !gesture.Playing && !watching && gaze == 0)
-            {
-                var requested = station.Shift?.Variant ?? station.TestEvent;
-                if (requested != TestEvent.Unblinking && requested != TestEvent.Fingers)
-                    wait -= dt;
-                if (watchRequested || wait <= 0f)
-                {
-                    gesture.Start(Seconds(hold));
-                    watchRequested = false;
-                    wait = Seconds(interval);
-                }
-            }
-            gesture.Tick(dt, busy);
-            float arm = weight * gesture.Arm;
-            cabin.Pose(arm, -9f * weight * gesture.Glance, 37f * weight * gesture.Glance);
-            cabin.Blink.Pose(station.Business.Time);
-            if (ordinary) return;
-
-            float Ramp(float a, float b) => weight * Mathf.SmoothStep(0, 1, Mathf.InverseLerp(a,b,gaze));
-            bool stare = variant == TestEvent.Unblinking;
-            float turn = stare ? Ramp(1.05f, 3.55f) : 0;
-            reflection.LookAtViewer(arm, weight * gesture.Stare + turn, mirror.VirtualEye);
-            anomaly.Apply(stare ? Ramp(.65f, 2.1f) : 0,
-                          variant == TestEvent.Fingers ? Ramp(.42f, 3.45f) : 0, station.Business.Time);
         }
 
         static float Pulse(float t, float start, float peak, float release, float end) =>
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, peak, t)) *
             Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(release, end, t));
 
-        void EverydayRide(bool busy, float weight)
+        void Ride(bool exitingSoon)
         {
+            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
             float t = station.Business.Time, dt = Time.deltaTime;
-            int line = station.Shift?.Line ?? 0;
+            int line = station.Shift.Line;
             if (previous != Phase.Riding)
             {
                 gesture = new WatchGesture();
-                delayed = LateWatch ? new WatchGesture() : null;
                 requesting = false;
                 requestAt = -10f;
                 // Let the player see the ordinary gesture even on a short ride.
-                // The console skips the request, so the watch starts immediately.
-                wait = LateWatch ? (station.Shift == null ? 0f : .76f) :
-                    line == 0 || line == 3 || line == 6 ? 1.25f + .1f * line : Seconds(firstDelay);
+                wait = line == 0 || line == 3 || line == 6 ? 1.25f + .1f * line : Seconds(firstDelay);
             }
 
-            bool asking = station.Shift?.Requesting == true;
+            bool asking = station.Shift.Requesting;
             if (asking && !requesting) requestAt = t;
             requesting = asking;
-            if (!busy && !gesture.Playing && delayed?.Playing != true &&
-                (Input.GetKeyDown(KeyCode.T) || t >= wait))
+            if (!exitingSoon && !gesture.Playing && (Input.GetKeyDown(KeyCode.T) || t >= wait))
             {
-                float duration = LateWatch ? .68f : .7f + .13f * (line % 4);
-                gesture.Start(duration);
-                delayed?.Start(duration);
-                mirrorTime = -.88f;
-                // One anomaly per fare. T can replay it without a new passenger.
-                wait = LateWatch ? float.PositiveInfinity : t + Seconds(interval);
+                gesture.Start(.7f + .13f * (line % 4));
+                wait = t + Seconds(interval);
             }
-            gesture.Tick(dt, busy);
-            if (delayed?.Playing == true)
-            {
-                mirrorTime += dt;
-                // Only advance the part of this frame past the delay boundary.
-                delayed.Tick(busy ? dt : Mathf.Clamp(mirrorTime, 0f, dt), busy);
-            }
+            gesture.Tick(dt, exitingSoon);
 
             // Ask once per stop, even if the driver selects a floor mid-sentence.
             float speech = t - requestAt;
@@ -267,41 +165,25 @@ namespace Winda
             look = Vector2.Lerp(look, cabin.Aim(mirror.Viewer.transform.position), .73f * ask);
             look.y += (5f + line % 3) * nod;
 
-            PoseHuman(cabin, gesture, 0f);
-            if (LateWatch)
-            {
-                float stare = Pulse(mirrorTime, .89f, 1.45f, 1.8f, 2.54f);
-                PoseHuman(lateReflection, delayed, Mathf.Min(stare, delayed.Stare));
-            }
-
-            void PoseHuman(PassengerRig actor, WatchGesture watch, float stare)
-            {
-                var angles = Vector2.Lerp(look, new Vector2(-9f, 37f), watch.Glance);
-                if (stare > 0) angles = Vector2.Lerp(angles, actor.Aim(mirror.VirtualEye), stare);
-                actor.Pose(weight * watch.Arm, weight * angles.x, weight * angles.y, weight * breath, weight * lean);
-                actor.Blink.Pose(t + (station.Shift == null ? .6f : line * .14f));
-            }
+            var angles = Vector2.Lerp(look, new Vector2(-9f, 37f), gesture.Glance);
+            cabin.Pose(weight * gesture.Arm, weight * angles.x, weight * angles.y, weight * breath, weight * lean);
+            cabin.Blink.Pose(t + line * .14f);
         }
 
 #if UNITY_EDITOR
         public static void Check(Transform stage, Material material)
         {
-            if (!AssetsReady()) throw new System.InvalidOperationException("Brak modeli lub klipów biznesmena.");
+            if (!AssetsReady()) throw new System.InvalidOperationException("Brak modelu lub klipów biznesmena.");
             var mark = new GameObject("Miejsce biznesmena").transform;
             mark.SetParent(stage, false);
             mark.localPosition = new Vector3(.89f, 0, .19f);
             mark.localRotation = Quaternion.Euler(0, 173f, 0);
-            foreach (string path in new[] { Human, Demon })
+            var actor = new PassengerRig(mark, material);
+            try { actor.Check(); }
+            finally
             {
-                int layer = path == Human ? CabinMirror.CabinOnly : CabinMirror.ReflectionOnly;
-                var actor = new PassengerRig(mark, path, material, layer);
-                try { actor.Check(layer); }
-                finally
-                {
-                    actor.Hide();
-                    actor.Anomalies?.Dispose();
-                    actor.Blink?.Dispose();
-                }
+                actor.Hide();
+                actor.Blink.Dispose();
             }
         }
 #endif
@@ -316,7 +198,6 @@ namespace Winda
             readonly ArmPose idle, watch;
             bool standing;
             public readonly Transform Left, Right;
-            public readonly BusinessAnomalies Anomalies;
             public readonly BusinessBlink Blink;
 
             static Dictionary<string, Transform> Bones(GameObject actor)
@@ -335,9 +216,9 @@ namespace Winda
                 return null;
             }
 
-            public static bool Valid(string path)
+            public static bool Valid()
             {
-                var source = Resources.Load<GameObject>(path);
+                var source = Resources.Load<GameObject>(Human);
                 var skin = source ? source.GetComponentInChildren<SkinnedMeshRenderer>(true) : null;
                 if (!skin || !skin.sharedMesh) return false;
                 var bones = Bones(source);
@@ -349,17 +230,16 @@ namespace Winda
                         return false;
                 if (!bones.ContainsKey("Sole") || !bones.ContainsKey("Forward") || !bones.ContainsKey("Vertical"))
                     return false;
-                if (path == Demon && !BusinessAnomalies.Ready(bones)) return false;
-                var clips = Resources.LoadAll<AnimationClip>(path);
+                var clips = Resources.LoadAll<AnimationClip>(Human);
                 return Clip(clips, "Wejscie", BusinessCue.Duration) && Clip(clips, "Wyjscie", BusinessCue.Duration) &&
                     Clip(clips, "Stoi", 1f) && Clip(clips, "Zegarek", 1f);
             }
 
-            public PassengerRig(Transform mark, string path, Material suit, int layer)
+            public PassengerRig(Transform mark, Material suit)
             {
                 frame = mark;
-                model = Instantiate(Resources.Load<GameObject>(path), mark, false);
-                model.name = path == Human ? "Pasażer" : "Odbicie";
+                model = Instantiate(Resources.Load<GameObject>(Human), mark, false);
+                model.name = "Pasażer";
                 foreach (var animation in model.GetComponentsInChildren<Animation>(true))
                 {
                     animation.playAutomatically = false;
@@ -367,7 +247,7 @@ namespace Winda
                 }
                 foreach (var animator in model.GetComponentsInChildren<Animator>(true))
                     animator.enabled = false;
-                SetLayer(layer);
+                MirrorActor.SetVisualLayer(model.transform, 0);
                 var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 skin.sharedMaterial = suit;
                 skin.shadowCastingMode = ShadowCastingMode.Off;
@@ -383,11 +263,8 @@ namespace Winda
                 body.rotation = mark.parent.rotation * Quaternion.Inverse(Quaternion.LookRotation(front, up)) * body.rotation;
                 body.localScale /= up.magnitude;
                 body.position += mark.parent.position - sole.position;
-                if (path == Human)
-                {
-                    Blink = new BusinessBlink(mark.parent, skin);
-                    bones.TryGetValue("Chest", out chest);
-                }
+                Blink = new BusinessBlink(mark.parent, skin);
+                bones.TryGetValue("Chest", out chest);
                 head = bones["Head"];
                 neck = bones["Neck"];
                 upper = bones["LeftUpperArm"];
@@ -395,7 +272,7 @@ namespace Winda
                 hand = bones["LeftHand"];
                 Left = bones["LeftFoot"];
                 Right = bones["RightFoot"];
-                var clips = Resources.LoadAll<AnimationClip>(path);
+                var clips = Resources.LoadAll<AnimationClip>(Human);
                 enter = Clip(clips, "Wejscie", BusinessCue.Duration);
                 exit = Clip(clips, "Wyjscie", BusinessCue.Duration);
                 stand = Clip(clips, "Stoi", 1f);
@@ -406,11 +283,6 @@ namespace Winda
                 if (chest) chestIdle = Quaternion.Inverse(frame.rotation) * chest.rotation;
                 neckIdle = Quaternion.Inverse(frame.rotation) * neck.rotation;
                 headIdle = Quaternion.Inverse(frame.rotation) * head.rotation;
-                if (path == Demon)
-                {
-                    Anomalies = new BusinessAnomalies(mark, bones, skin, Resources.Load<Texture2D>(Demon + "_Kolor"));
-                    stand.SampleAnimation(model, 0);
-                }
                 Hide();
             }
 
@@ -425,12 +297,9 @@ namespace Winda
                 }
             }
 
-            public void SetLayer(int layer) => MirrorActor.SetVisualLayer(model.transform, layer);
-
             public void Hide()
             {
-                Anomalies?.Apply(0, 0, 0);
-                Blink?.Pose(0);
+                Blink.Pose(0);
                 standing = false;
                 model.SetActive(false);
             }
@@ -438,11 +307,7 @@ namespace Winda
             public void Walk(bool exiting, float seconds, float nod = 0f)
             {
                 if (!model.activeSelf) model.SetActive(true);
-                if (standing)
-                {
-                    Anomalies?.Apply(0, 0, 0);
-                    Blink?.Pose(0);
-                }
+                if (standing) Blink.Pose(0);
                 var clip = exiting ? exit : enter;
                 clip.SampleAnimation(model, Mathf.Clamp(seconds, 0, clip.length-.0001f));
                 if (nod > 0) head.rotation *= Quaternion.AngleAxis(nod, Quaternion.Inverse(headIdle) * Vector3.right);
@@ -476,14 +341,8 @@ namespace Winda
                 return new Vector2(Mathf.Clamp(yaw, -78f, 78f), pitch - 4f);
             }
 
-            public void LookAtViewer(float arm, float stare, Vector3 virtualEye)
-            {
-                var target = Aim(virtualEye);
-                Pose(arm, stare * target.x, target.y * stare);
-            }
-
 #if UNITY_EDITOR
-            public void Check(int layer)
+            public void Check()
             {
                 Vector3 Head() => frame.parent.InverseTransformPoint(head.position);
                 Walk(false, 0);
@@ -492,49 +351,31 @@ namespace Winda
                 Vector3 stop = head.position;
                 Pose(0, 0, 0);
                 Vector3 rest = hand.position;
+                var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
                 if (start - Head().z < 1.8f || Vector3.Distance(stop, head.position) > .035f ||
                     Vector3.Distance(head.position, frame.position + frame.up*1.49f) > .15f ||
-                    model.GetComponentInChildren<SkinnedMeshRenderer>().gameObject.layer != layer)
+                    skin.gameObject.layer != 0)
                     throw new System.InvalidOperationException("Sprawdź wejście i warstwy biznesmena.");
+                if (skin.sharedMesh.GetBlendShapeIndex("Mrugnięcie") == 0)
+                {
+                    Blink.Pose(2.45f);
+                    if (skin.GetBlendShapeWeight(0) < 99f)
+                        throw new System.InvalidOperationException("Biznesmen nie zamknął oczu.");
+                    Blink.Pose(2.75f);
+                    if (skin.GetBlendShapeWeight(0) > .01f)
+                        throw new System.InvalidOperationException("Biznesmen nie otworzył oczu.");
+                }
                 Pose(1, -9, 37);
                 if (Vector3.Dot(hand.position-rest, frame.up) < .35f)
                     throw new System.InvalidOperationException("Brak gestu zegarka.");
-                if (Blink != null)
-                {
-                    var left = Left.position;
-                    var right = Right.position;
-                    for (int i = 0; i < 10; ++i) Pose(.5f, 32, 6, .78f, -1.12f);
-                    if (Vector3.Distance(left, Left.position) + Vector3.Distance(right, Right.position) > .001f)
-                        throw new System.InvalidOperationException("Stopy biznesmena przesunęły się przy zmianie pozy.");
-                    Pose(0, 0, 0);
-                    if (Vector3.Distance(rest, hand.position) > .001f)
-                        throw new System.InvalidOperationException("Biznesmen nie wrócił do pozycji spoczynkowej.");
-                }
-                if (Anomalies != null)
-                {
-                    Pose(0, 0, 0);
-                    var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
-                    var block = new MaterialPropertyBlock();
-                    var finger = Bones(model)["LeftMiddleDistal"];
-                    Vector3 joint = finger.localPosition;
-                    Quaternion neutral = head.rotation;
-                    LookAtViewer(0, 1, frame.parent.TransformPoint(2.53f,1.55f,-.52f));
-                    Anomalies.Apply(1, 0, 0);
-                    skin.GetPropertyBlock(block);
-                    if (Quaternion.Angle(neutral, head.rotation) < 45 || block.GetFloat("_Gaze") < .99f ||
-                        Vector3.Distance(rest,hand.position) > .001f)
-                        throw new System.InvalidOperationException("Sprawdź oczy i obrót głowy w lustrze.");
-                    Pose(0, 0, 0);
-                    Anomalies.Apply(0, 1, 2);
-                    skin.GetPropertyBlock(block);
-                    if (block.GetFloat("_Gaze") != 0 || finger.localPosition.magnitude < 1.9f*joint.magnitude ||
-                        Vector3.Dot(hand.position-rest, frame.up) < .45f)
-                        throw new System.InvalidOperationException("Sprawdź wyciągniętą dłoń w lustrze.");
-                    Anomalies.Apply(0, 0, 0);
-                    if (Vector3.Distance(finger.localPosition,joint) > .0001f ||
-                        Vector3.Distance(rest,hand.position) > .001f)
-                        throw new System.InvalidOperationException("Dłoń nie wróciła do pozycji wyjściowej.");
-                }
+                var left = Left.position;
+                var right = Right.position;
+                for (int i = 0; i < 10; ++i) Pose(.5f, 32, 6, .78f, -1.12f);
+                if (Vector3.Distance(left, Left.position) + Vector3.Distance(right, Right.position) > .001f)
+                    throw new System.InvalidOperationException("Stopy biznesmena przesunęły się przy zmianie pozy.");
+                Pose(0, 0, 0);
+                if (Vector3.Distance(rest, hand.position) > .001f)
+                    throw new System.InvalidOperationException("Biznesmen nie wrócił do pozycji spoczynkowej.");
                 Walk(true, 0);
                 if (Vector3.Distance(stop, head.position) > .035f)
                     throw new System.InvalidOperationException("Skok pozycji przy wyjściu biznesmena.");

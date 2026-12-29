@@ -16,6 +16,43 @@ namespace Winda
             ("Proszę mnie zawieźć na {0}.", "To nie to piętro. Poproszę na {0}.", "Miłego wieczoru.")
         };
 
+        // Clip numbers are permanent. A missing recording falls back to local Polish speech.
+        static readonly string[] Marian =
+        {
+            "Dobry wieczór. Na drugie, proszę.",
+            "Na parter, proszę. Klucz zostawiłem w recepcji.",
+            "Na siódme. Z góry lepiej widać miasto.",
+            "O, znowu pan. Na drugie poproszę.",
+            "Na dół, do recepcji. Na parter.",
+            "Znowu na siódme. Może dziś złapię księżyc.",
+            "To jeszcze nie tu. Ja na drugie.",
+            "Chyba się nie zrozumieliśmy. Na parter.",
+            "Nie tutaj, proszę pana. Na siódme.",
+            "Przepraszam… możemy już jechać?",
+            "Dziękuję. Spokojnej zmiany.",
+            "O, tutaj. Dziękuję."
+        };
+
+        public static string MarianWait => Marian[9];
+        public static string MarianThanks(int trips) => Marian[10 + trips % 2];
+
+        public static string MarianRequest(int floor, int trips, bool wrong)
+        {
+            // His first trip may start in the lobby (test) or in his room (shift).
+            // At home he alternates reception and the rooftop every other outing.
+            int route = floor == 2 ? 0 : floor == 0 ? 1 : floor == 7 ? 2 : -1;
+            if (route < 0) return Request(floor, 0, wrong);
+            if (wrong) return Marian[6 + route];
+            int visit = floor == 2 ? (trips + 1) / 2 : trips / 4;
+            return Marian[route + (visit % 2) * 3];
+        }
+
+        public static string MarianClip(string text)
+        {
+            int index = System.Array.IndexOf(Marian, text);
+            return index < 0 ? null : "Audio/Marian/marian_" + (index + 1).ToString("00");
+        }
+
         public static int Count => Lines.Length;
 
         public static string Request(int floor, int line, bool wrong)

@@ -19,45 +19,18 @@ namespace Winda
             }
         }
 
-        // Keep the existing test numbers stable. The ordinary rides follow
-        // the events, in the same floor order as the roster used by the shift.
-        static readonly Entry[] events =
-        {
-            new Entry(TestEvent.Helena, "Pierwsze spojrzenie", "Po wejściu Heleny patrz w lustro przez 3,5 s. R przerywa przemianę. Wróć na 0."),
-            new Entry(TestEvent.Knock, "Pukanie z drugiej strony", "Po zatrzymaniu naciśnij F. Gdy ucichnie pukanie, porównaj korytarz klawiszem R."),
-            new Entry(TestEvent.Twins, "Dwie na raz", "F pokazuje obie postacie. E wpuszcza, Q odmawia. Po odmowie wybierz 0, potem 3."),
-            new Entry(TestEvent.Remains, "Odbicie zostaje", "Wybierz 0. Po wyjściu kobiety spójrz w lustro i pojedź na dowolne inne piętro."),
-            new Entry(TestEvent.Arm, "Nie ta ręka", "Gdy Helena wsiądzie, naciśnij F i obserwuj jej rękę przez 5 s. Wróć klawiszem R."),
-            new Entry(TestEvent.Unblinking, "Nie mruga", "Patrz w lustro przez 3,5 s po naciśnięciu F. Naciśnij R i porównaj spojrzenia."),
-            new Entry(TestEvent.Fingers, "Za dużo palców", "Naciśnij F i obserwuj dłoń. W kabinie ręka pasażera pozostaje zwyczajna."),
-            new Entry(TestEvent.Watch, "Zegarek", "Naciśnij F. Gdy mężczyzna sprawdza godzinę, jego odbicie nawiązuje kontakt wzrokowy."),
-            new Entry(TestEvent.BusinessRide, "Wsiadanie i wyjście", "Posłuchaj prośby o czwarte piętro. Porównaj kroki przez F i R."),
-            new Entry(TestEvent.Passage, "Zszyty między pokojami", "Obserwuj drzwi na parterze. Po przebiegu naciśnij B, żeby sprawdzić drugi kierunek."),
-            new Entry(TestEvent.Charge, "Szarża Zmiennika", "Po otwarciu drzwi patrz w głąb korytarza przez dwie sekundy."),
-            new Entry(TestEvent.Spider, "Pajęczak w korytarzu", "Patrz w korytarz przez sekundę. F pokazuje pielęgniarkę. Po jej geście naciśnij R."),
-            new Entry(TestEvent.Nurse, "Pielęgniarka w korytarzu", "Patrz w korytarz przez sekundę. F pokazuje pajęczaka. Po jego ruchu naciśnij R."),
-            new Entry(TestEvent.Stalker, "Zmiennik podchodzi", "Dwa razy spójrz na postać, naciśnij F i po kroku R. Przy progu patrz dalej lub wybierz F."),
-            new Entry(TestEvent.Porter, "Zjawa za ramieniem", "Po stuknięciach naciśnij F. Patrz dalej, aż dłoń dotknie lustra."),
-            new Entry(TestEvent.Answer, "Trzy stuknięcia w taflę", "Po stuknięciach naciśnij F. Zaczekaj na powrót zjawy i odpowiedź dłonią."),
-            new Entry(TestEvent.Listener, "Nasłuchujący", "Patrz w głąb korytarza. Gdy biznesmen poprosi o piętro, obserwuj głowę potwora. Wybierz 4, żeby odjechać."),
-            new Entry(TestEvent.ButtonEcho, "Echo przycisków", "Gdy drzwi się uchylą, wystukaj rytm, np. 2, 2… 4. Patrz w szczelinę. Powtórz próbę i tym razem zachowaj ciszę."),
-            new Entry(TestEvent.LateWatch, "Spóźniony zegarek", "Naciśnij F. Odbicie sprawdza godzinę chwilę po biznesmenie. Klawisz T powtarza gest."),
-            new Entry(TestEvent.LateExit, "Jeszcze nie wysiadła", "Kiedy Helena wejdzie, wybierz 0. Obserwuj w lustrze, kiedy ruszy za nią jej odbicie."),
-            new Entry(TestEvent.Uncalled, "Pusty przystanek", "Wybierz 4. Na drugim piętrze obserwuj drzwi i panel. Zaczekaj na odjazd."),
-            new Entry(TestEvent.Occupied, "Ktoś tam jest", "Wybierz 4. Na drugim piętrze porównaj korytarz z lustrem. Naciśnij 4, żeby odjechać."),
-            new Entry(TestEvent.Negative, "Marian — Negatyw", "Naciśnij F. Spaczony Marian jest tylko w lustrze. Wróć do drzwi klawiszem R i wybierz 2.")
-        };
-
         static Entry[] BuildEntries()
         {
-            var list = new System.Collections.Generic.List<Entry>(events);
+            var list = new System.Collections.Generic.List<Entry>();
             foreach (var guest in PassengerRoster.Sorted)
             {
-                string hint = $"Zwykły kurs z parteru. Poczekaj na prośbę, wybierz {guest.Home} i obserwuj wyjście.";
-                list.Add(new Entry(guest.Test, guest.Name, hint, $"PIĘTRO {guest.Home}"));
+                string hint = guest.Id == GuestId.Marian
+                    ? "Seria kursów tylko z Marianem. Zaczekaj 10 s po prośbie lub wybierz błędne piętro."
+                    : $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.";
+                list.Add(new Entry(guest.Test, guest.Name, hint, guest.Id == GuestId.Marian ? "0  /  2  /  7" : $"PARTER   →   {guest.Home}"));
             }
-            list.Add(new Entry(TestEvent.None, "Nowa zwykła zmiana",
-                "Zacznij na parterze. Pasażerowie sami wsiadają i proszą o piętro."));
+            list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
+                "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
             return list.ToArray();
         }
 
@@ -66,9 +39,8 @@ namespace Winda
         static readonly Color Gold = new Color(.90f,.72f,.42f);
         static readonly Color Muted = new Color(.65f,.73f,.71f);
         static readonly Color Dark = new Color(.043f,.075f,.079f,.985f);
-        const int Rows = 9, TopRows = 5;
-        const float ColumnWidth = 352, ColumnStep = 372, Width = 1160;
-        static readonly float Height = 636 + 40 * Mathf.Max(0, entries.Length - 3 * Rows);
+        const float Width = 654;
+        static readonly float Height = 248 + 54 * entries.Length;
         public bool Open { get; private set; }
         float previousScale;
         bool previousAudio;
@@ -117,10 +89,6 @@ namespace Winda
                 cursor = now;
                 if (Input.GetKeyDown(KeyCode.UpArrow)) selected = (selected + entries.Length - 1) % entries.Length;
                 if (Input.GetKeyDown(KeyCode.DownArrow)) selected = (selected + 1) % entries.Length;
-                if (Input.GetKeyDown(KeyCode.LeftArrow) && selected >= Rows)
-                    selected = Mathf.Min(selected - Rows, 2 * Rows - 1);
-                if (Input.GetKeyDown(KeyCode.RightArrow) && selected < 2 * Rows)
-                    selected = Mathf.Min(selected + Rows, entries.Length - 1);
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) pending = selected;
             }
             if (pending >= 0)
@@ -187,41 +155,31 @@ namespace Winda
         {
             Fill(new Rect(0,0,Width,Height), Dark);
             Fill(new Rect(0,0,Width,3), Gold);
-            GUI.Label(new Rect(32,19,580,40),"Konsola administratora",large);
-            GUI.Label(new Rect(34,58,928,24),"PAUZA     /     Kliknij próbę lub użyj strzałek i Enter. Uruchomienie próby resetuje kurs.",instructions);
+            GUI.Label(new Rect(32,19,425,40),"Próby pasażerów",large);
+            GUI.Label(new Rect(34,61,Width-68,30),"Wybierz kurs myszą lub strzałkami i zatwierdź Enterem.",instructions);
             var resume = new Rect(Width-178,24,146,40);
             Fill(resume, resume.Contains(Event.current.mousePosition) ? new Color(.25f,.31f,.30f) : new Color(.14f,.22f,.22f));
             GUI.Label(new Rect(resume.x+16,24,130,40),"Wznów    [ K ]",normal);
             if (GUI.Button(resume, GUIContent.none, GUIStyle.none)) Close();
-            GUI.Label(new Rect(34,94,ColumnWidth,24),"HELENA",caption);
-            GUI.Label(new Rect(34,334,ColumnWidth,24),"BIZNESMEN",caption);
-            GUI.Label(new Rect(34+ColumnStep,94,ColumnWidth,24),"KORYTARZE",caption);
-            GUI.Label(new Rect(34+ColumnStep,334,ColumnWidth,24),"LUSTRO I DŹWIĘK",caption);
-            GUI.Label(new Rect(34+2*ColumnStep,94,ColumnWidth,24),"ZDARZENIA W KABINIE",caption);
-            GUI.Label(new Rect(34+2*ColumnStep,334,ColumnWidth,24),"ZWYKŁE KURSY     /     WEDŁUG PIĘTRA",caption);
             for (int i=0; i<entries.Length; ++i)
             {
-                bool reset = i == entries.Length-1;
-                int column = Mathf.Min(2, i / Rows), r = i - column * Rows;
-                float x = 32 + ColumnStep * column;
-                float y = 123 + 40 * r + (r >= TopRows ? 40 : 0);
-                const float h = 36;
-                Rect row = new Rect(x,y,ColumnWidth,h);
+                var entry = entries[i];
+                bool reset = entry.id == TestEvent.None;
+                float y = 110 + 54*i + (reset ? 8 : 0);
+                var row = new Rect(32,y,Width-64,48);
                 if (mouseMoved && row.Contains(Event.current.mousePosition)) selected = i;
                 bool focused = selected == i;
                 Fill(row, focused ? new Color(.14f,.27f,.26f) :
                     reset ? new Color(.14f,.16f,.16f) : new Color(.085f,.13f,.136f));
-                if (focused) Fill(new Rect(x,y,4,h), Gold);
-                GUI.Label(new Rect(x+14,y,32,h),reset ? "00" : (i+1).ToString("00"),caption);
-                string floor = entries[i].floor;
-                GUI.Label(new Rect(x+48,y,floor == null ? 298 : 202,h),entries[i].title,normal);
-                if (floor != null) GUI.Label(new Rect(x+258,y,90,h),floor,caption);
+                if (focused) Fill(new Rect(row.x,y,4,row.height), Gold);
+                GUI.Label(new Rect(50,y,44,48),((int)entry.id).ToString("00"),caption);
+                GUI.Label(new Rect(106,y,324,48),entry.title,normal);
+                if (!reset) GUI.Label(new Rect(Width-176,y,134,48),entry.floor,caption);
                 if (GUI.Button(row, GUIContent.none, GUIStyle.none)) pending = i;
             }
-            Fill(new Rect(32,Height-99,Width-64,1),new Color(.23f,.31f,.29f));
-            GUI.Label(new Rect(34,Height-90,700,26),entries[selected].title,caption);
-            GUI.Label(new Rect(34+2*ColumnStep,Height-90,ColumnWidth,26),"Backspace powtarza bieżący test.",instructions);
-            GUI.Label(new Rect(34,Height-64,Width-68,52),entries[selected].hint,normal);
+            Fill(new Rect(32,Height-112,Width-64,1),new Color(.23f,.31f,.29f));
+            GUI.Label(new Rect(34,Height-105,Width-68,61),entries[selected].hint,normal);
+            GUI.Label(new Rect(34,Height-44,Width-68,24),"Backspace zaczyna próbę od nowa.    ·    K wraca do gry.",instructions);
         }
     }
 }

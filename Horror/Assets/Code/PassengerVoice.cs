@@ -14,8 +14,9 @@ namespace Winda
         static readonly string Greeting = PassengerLines.Request(4, 0, false);
         readonly AudioSource source;
         readonly AudioClip greeting;
+        readonly bool marian;
 #if WINDOWS_SPEECH
-        readonly bool female, marian;
+        readonly bool female;
         readonly string speaker;
         Task<(PolishSpeech wave, string error)> pending;
         string prepared;
@@ -25,14 +26,14 @@ namespace Winda
 
         public PassengerVoice(Transform head, bool female = false, bool marian = false)
         {
+            this.marian = marian;
             if (!female && !marian) greeting = Resources.Load<AudioClip>("Audio/biz_01");
 #if WINDOWS_SPEECH
             this.female = female;
-            this.marian = marian;
             speaker = female ? "Helena" : marian ? "Marian" : "Biznesmen";
 #else
-            if (!greeting) return;
-            const string speaker = "Biznesmen";
+            if (!greeting && !marian) return;
+            string speaker = marian ? "Marian" : "Biznesmen";
 #endif
             source = new GameObject(speaker + " — głos").AddComponent<AudioSource>();
             source.transform.SetParent(head, false);
@@ -45,28 +46,36 @@ namespace Winda
             source.volume = .88f;
         }
 
-        public void Tick(BusinessCue cue, NightShift shift, TestEvent test)
+        AudioClip Recording(string line)
         {
-            if (!cue.Active || shift == null && !TestPlan.SpokenRide(test)) { Stop(); return; }
-            var line = cue.TakeLine(shift, test);
-            if (greeting && line == Greeting)
+            if (line == null) return null;
+            if (!marian) return line == Greeting ? greeting : null;
+            string path = PassengerLines.MarianClip(line);
+            return path == null ? null : Resources.Load<AudioClip>(path);
+        }
+
+        public void Tick(BusinessCue cue, NightShift shift)
+        {
+            if (!cue.Active || shift == null) { Stop(); return; }
+            var line = cue.TakeLine(shift);
+            var recording = Recording(line);
+            if (recording)
             {
                 Stop();
                 source.pitch = 1f;
-                source.clip = greeting;
+                source.clip = recording;
                 source.Play();
-                shift?.HoldRequest(greeting.length);
+                if (shift.Speaking) shift.HoldRequest(recording.length);
                 return;
             }
 #if WINDOWS_SPEECH
-            // No background synthesis for the line we already have on disk.
             if (cue.State == BusinessCue.Phase.Boarding && prepared == null)
             {
-                var request = PassengerLines.Request(cue.Destination, shift?.Line ?? 0, false);
-                if (greeting && request == Greeting) prepared = request;
+                var request = shift.Request(false);
+                if (Recording(request)) prepared = request;
                 else Prepare(request);
             }
-            Speak(line, shift == null || shift.Speaking || shift.SayingThanks);
+            Speak(line, shift.Speaking || shift.WaitingReminder || shift.SayingThanks);
 #endif
         }
 
@@ -83,8 +92,6 @@ namespace Winda
 
         public void Tick(HelenaCue cue, NightShift shift)
         {
-            // Only the real guest on a shift speaks, never a knock, a leftover
-            // reflection or a console rehearsal.
             if (shift == null || cue == null || (cue.State != HelenaCue.Phase.Boarding &&
                 cue.State != HelenaCue.Phase.Riding && cue.State != HelenaCue.Phase.Exiting))
             {
@@ -92,13 +99,13 @@ namespace Winda
                 return;
             }
             if (cue.State == HelenaCue.Phase.Boarding && pending == null)
-                Prepare(PassengerLines.Request(cue.Destination, shift.Line, false));
+                Prepare(shift.Request(false));
 
             bool ask = cue.State == HelenaCue.Phase.Riding && shift.Requesting;
             bool thanks = cue.State == HelenaCue.Phase.Exiting && shift.SayingThanks;
             string line = null;
-            if (!spoke && ask) line = PassengerLines.Request(cue.Destination, shift.Line, shift.WrongStop);
-            if (!spoke && thanks) line = PassengerLines.Thanks(shift.Line);
+            if (!spoke && ask) line = shift.Request(shift.WrongStop);
+            if (!spoke && thanks) line = shift.Thanks;
             spoke = ask || thanks; // Doors closing reset the latch for the next stop.
             Speak(line, shift.Speaking || thanks);
         }
@@ -107,7 +114,7 @@ namespace Winda
         {
             if (line != null)
             {
-                if (line != prepared) Prepare(line);
+                if (line != prepared || pending == null) Prepare(line);
                 play = true;
             }
             if (clip && !source.isPlaying && !AudioListener.pause) ClearClip();

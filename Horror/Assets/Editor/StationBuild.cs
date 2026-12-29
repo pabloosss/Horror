@@ -31,7 +31,7 @@ namespace Winda
                 scene = EditorSceneManager.OpenScene(PathToScene, OpenSceneMode.Additive);
             try
             {
-                int found = 0, mirrors = 0, encounters = 0, passengers = 0, corridors = 0;
+                int found = 0, mirrors = 0, passengers = 0;
                 foreach (var root in scene.GetRootGameObjects())
                 {
                     foreach (var station in root.GetComponentsInChildren<LiftStation>(true))
@@ -53,20 +53,6 @@ namespace Winda
                             throw new InvalidOperationException("Sprawdź orientację płaszczyzny lustra.");
                         mirrors++;
                     }
-                    foreach (var encounter in root.GetComponentsInChildren<MirrorEncounter>(true))
-                    {
-                        if (!encounter.Ready())
-                            throw new InvalidOperationException("Brak powiązań w komponencie MirrorEncounter.");
-                        encounters++;
-                    }
-                    foreach (var hall in root.GetComponentsInChildren<CorridorEncounter>(true))
-                    {
-                        if (!hall.enabled || !hall.gameObject.activeInHierarchy || !hall.Ready())
-                            throw new InvalidOperationException("Sprawdź model Bellhop, klip biegu i korytarze.");
-                        if (!hall.PassageReady())
-                            throw new InvalidOperationException("Brak wejść do pokoi, dźwięków lub animacji Zszytego.");
-                        corridors++;
-                    }
                     foreach (var passenger in root.GetComponentsInChildren<BusinessPassenger>(true))
                     {
                         if (!passenger.enabled || !passenger.gameObject.activeInHierarchy || !passenger.Ready())
@@ -79,34 +65,25 @@ namespace Winda
                             throw new InvalidOperationException("Brak geometrii lub materiału obiektu " + mesh.name);
                 }
                 if (found != 1) throw new InvalidOperationException("W scenie powinna być jedna winda.");
-                if (corridors != 1) throw new InvalidOperationException("Brak zdarzeń w korytarzu lub powielony komponent.");
                 if (passengers != 1) throw new InvalidOperationException("Dodaj jednego biznesmena do kabiny.");
-                if (mirrors != 1 || encounters != 1 || !Resources.Load<TextAsset>("Porter/PorterMesh"))
-                    throw new InvalidOperationException("Sprawdź lustro, zdarzenie i siatkę Zmiennika.");
+                if (mirrors != 1) throw new InvalidOperationException("W kabinie powinno być jedno lustro.");
                 foreach (string name in new[] { "Digit", "Lustro", "Zmiennik" })
                 {
                     var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Materials/" + name + ".shader");
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
-                foreach (string name in new[] { "Helena/Odbicie", "Helena/Wizjer" })
+                foreach (string name in new[] { "Helena/Odbicie", "Monsters/Kontakt" })
                 {
                     var shader = Resources.Load<Shader>(name);
                     if (!shader || ShaderUtil.ShaderHasError(shader))
-                        throw new InvalidOperationException("Sprawdź shader lustra " + name + ".");
+                        throw new InvalidOperationException("Sprawdź shader pasażera " + name + ".");
                 }
-                LiftChecks.CheckHelena();
-                LiftChecks.CheckBusiness();
                 LiftChecks.CheckShift();
-                LiftChecks.CheckListener();
-                LiftChecks.CheckButtonEcho();
                 LiftChecks.CheckTestPlans();
                 LiftChecks.CheckMotion();
-                LiftChecks.CheckMirror();
                 LiftChecks.CheckAvatar();
                 LiftChecks.CheckWatch();
-                LiftChecks.CheckCorridor();
-                LiftChecks.CheckPassage();
                 CheckAnimations();
                 Debug.Log("Scena windy jest gotowa do testu w trybie Play.");
             }
@@ -126,7 +103,7 @@ namespace Winda
             {
                 var stage = new GameObject("Test ruchu") { hideFlags = HideFlags.HideAndDontSave };
                 SceneManager.MoveGameObjectToScene(stage, preview);
-                MotionProbe.Check(stage.transform, AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Bellhop.mat"));
+                MotionProbe.Check(stage.transform, AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Biznesmen.mat"));
             }
             finally
             {

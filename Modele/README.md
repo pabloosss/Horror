@@ -31,7 +31,7 @@ Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [w
 
 ## Nasłuchujący
 
-[Grafika](Meshy/Nasluchujacy/Koncepcja.png) · [Oryginał ze szkieletem i teksturą](Meshy/Nasluchujacy/Nasluchujacy.fbx) · [Podgląd klipów](Meshy/Nasluchujacy/Podglad.jpg) · [Eksport i testy](../ANIMACJE.md#nasłuchujący)
+[Grafika](Meshy/Nasluchujacy/Koncepcja.png) · [Oryginał ze szkieletem i teksturą](Meshy/Nasluchujacy/Nasluchujacy.fbx) · [Podgląd klipów](Meshy/Nasluchujacy/Podglad.jpg) · [Eksport i testy](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#nasłuchujący)
 
 | Etap w Meshy | Identyfikator zadania |
 | --- | --- |
@@ -39,11 +39,11 @@ Oryginalne FBX z Meshy mają osadzone tekstury 2048 × 2048 i po 52 kości. W [w
 | Sprawdzenie postaci dwunożnej | `01a2bc73-3a55-75d6-9460-b0357bad409a` |
 | Szkielet Unity Humanoid z palcami | `01a2bc73-89a4-775d-a848-4ac5500831ab` |
 
-[Generator w Blenderze](Animacje/nasluchujacy.py) tworzy [FBX do gry](../Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) i wyodrębnia [teksturę PNG](../Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). Wersja do gry korzysta z 59 kości i czterech klipów Legacy. Czwarty klip `Podejscie` służy do [Echa przycisków](../ANIMACJE.md#echo-przycisków). Źródłowy FBX pozostaje bez zmian.
+[Generator w Blenderze](Animacje/nasluchujacy.py) tworzy [FBX do gry](../Horror/Assets/Resources/Monsters/Nasluchujacy.fbx) i wyodrębnia [teksturę PNG](../Horror/Assets/Resources/Monsters/Nasluchujacy_Kolor.png). Wersja do gry korzysta z 59 kości i czterech klipów Legacy. Czwarty klip `Podejscie` służy do [Echa przycisków](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#echo-przycisków). Źródłowy FBX pozostaje bez zmian.
 
 ## Zszyty z parteru
 
-[Oryginalny model Meshy z teksturą](Meshy/Zszyty/Zszyty.zip) pochodzi z grafiki postaci dostarczonej przez autora. Identyfikator modelu to `01a2b99e-da3d-75a2-85a9-e9fe8eb7b268`. [Wersja do gry](../Horror/Assets/Resources/Monsters/Zszyty.fbx) ma 21 077 trójkątów, 17 kości i dwa biegi. [Tekstura 2048 × 2048](../Horror/Assets/Resources/Monsters/Zszyty_Kolor.jpg) leży obok FBX. Szkielet, wagi i klipy powstają lokalnie w Blenderze. [Opis i odtworzenie eksportu](../ANIMACJE.md#przebieg-między-pokojami).
+[Oryginalny model Meshy z teksturą](Meshy/Zszyty/Zszyty.zip) pochodzi z grafiki postaci dostarczonej przez autora. Identyfikator modelu to `01a2b99e-da3d-75a2-85a9-e9fe8eb7b268`. [Wersja do gry](../Horror/Assets/Resources/Monsters/Zszyty.fbx) ma 21 077 trójkątów, 17 kości i dwa biegi. [Tekstura 2048 × 2048](../Horror/Assets/Resources/Monsters/Zszyty_Kolor.jpg) leży obok FBX. Szkielet, wagi i klipy powstają lokalnie w Blenderze. [Opis i odtworzenie eksportu](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#przebieg-między-pokojami).
 
 ## Postacie ze szkieletem na drugim piętrze
 
@@ -56,7 +56,7 @@ Obie postacie mają szkielet z palcami. W samych plikach FBX jest tylko poza spo
 
 ### Wersje używane przez grę
 
-Na drugim piętrze gra korzysta z [kopii FBX, tekstur i zapisanych klipów](../Horror/Assets/Resources/Monsters). Zachowaj import Generic i wyłączone **Optimize Game Objects**. Pajęczak wymaga **Read/Write Enabled**, bo `SpiderLimbs` podczas uruchamiania dodaje do kopii siatki po dwa stawy dla każdego z 12 odnóży. [Instrukcja odtworzenia animacji](../ANIMACJE.md#odtworzenie-klipów) opisuje format i testy.
+Na drugim piętrze gra korzysta z [kopii FBX, tekstur i zapisanych klipów](../Horror/Assets/Resources/Monsters). Zachowaj import Generic i wyłączone **Optimize Game Objects**. Pajęczak wymaga **Read/Write Enabled**, bo `SpiderLimbs` podczas uruchamiania dodaje do kopii siatki po dwa stawy dla każdego z 12 odnóży. [Instrukcja odtworzenia animacji](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#odtworzenie-klipów) opisuje format i testy.
 
 ### Osobny import do Unity z animacjami Humanoid
 

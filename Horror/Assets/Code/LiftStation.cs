@@ -45,18 +45,12 @@ namespace Winda
         [SerializeField, Min(.1f)] float doorSeconds = 1f;
         [SerializeField, Min(.1f)] float speed = 2f;
 
-        [Header("Nocna zmiana")]
-        [SerializeField, Range(0, 100), Tooltip("Szansa po 3–4 spokojnych kursach (%). Rośnie przy kolejnych próbach. 0 wyłącza zdarzenia.")]
-        int anomalyChance = 30;
-
         LiftMotion motion;
         public LiftMotion Motion => motion;
         internal Vector3 KeyPosition(int floor) => keys[floor].bounds.center;
         public BusinessCue Business { get; private set; } = new BusinessCue();
         public NightShift Shift { get; private set; }
         readonly RidePrompt prompt = new RidePrompt();
-        CorridorEncounter hall;
-        MirrorEncounter pane;
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
         readonly GuestBook book = new GuestBook();
@@ -70,16 +64,14 @@ namespace Winda
         PassengerVoice helenaVoice;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
-        bool CanSelect => motion.EchoPlaying ? motion.Echo.Accepting :
-            Shift?.CanSelect ?? ((TestEvent != TestEvent.Listener || !Business.Crossing) &&
-                (AtStop || cue?.State == HelenaCue.Phase.Farewell || cue?.State == HelenaCue.Phase.Declined));
+        bool CanSelect => Shift?.CanSelect ?? AtStop;
         Vector3 initialPosition;
         Vector3 seat;
         Quaternion initialRotation;
         Vector3 previousMouse;
         float yaw, pitch, focus, normalFov;
         bool lookingAtMirror;
-        int previousHot = -2, previousSelection = -2, previousIndicator = -1, previousFlash = -1;
+        int previousHot = -2, previousSelection = -2, previousIndicator = -1;
         MaterialPropertyBlock block;
         static readonly int Number = Shader.PropertyToID("_Digit");
         static readonly int Glow = Shader.PropertyToID("_Glow");
@@ -104,11 +96,9 @@ namespace Winda
 
         void Start()
         {
-            hall = cabin.GetComponentInChildren<CorridorEncounter>();
-            pane = cabin.GetComponentInChildren<MirrorEncounter>();
             guest = cabin.GetComponentInChildren<BusinessPassenger>();
             businessReady = guest && guest.isActiveAndEnabled;
-            if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i modele obu postaci.", this);
+            if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i model.", this);
 
             var mirror = mirrorGlass.GetComponent<CabinMirror>();
             if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
@@ -121,7 +111,7 @@ namespace Winda
             }
             if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
                 marian = new MarianPassenger(cabin, mirror);
-            else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, oba FBX, klipy i tekstury.", this);
+            else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, FBX, klipy i teksturę.", this);
             StartShift();
         }
 
@@ -129,7 +119,7 @@ namespace Winda
         {
             if (businessReady || cue != null || marian != null)
                 Shift = new NightShift(motion, businessReady ? Business : null, cue,
-                    anomalyChance, new System.Random(), pane ? pane.EventFloor : 3, hasMarian: marian != null);
+                    new System.Random(), hasMarian: marian != null);
         }
 
         public bool Ready()
@@ -148,8 +138,7 @@ namespace Winda
         void Select(int floor)
         {
             if (Shift != null) Shift.Select(floor);
-            else if (motion.EchoPlaying) motion.Select(floor);
-            else Business.Select(motion, cue, floor);
+            else motion.Select(floor);
         }
 
         void BeginTest(TestEvent id)
@@ -159,16 +148,19 @@ namespace Winda
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
-            if (hall) hall.ResetForTest(id);
-            if (pane) pane.ResetForTest(id);
-
             TestEvent = id;
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             Business = new BusinessCue();
-            cue = helenaPassenger != null ? new HelenaCue(id) : null;
+            cue = helenaPassenger != null ? new HelenaCue() : null;
             Shift = null;
             if (id == TestEvent.None) StartShift();
             else Shift = TestPlan.Begin(id, motion, Business, cue, businessReady, marian != null);
+            if (Shift == null && id != TestEvent.None)
+            {
+                Debug.LogWarning("Brak pasażera do próby. Uruchamiam zwykłą zmianę.", this);
+                TestEvent = TestEvent.None;
+                StartShift();
+            }
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
@@ -181,17 +173,11 @@ namespace Winda
 
         void Update()
         {
-            // In standalone corridor rehearsals G retains its existing charge shortcut.
             if (!console.Open && (book.Open || Shift != null) && book.Handle()) return;
             if (console.Handle(out var selected))
             {
                 if (selected.HasValue) BeginTest(selected.Value);
                 return;
-            }
-            if (cue?.State == HelenaCue.Phase.Choice)
-            {
-                if (Input.GetKeyDown(KeyCode.E)) cue.Decide(true);
-                else if (Input.GetKeyDown(KeyCode.Q)) cue.Decide(false);
             }
             int hot = -1;
             bool clickGlass = false;
@@ -215,20 +201,13 @@ namespace Winda
             }
             Look(clickGlass);
 
-            if (!AtStop || motion.EchoPlaying)
+            if (!AtStop)
             {
                 motion.Tick(Time.deltaTime);
                 ApplyPose();
             }
-            bool watching = MirrorFocused && cue?.State == HelenaCue.Phase.Riding && helenaPassenger.Watching;
             bool hadHelena = HelenaActive;
-            if (Shift != null)
-                Shift.Tick(Time.deltaTime, watching);
-            else
-            {
-                if (HelenaActive) cue.Tick(Time.deltaTime, motion, watching);
-                if (businessReady && TestPlan.Business(TestEvent)) Business.Tick(Time.deltaTime, motion, cue);
-            }
+            Shift?.Tick(Time.deltaTime);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
@@ -256,9 +235,6 @@ namespace Winda
                     prompt.Draw(Shift, motion, MirrorFocused);
                     if (TestEvent == TestEvent.None && !lookingAtMirror) book.Hint(Shift);
                 }
-                else if (motion.EchoPlaying) prompt.DrawEcho(motion.Echo, MirrorFocused);
-                else if (TestEvent == TestEvent.Listener) prompt.DrawListenerTest(Business, motion);
-                else helenaPassenger?.Hint(cue, motion);
             }
             console.Draw();
         }
@@ -336,28 +312,16 @@ namespace Winda
 
         void Panel(int hot)
         {
-            int queued = Business.Crossing ? Business.Queued : (cue?.Queued ?? -1);
-            int selected = CanSelect || (Shift != null && AtStop) ? queued : motion.Target;
-            if (Shift?.UncalledStop == true) selected = Shift.Destination;
-            int flash = -1;
-            if (motion.EchoPlaying)
-            {
-                var echo = motion.Echo;
-                selected = -1;
-                if (echo.SinceClick < .11f) flash = echo.Button(echo.Count - 1);
-                else if (echo.SinceKnock < .11f) flash = echo.Button(echo.Knocks - 1);
-                else if (echo.Closing >= 0f) selected = echo.Destination;
-            }
-            if (previousHot == hot && previousSelection == selected && previousFlash == flash) return;
+            int selected = AtStop ? -1 : motion.Target;
+            if (previousHot == hot && previousSelection == selected) return;
             for (int i = 0; i < faces.Length; i++)
             {
                 block.Clear();
-                block.SetFloat(Glow, selected == i || flash == i ? 1f : hot == i ? .45f : 0f);
+                block.SetFloat(Glow, selected == i ? 1f : hot == i ? .45f : 0f);
                 faces[i].SetPropertyBlock(block);
             }
             previousHot = hot;
             previousSelection = selected;
-            previousFlash = flash;
         }
     }
 }
