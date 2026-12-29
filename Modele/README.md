@@ -4,6 +4,18 @@
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
+## Marian i Negatyw
+
+[Marian z aparatem](Meshy/Marian/Koncepcja.png) · [Spaczona wersja](Meshy/Marian/Negatyw.png) · [Źródłowy FBX z Meshy](Meshy/Marian/Marian.fbx) · [Modele i tekstury do gry](../Horror/Assets/Resources/Marian) · [Eksport i testy](../ANIMACJE.md#marian-i-negatyw)
+
+Obie postacie powstają z jednego modelu. [Generator](Animacje/marian.py) dopasowuje rysy twarzy do obu grafik i zmienia geometrię twarzy Negatywu. Każdy FBX w grze ma własną teksturę PNG i ten sam zestaw [animacji](Animacje/marian_ruch.py). Surowy FBX w tym katalogu służy wyłącznie do odtworzenia eksportu.
+
+| Etap w Meshy | Identyfikator zadania |
+| --- | --- |
+| Model z teksturą | `01a2c185-aeb9-705e-9a0f-5cd047d5f59a` |
+| Sprawdzenie postaci dwunożnej | `01a2c186-c693-71da-9ed8-c60ea2f03dc6` |
+| Szkielet z palcami | `01a2c187-3ee6-7528-8bcd-a679abed845d` |
+
 ## Biznesmen
 
 [Oryginalny biznesmen](../Horror/Assets/Resources/Guests/Biznesmen.fbx) z 52 kośćmi jest źródłem obu wersji. [Generator](Animacje/biznesmen.py) tworzy odbicie z paszczą, zębami, językiem i pazurami. [Animacje](Animacje/biznesmen_ruch.py) trafiają do dwóch FBX w [Guests](../Horror/Assets/Resources/Guests). Zachowaj źródłowy FBX i JPG. [Eksport i testy](../ANIMACJE.md#biznesmen).

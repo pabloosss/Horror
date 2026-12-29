@@ -2,6 +2,30 @@
 
 **Do sprawdzenia w Unity 6** · Ruch modeli przeliczono w Blenderze 4.3.2, a logikę spotkań przetestowano poza edytorem. Import w Unity, widok z kamery operatora, światło i dźwięk w trybie Play wymagają jeszcze oceny. [Instrukcja uruchomienia gry](Horror/README.md).
 
+## Marian i Negatyw
+
+[Zwykły pasażer i jego spaczona wersja](Horror/Assets/Resources/Marian) są gotowi do podłączenia. Nie występują jeszcze w puli kursów ani w konsoli **K**. [Podgląd całych postaci](Modele/Meshy/Marian/Podglad.jpg) i zbliżenie poniżej powstały po ponownym wczytaniu obu FBX w Blenderze.
+
+![Twarze Mariana i Negatywu w tej samej klatce postoju](Modele/Meshy/Marian/Twarze.jpg)
+
+Każda postać ma 1,75 m w pozie T i 40 644 trójkąty. [Wspólny szkielet źródłowy](Modele/README.md#marian-i-negatyw) ma 56 kości. Eksport dodaje do głowy trzy znaczniki oczu, a do sceny znaczniki `Sole`, `Vertical` oraz `Forward`. Obie wersje korzystają z identycznego ruchu w 30 kl./s.
+
+| Klip Legacy | Czas | Zastosowanie |
+| --- | --- | --- |
+| `Wejscie` | 5,07 s | Przejście z korytarza do miejsca przy lustrze i obrót |
+| `Postoj` | 6 s | Pętla oddechu, spojrzenie na wskaźnik pięter, potem na aparat |
+| `Wyjscie` | 5,07 s | Obrót w stronę drzwi i przejście na korytarz |
+| `Chod` | 1 s | Pętla dwóch kroków w miejscu, do użycia przy prędkości 1 m/s |
+
+W Unity zachowaj pliki `.meta` i hierarchię. Import materiałów jest wyłączony tak jak u Heleny. Przy tworzeniu postaci przypisz do materiału teksturę `Marian/Marian_Kolor` lub `Marian/Negatyw_Kolor` o wymiarach 2048 × 2048. Trzy klipy kursu mają trasę zapisaną w biodrach w układzie kabiny. Na postoju środek rozstawu stóp wypada przy X = 0,80 m i Z = 0,19 m, z obrotem 173°. Odtwarzaj ten sam klip w tym samym czasie dla pasażera i jego odbicia. Sprawdź w trybie Play ustawienie przy lustrze oraz przejście przez drzwi z kamery operatora.
+
+Z katalogu głównego repozytorium uruchom w Blenderze 4.3.2 poniższe polecenia. Pierwsze odbudowuje oba modele i tekstury z lokalnych źródeł. Drugie można uruchomić osobno, żeby sprawdzić gotowe FBX, wagi kości, kontakt stóp z podłożem, przejścia i synchronizację.
+
+```bash
+blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/marian.py
+blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/marian_test.py
+```
+
 ## Nasłuchujący
 
 W korytarzu za biznesmenem stoi Nasłuchujący. Gdy pasażer pierwszy raz prosi o piętro, potwór przechyla głowę, ugina kolana i rusza w stronę gracza. Włącz **K → 17 Nasłuchujący** i poczekaj z wyborem piętra do końca szarży. Powtórz przez **Backspace**, a następnie zamknij drzwi podczas biegu, wybierając **4**.
