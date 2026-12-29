@@ -1,0 +1,258 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Winda
+{
+    // One speaker, one clock. Both the passenger and the reflection read the same frame.
+    static class MarianSpeech
+    {
+        public struct Mouth
+        {
+            // Weights already include the envelope. Strength can suppress idle gestures.
+            public float Close, Open, Round, Wide, Teeth, Tongue, Strength;
+
+            public Mouth(float close = 0, float open = 0, float round = 0,
+                         float wide = 0, float teeth = 0, float tongue = 0)
+            {
+                Close = close; Open = open; Round = round; Wide = wide;
+                Teeth = teeth; Tongue = tongue; Strength = 1f;
+            }
+
+            public static Mouth Blend(Mouth a, Mouth b, float t, float gain)
+            {
+                float v = gain * t, u = gain - v;
+                return new Mouth
+                {
+                    // Quiet pressure build-up before p/b still needs a full lip seal.
+                    Close = Mathf.Min(1f, 1.65f * gain) * Mathf.Lerp(a.Close, b.Close, t),
+                    Open = u * a.Open + v * b.Open,
+                    Round = u * a.Round + v * b.Round, Wide = u * a.Wide + v * b.Wide,
+                    Teeth = u * a.Teeth + v * b.Teeth, Tongue = u * a.Tongue + v * b.Tongue,
+                    Strength = u * a.Strength + v * b.Strength
+                };
+            }
+        }
+
+        // Times in seconds, measured on the first ElevenLabs take. Lip contacts
+        // precede the corresponding plosive release. The pause is intentional.
+        static readonly (float time, char sound)[] Greeting =
+        {
+            (0f, ' '), (.074f, 'd'), (.16f, 'd'), (.226f, 'o'), (.269f, 'o'),
+            (.310f, 'b'), (.351f, 'b'), (.390f, 'r'), (.441f, 'y'), (.493f, 'w'),
+            (.535f, 'i'), (.592f, 'e'), (.656f, 's'), (.714f, 'ś'), (.795f, 'ó'),
+            (.861f, 'ó'), (.938f, 'r'), (1.075f, ' '),
+            (1.655f, ' '), (1.739f, 'n'), (1.849f, 'a'), (1.918f, 'd'), (1.963f, 'r'),
+            (2.016f, 'u'), (2.068f, 'g'), (2.104f, 'i'), (2.139f, 'e'),
+            (2.192f, 'p'), (2.233f, 'p'), (2.263f, 'i'), (2.310f, 'ę'),
+            (2.420f, 't'), (2.473f, 'r'), (2.531f, 'o'), (2.574f, 'o'),
+            (2.612f, 'p'), (2.644f, 'p'), (2.677f, 'r'), (2.719f, 'o'),
+            (2.799f, 'ś'), (2.858f, 'ś'), (2.936f, 'ę'), (3.050f, ' ')
+        };
+
+        static Mouth Shape(char sound)
+        {
+            switch (sound)
+            {
+                case ' ': return default;
+                case 'm': case 'b': case 'p': return new Mouth(close: 1f);
+                case 'w': case 'f': return new Mouth(teeth: .9f);
+                case 'o': case 'ą': return new Mouth(round: .84f);
+                case 'u': case 'ó': case 'ł': return new Mouth(round: .66f);
+                case 'a': return new Mouth(open: .78f);
+                case 'ę': case 'e': return new Mouth(open: .38f, wide: .44f);
+                case 'y': case 'i': case 'j': return new Mouth(open: .13f, wide: .74f);
+                case 'ś': case 'ć': case 'ż': case 'ź': return new Mouth(round: .32f, teeth: .22f);
+                case 's': case 'z': case 'c': return new Mouth(wide: .27f, teeth: .37f);
+                case 'd': case 't': case 'r': case 'l': case 'n': case 'ń':
+                    return new Mouth(open: .17f, tongue: .56f);
+                default: return new Mouth(open: .21f);
+            }
+        }
+
+        // Placeholder timing in seconds, also used to distribute the letters of
+        // a new take over its audible frames. This is a Polish spelling heuristic.
+        static (float time, char sound)[] Estimate(string line)
+        {
+            var keys = new List<(float, char)>(line.Length + 2) { (0, ' ') };
+            float t = .025f;
+            for (int i = 0; i < line.Length; ++i)
+            {
+                char c = char.ToLowerInvariant(line[i]);
+                if (i + 1 < line.Length && line[i + 1] == 'z' && "scrd".IndexOf(c) >= 0)
+                { c = 'ś'; ++i; }
+                float duration;
+                if (char.IsWhiteSpace(c)) { t += .028f; continue; }
+                if (!char.IsLetter(c))
+                {
+                    duration = c == ',' ? .08f : .22f;
+                    c = ' ';
+                }
+                else duration = "aąeęiouóy".IndexOf(c) >= 0 ? .109f : .061f;
+                keys.Add((t + duration * .5f, c));
+                t += duration;
+            }
+            keys.Add((t + .025f, ' '));
+            return keys.ToArray();
+        }
+
+        // Compute small RMS frames once per utterance. Compressed or streaming
+        // clips still follow timeSamples, without requiring read access to PCM.
+        const int FramesPerSecond = 100;
+        static float[] buffer;
+        static float[] Envelope(AudioClip clip, float[] samples)
+        {
+            if (samples == null && (clip.loadType != AudioClipLoadType.DecompressOnLoad ||
+                clip.loadState != AudioDataLoadState.Loaded)) return null;
+
+            int hop = Math.Max(1, clip.frequency / FramesPerSecond);
+            int channels = clip.channels;
+            int frames = (clip.samples + hop - 1) / hop;
+            int block = Math.Min(50, frames);
+            if (block == 0) return null;
+            int size = Math.Min(clip.samples, block * hop) * channels;
+            if (samples == null && (buffer == null || buffer.Length != size))
+                buffer = new float[size];
+
+            var rms = new float[frames];
+            for (int i = 0; i < frames; ++i)
+            {
+                if (samples == null && i % block == 0 && !clip.GetData(buffer, i * hop)) return null;
+                var data = samples ?? buffer;
+                int start = (samples == null ? i % block : i) * hop * channels;
+                int count = Math.Min(hop, clip.samples - i * hop) * channels;
+                float sum = 0f;
+                for (int s = start; s < start + count; ++s) sum += data[s] * data[s];
+                rms[i] = Mathf.Sqrt(sum / count);
+            }
+
+            float peak = 0;
+            var gain = new float[frames];
+            for (int i = 0; i < frames; ++i)
+            {
+                // Short blur avoids chatter and keeps closures as p/b go briefly silent.
+                float energy = 0f;
+                for (int j = -4; j <= 4; ++j)
+                    energy += rms[Mathf.Clamp(i + j, 0, frames - 1)] * (5 - Math.Abs(j));
+                gain[i] = energy / 25f;
+                peak = Mathf.Max(peak, gain[i]);
+            }
+            float floor = Mathf.Max(.00035f, .009f * peak);
+            for (int i = 0; i < frames; ++i)
+            {
+                float audible = Mathf.InverseLerp(floor, floor * 3f, gain[i]);
+                gain[i] = audible * (.65f + .35f * Mathf.InverseLerp(floor, .48f * peak, gain[i]));
+            }
+            return gain;
+        }
+
+        public static Mouth Current { get; private set; }
+        public static bool Active => keys != null;
+        static AudioSource voice;
+        static AudioClip audio;
+        static (float time, char sound)[] keys;
+        static float started;
+        static float[] envelope, progress;
+
+        public static void Stop()
+        {
+            Current = default;
+            keys = null;
+            voice = null;
+            audio = null;
+            envelope = progress = null;
+        }
+
+        public static void Begin(string text, AudioSource source = null, float[] samples = null)
+        {
+            Stop();
+            if (string.IsNullOrEmpty(text)) return;
+            started = Time.time;
+            voice = source;
+            audio = voice ? voice.clip : null;
+            if (audio) envelope = Envelope(audio, samples);
+            // A replacement may happen to be equally long. Check that the
+            // original two phrases and their long pause are still present.
+            bool original = audio && samples == null && text == PassengerLines.MarianRequest(2, 0, false)
+                         && Mathf.Abs(audio.length - 3.31755f) < .035f
+                         && (envelope == null || (envelope.Length > 186 &&
+                             envelope[23] > .25f && envelope[142] < .1f && envelope[186] > .25f));
+            if (original)
+            {
+                keys = Greeting;
+                return;
+            }
+            keys = Estimate(text);
+            if (!audio) return;
+            if (envelope == null)
+            {
+                float factor = audio.length / keys[keys.Length - 1].time;
+                for (int i = 0; i < keys.Length; i++) keys[i].time *= factor;
+                return;
+            }
+            // Stretch the text only through sounding frames, so long breaks
+            // cannot silently consume words from the next phrase.
+            progress = new float[envelope.Length + 1];
+            for (int i = 0; i < envelope.Length; ++i)
+                progress[i + 1] = progress[i] + Mathf.Min(1f, 4f * envelope[i]);
+            float unit = keys[keys.Length - 1].time / Mathf.Max(1f, progress[envelope.Length]);
+            for (int i = 1; i < progress.Length; ++i) progress[i] *= unit;
+        }
+
+        public static void Tick()
+        {
+            if (keys == null || AudioListener.pause) return;
+            if (audio != null && (!voice || voice.clip != audio || !voice.isPlaying)) { Stop(); return; }
+            Sample(Time.time - started, audio != null ? voice.timeSamples : 0);
+        }
+
+        static void Sample(float t, int sample)
+        {
+            float gain = 1f;
+            if (audio != null)
+            {
+                t = sample / (float)audio.frequency;
+                if (envelope != null)
+                {
+                    float cursor = (float)sample / Math.Max(1, audio.frequency / FramesPerSecond);
+                    int i = Mathf.Clamp((int)cursor, 0, envelope.Length - 1);
+                    gain = Mathf.Lerp(envelope[i], envelope[Math.Min(i+1, envelope.Length-1)], cursor - i);
+                    if (progress != null) t = Mathf.Lerp(progress[i], progress[i+1], cursor - i);
+                }
+            }
+            if (t >= keys[keys.Length-1].time) { Stop(); return; }
+            int next = 1;
+            while (next < keys.Length - 1 && keys[next].time < t) ++next;
+            var a = keys[next - 1];
+            var b = keys[next];
+            float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a.time, b.time, t));
+            Current = Mouth.Blend(Shape(a.sound), Shape(b.sound), mix, gain);
+        }
+
+#if UNITY_EDITOR
+        // The editor probe needs no listener or playback device. Feed the
+        // imported clip through the same PCM envelope and sample clock.
+        public static void CheckGreeting(AudioSource source, System.Action<string,float> check)
+        {
+            try
+            {
+                Begin(PassengerLines.MarianRequest(2, 0, false), source);
+                if (keys != Greeting) return; // A replacement recording has its own timings.
+                void Expect(float at, string shape, float threshold)
+                {
+                    Sample(0, (int)(audio.frequency * at));
+                    check(shape, threshold);
+                }
+                Expect(.235f, "Round", .54f);
+                Expect(.325f, "Close", .55f);
+                Expect(1.35f, "Open", 0f);
+                Expect(1.35f, "Round", 0f);
+                Expect(1.86f, "Open", .4f);
+                Expect(2.2f, "Close", .4f);
+                Expect(2.63f, "Close", .4f);
+            }
+            finally { Stop(); }
+        }
+#endif
+    }
+}

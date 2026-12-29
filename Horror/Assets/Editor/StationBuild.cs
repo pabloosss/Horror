@@ -73,7 +73,7 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
-                foreach (string name in new[] { "Helena/Odbicie", "Monsters/Kontakt" })
+                foreach (string name in new[] { "Helena/Odbicie", "Marian/MarianSkin", "Monsters/Kontakt" })
                 {
                     var shader = Resources.Load<Shader>(name);
                     if (!shader || ShaderUtil.ShaderHasError(shader))

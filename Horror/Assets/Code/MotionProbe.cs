@@ -11,7 +11,7 @@ namespace Winda
         {
             HelenaPassenger.Check(stage, material);
             BusinessPassenger.Check(stage, material);
-            MarianPassenger.Check(stage, material);
+            MarianPassenger.Check(stage);
             GuestBook.CheckResources();
             Debug.Log("Sprawdzono chód i gesty trojga gości oraz materiały księgi.");
         }

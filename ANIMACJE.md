@@ -4,13 +4,13 @@
 
 ## Marian i Negatyw
 
-**K → 24** uruchamia serię kursów wyłącznie ze zwykłym Marianem. Obie kamery widzą ten sam model na warstwie 0. Negatyw jest zachowany jako zasób. Do uruchomienia gry wystarcza wersja ludzka z teksturą `Marian/Marian_Kolor`.
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 48 600 trójkątów i 21 kształtów twarzy. **K → 24** uruchamia serię kursów z Marianem. W obu kamerach widać tę samą postać na warstwie 0. Dopiero **K → Rozdziel** uruchamia osobną mimikę i przemianę w odbiciu.
+
+![Marian V2 w Blenderze](Modele/Meshy/MarianV2/Podglad.jpg)
 
 [MarianPassenger](Horror/Assets/Code/MarianPassenger.cs) próbkuje postoje i przejścia z FBX. Podczas postoju zostają oddech i zmiany podparcia. Kod nakłada na szkielet sprawdzanie aparatu prawą ręką, ruch barków i spojrzenie w stronę drzwi. Kolejność i odstępy zależą od kursu. Prośba, pomyłka, ruszenie i długie czekanie mają własne reakcje. Otwarcie drzwi na właściwym piętrze płynnie sprowadza szkielet do pierwszej klatki wyjścia.
 
-![Twarze Mariana i Negatywu w tej samej klatce postoju](Modele/Meshy/Marian/Twarze.jpg)
-
-Każda postać ma 1,75 m w pozie T i 40 644 trójkąty. [Wspólny szkielet źródłowy](Modele/README.md#marian-i-negatyw) ma 56 kości. Eksport dodaje do głowy trzy znaczniki oczu, a do sceny znaczniki `Sole`, `Vertical` oraz `Forward`. Obie wersje korzystają z identycznego ruchu w 30 kl./s.
+Model V2 korzysta z [tych źródeł i ustawień eksportu](Horror/MarianV2.md#odtworzenie-źródła-i-test). Cztery klipy zachowują czas i trasę poprzedniej wersji.
 
 | Klip Legacy | Czas | Zastosowanie |
 | --- | --- | --- |
@@ -21,7 +21,9 @@ Każda postać ma 1,75 m w pozie T i 40 644 trójkąty. [Wspólny szkielet źró
 
 W Unity zachowaj oryginalne pliki `.meta` i hierarchię. Trasę zapisano w biodrach w układzie kabiny. Środek rozstawu stóp na postoju wypada przy X = 0,80 m i Z = 0,19 m, z obrotem 173°.
 
-Z katalogu głównego repozytorium uruchom w Blenderze 4.3.2 poniższe polecenia. Pierwsze odbudowuje oba modele i tekstury z lokalnych źródeł. Drugie można uruchomić osobno, żeby sprawdzić gotowe FBX, wagi kości, kontakt stóp z podłożem, przejścia i synchronizację.
+### Zachowana wersja V1
+
+[Poprzednia para](Modele/Meshy/Marian/Twarze.jpg) ma po 40 644 trójkąty i po 56 kości poza znacznikami oczu. Z katalogu głównego repozytorium uruchom w Blenderze 4.3.2 poniższe polecenia tylko do pracy nad V1. Pierwsze odbudowuje oba modele i tekstury z lokalnych źródeł. Drugie można uruchomić osobno, żeby sprawdzić gotowe FBX, wagi kości, kontakt stóp z podłożem, przejścia i synchronizację.
 
 ```bash
 blender -b --factory-startup --python-exit-code 1 -t 4 -P Modele/Animacje/marian.py

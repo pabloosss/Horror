@@ -25,7 +25,7 @@ git sparse-checkout set Horror
 
 **Nocna zmiana** · Goście sami wsiadają, proszą o piętro i wysiadają. **G** otwiera [księgę gości](Horror/README.md#księga-gości) z portretami, numerami pięter i godzinami wezwań. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**Test Mariana** · Wybierz **K → 24**. W tej serii jeździ tylko Marian, między parterem a piętrami 2 i 7. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. **K → 00** przywraca zwykłą zmianę.
+**[Test Mariana V2](Horror/MarianV2.md)** · Wybierz **K → 24**. Po prośbie o piętro otwórz **K → Sprawdź głos**, aby powtórzyć nagranie w zbliżeniu. W tej serii jeździ tylko Marian, między parterem a piętrami 2 i 7. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. **K → 00** przywraca zwykłą zmianę.
 
 ## Gdzie co jest
 

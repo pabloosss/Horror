@@ -2,7 +2,7 @@
 
 **Marian, 72 lata · pokój na drugim piętrze · aparat na szyi**
 
-**Próba K → 24** · Tylko Marian, kolejne kursy **0 → 2 → 7 → 2 → 0**.
+[Mimika i próba nagrania](MarianV2.md) · **Próba K → 24** · Tylko Marian, kolejne kursy **0 → 2 → 7 → 2 → 0**.
 
 Marian ma siwy wąs, bordową kurtkę i zwyczaj przytrzymywania aparatu dłonią. Na parter zjeżdża po klucze, na siódme jeździ fotografować miasto. Mówi cicho i po pierwszym przywitaniu zwykle poprzestaje na numerze piętra. Kiedy temat schodzi na zdjęcia, ożywia się. Po nieudanym zdjęciu prędzej zażartuje z siebie, niż zacznie narzekać.
 
@@ -11,6 +11,8 @@ Marian ma siwy wąs, bordową kurtkę i zwyczaj przytrzymywania aparatu dłonią
 - Marian sam wsiada, zajmuje miejsce, odwraca głowę do operatora i prosi o piętro. Po dojechaniu do celu dziękuje, kiwa głową i wychodzi.
 - Oddycha, przenosi ciężar ciała, sprawdza aparat prawą dłonią, rozluźnia barki i spogląda w stronę drzwi. Kolejność gestów i przerwy zmieniają się między kursami.
 - Po **10 sekundach** bez wyboru piętra raz przypomina o sobie. Na błędnym piętrze kręci głową i ponownie podaje cel.
+- Ma animowane powieki, wzrok, usta i policzki. Pierwsza prośba o drugie piętro korzysta z nagrania ElevenLabs. W próbie 24 po prośbie o piętro użyj **K → Sprawdź głos**.
+- Ziewa, poprawia wąs, rozciąga kark, wykonuje gesty chrząknięcia, kaszlu i westchnienia oraz reaguje na dłuższe spojrzenie. Pod K można też ręcznie wywołać zrobienie zdjęcia.
 - Jest [12 kwestii](#kwestie-do-elevenlabs). Powitania zależą od liczby przejazdów. Zapamiętywanie tematów rozmowy i konkretnych pomyłek jest jeszcze w planie.
 
 ## Plan zachowań w kabinie
@@ -68,17 +70,17 @@ To przykładowe teksty do późniejszej próby. Gracz może słuchać i dalej ob
 
 ## Kwestie do ElevenLabs
 
-**Ustalenie do dalszych prac** · Na etapie prób wystarczą teksty i tymczasowe miejsca na nagrania. Docelowy głos pochodzi z ElevenLabs. Poniższe numery plików pozostają stałe. Obecny sposób odtwarzania opisuje [podmiana głosu](#podmiana-głosu).
+**Ustalenie do dalszych prac** · Kwestia 01 ma nagranie ElevenLabs. Dla pozostałych tekstów są przygotowane miejsca na nagrania. Poniższe numery plików pozostają stałe. Obecny sposób odtwarzania opisuje [podmiana głosu](#podmiana-głosu).
 
 ### Jak powinien brzmieć
 
 > Polak około siedemdziesiątki, ciepły, lekko zachrypnięty głos. Mówi zwyczajnie, trochę wolniej, z krótką pauzą na oddech. Przy kolejnym spotkaniu lekko się uśmiecha. Kiedy winda stanie za wcześnie, poprawia operatora cierpliwie, z odrobiną zdziwienia. W pytaniu po długim czekaniu słychać niepewność. Bliski mikrofon, czysty głos, bez pogłosu.
 
-Każdą kwestię nagraj osobno tym samym głosem. Do pola tekstu wklej tylko treść z ostatniej kolumny. Do pierwszej próby wystarczą **01, 10, 07 i 11**, w tej kolejności.
+Każdą kwestię nagraj osobno tym samym głosem. Do pola tekstu wklej tylko treść z ostatniej kolumny. Po pierwszej próbie można nagrać **10, 07 i 11**, w tej kolejności.
 
 | Nazwa pliku | Moment | Tekst do nagrania |
 | --- | --- | --- |
-| `marian_01.mp3` | Powrót do pokoju | Dobry wieczór. Na drugie, proszę. |
+| `marian_01.mp3` | Powrót do pokoju | Dobry wieczór. Na drugie piętro, proszę. |
 | `marian_02.mp3` | Klucze w recepcji | Na parter, proszę. Klucz zostawiłem w recepcji. |
 | `marian_03.mp3` | Zdjęcia na górze | Na siódme. Z góry lepiej widać miasto. |
 | `marian_04.mp3` | Znajomy operator | O, znowu pan. Na drugie poproszę. |
@@ -99,6 +101,6 @@ Każdą kwestię nagraj osobno tym samym głosem. Do pola tekstu wklej tylko tre
 
 ## Podmiana głosu
 
-W projekcie Unity utwórz folder `Assets/Resources/Audio/Marian` i umieść w nim wybrane nagrania. Pliki można dodawać pojedynczo. Odtwarzacz szuka klipu po nazwie bez rozszerzenia. Użyj jednej wersji każdego pliku.
+W folderze [Assets/Resources/Audio/Marian](Assets/Resources/Audio/Marian) obok `marian_01.mp3` umieść kolejne nagrania. Pliki można dodawać pojedynczo. Odtwarzacz szuka klipu po nazwie bez rozszerzenia. Użyj jednej wersji każdego pliku.
 
 Gra wybiera nagranie przed syntezą. Dla pozostałych kwestii używa polskiego głosu z Windows, a przy jego braku wyświetla napisy. [PassengerLines.cs](Assets/Code/PassengerLines.cs) łączy teksty z nazwami plików. Zachowaj ich numerację.

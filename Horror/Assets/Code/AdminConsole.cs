@@ -25,7 +25,7 @@ namespace Winda
             foreach (var guest in PassengerRoster.Sorted)
             {
                 string hint = guest.Id == GuestId.Marian
-                    ? "Seria kursów tylko z Marianem. Zaczekaj 10 s po prośbie lub wybierz błędne piętro."
+                    ? "K otwiera panel mimiki, gestów i aparatu. Po prośbie odczekaj 10 s lub pomyl piętro."
                     : $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.";
                 list.Add(new Entry(guest.Test, guest.Name, hint, guest.Id == GuestId.Marian ? "0  /  2  /  7" : $"PARTER   →   {guest.Home}"));
             }
@@ -42,6 +42,7 @@ namespace Winda
         const float Width = 654;
         static readonly float Height = 248 + 54 * entries.Length;
         public bool Open { get; private set; }
+        public bool MarianOpen { get; private set; }
         float previousScale;
         bool previousAudio;
         int selected, active = -1;
@@ -56,7 +57,7 @@ namespace Winda
             if (!Open) return;
             Time.timeScale = previousScale;
             AudioListener.pause = previousAudio;
-            Open = false;
+            MarianOpen = Open = false;
         }
 
         public bool Handle(out TestEvent? chosen)
@@ -72,8 +73,15 @@ namespace Winda
                     Time.timeScale = 0f;
                     AudioListener.pause = true;
                     Open = true;
+                    MarianOpen = MarianPanel.Enabled;
                     cursor = Input.mousePosition;
                 }
+                return true;
+            }
+            if (MarianOpen)
+            {
+                if (Input.GetKeyDown(KeyCode.F)) MarianPanel.ViewMirror = true;
+                if (Input.GetKeyDown(KeyCode.R)) MarianPanel.ViewMirror = false;
                 return true;
             }
             if (!Open && active < 0) return false;
@@ -120,8 +128,17 @@ namespace Winda
             return style;
         }
 
-        public void Draw()
+        public void Draw(bool canPose)
         {
+            if (MarianOpen)
+            {
+                switch (MarianPanel.Draw(canPose))
+                {
+                    case MarianPanel.Action.Menu: MarianOpen = false; break;
+                    case MarianPanel.Action.Resume: Close(); break;
+                }
+                return;
+            }
             if (!Open && active < 0) return;
             if (normal == null)
             {
@@ -156,7 +173,14 @@ namespace Winda
             Fill(new Rect(0,0,Width,Height), Dark);
             Fill(new Rect(0,0,Width,3), Gold);
             GUI.Label(new Rect(32,19,425,40),"Próby pasażerów",large);
-            GUI.Label(new Rect(34,61,Width-68,30),"Wybierz kurs myszą lub strzałkami i zatwierdź Enterem.",instructions);
+            GUI.Label(new Rect(34,61,Width-68,30),"Kliknij kurs lub użyj strzałek i klawisza Enter.",instructions);
+            if (MarianPanel.Enabled)
+            {
+                var panel = new Rect(Width-178,70,146,32);
+                Fill(panel, new Color(.14f,.22f,.22f));
+                GUI.Label(new Rect(panel.x+9,panel.y,136,32),"Panel Mariana",caption);
+                if (GUI.Button(panel,GUIContent.none,GUIStyle.none)) MarianOpen = true;
+            }
             var resume = new Rect(Width-178,24,146,40);
             Fill(resume, resume.Contains(Event.current.mousePosition) ? new Color(.25f,.31f,.30f) : new Color(.14f,.22f,.22f));
             GUI.Label(new Rect(resume.x+16,24,130,40),"Wznów    [ K ]",normal);

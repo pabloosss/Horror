@@ -6,6 +6,18 @@ Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma w�
 
 ## Marian i Negatyw
 
+**V2 używana w grze** · [Projekt Blendera](Meshy/MarianV2/MarianV2.blend) · [Podgląd](Meshy/MarianV2/Podglad.jpg) · [Źródłowy FBX](Meshy/MarianV2/Zrodlo.fbx) · [Sylwetka](Meshy/MarianV2/Sylwetka.png) · [Portret](Meshy/MarianV2/Portret.png) · [Edycja, eksport i testy](../Horror/MarianV2.md)
+
+Model i szkielet pobrano raz. Łącznie 21 kredytów Meshy. Geometria twarzy, mimika, przemiana i ruchy obu wersji powstają lokalnie.
+
+| Etap w Meshy | Identyfikator zadania V2 |
+| --- | --- |
+| Model z teksturą | `01a2c3bf-11b9-7046-b8d7-9fca5526ef7d` |
+| Sprawdzenie postaci dwunożnej | `01a2c3c0-0646-75c1-8fd2-163a24d10c97` |
+| Szkielet z palcami | `01a2c3c0-416b-7729-932f-8e323c832fe4` |
+
+### Wersja V1
+
 [Marian z aparatem](Meshy/Marian/Koncepcja.png) · [Spaczona wersja](Meshy/Marian/Negatyw.png) · [Źródłowy FBX z Meshy](Meshy/Marian/Marian.fbx) · [Modele i tekstury do gry](../Horror/Assets/Resources/Marian) · [Eksport i testy](../ANIMACJE.md#marian-i-negatyw)
 
 Obie postacie powstają z jednego modelu. [Generator](Animacje/marian.py) dopasowuje rysy twarzy do obu grafik i zmienia geometrię twarzy Negatywu. Każdy FBX w grze ma własną teksturę PNG i ten sam zestaw [animacji](Animacje/marian_ruch.py). Surowy FBX w tym katalogu służy wyłącznie do odtworzenia eksportu.

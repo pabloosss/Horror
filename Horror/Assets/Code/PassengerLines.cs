@@ -19,7 +19,7 @@ namespace Winda
         // Clip numbers are permanent. A missing recording falls back to local Polish speech.
         static readonly string[] Marian =
         {
-            "Dobry wieczór. Na drugie, proszę.",
+            "Dobry wieczór. Na drugie piętro, proszę.",
             "Na parter, proszę. Klucz zostawiłem w recepcji.",
             "Na siódme. Z góry lepiej widać miasto.",
             "O, znowu pan. Na drugie poproszę.",

@@ -19,7 +19,7 @@ def xyz(obj):
     m=np.asarray(obj.matrix_world)
     return co.reshape(-1,3) @ m[:3,:3].T + m[:3,3]
 
-def scan(file):
+def scan(file, expected_bones=59):
     print("Inspecting",file.name,flush=True)
     metadata = Path(str(file)+".meta")
     check(metadata.is_file(), f"missing {metadata}")
@@ -33,7 +33,7 @@ def scan(file):
     check(abs(fps-30)<.001,f"{file} {fps} fps")
     rig,body=(next(o for o in sc.objects if o.type==kind) for kind in ("ARMATURE","MESH"))
     names=sorted(b.name for b in rig.data.bones)
-    check(len(names) == 59 and {"EyeAxis","EyeUp","EyeCentre"} <= set(names), "head markers")
+    check(len(names) == expected_bones and {"EyeAxis","EyeUp","EyeCentre"} <= set(names), "head markers")
     check({"Sole","Forward","Vertical"} <= set(sc.objects.keys()), "orientation markers")
     images = [n.image for n in body.active_material.node_tree.nodes if n.type == 'TEX_IMAGE']
     check(len(images) == 1 and images[0] and tuple(images[0].size) == (2048,2048)
@@ -93,13 +93,14 @@ def scan(file):
         check(d<.00015 and delta<.00015,"clip join "+start+"->"+end)
     return names,joints,soles
 
-files=[Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:]] if "--" in sys.argv else [ROOT/(n+".fbx") for n in ["Marian","Negatyw"]]
-check(len(files)==2,"need Marian.fbx and Negatyw.fbx")
-(n,a,x),(m,b,y)=map(scan,files)
-check(n==m,"bone names")
-diff=max(abs(a[k]-b[k]).max() for k in CLIPS)
-floor=max(abs(x[k]-y[k]).max() for k in CLIPS)
-offset=max(np.linalg.norm(a[k][:,:,:3,3]-b[k][:,:,:3,3],axis=2).max() for k in CLIPS)
-print(f"Comparison across {len(n)} bones x {sum(CLIPS.values())+len(CLIPS)} samples: matrix {diff:.4g}, joint offsets {offset*1000:.5f} mm, soles {floor*1000:.5f} mm")
-check(diff<.00002 and floor<.00005 and offset<.00002,"different rig motion")
-print("PASS: synchronized biped actions, contacts, transitions and loop seams")
+if __name__ == "__main__":
+    files=[Path(p).resolve() for p in sys.argv[sys.argv.index("--")+1:]] if "--" in sys.argv else [ROOT/(n+".fbx") for n in ["Marian","Negatyw"]]
+    check(len(files)==2,"need Marian.fbx and Negatyw.fbx")
+    (n,a,x),(m,b,y)=map(scan,files)
+    check(n==m,"bone names")
+    diff=max(abs(a[k]-b[k]).max() for k in CLIPS)
+    floor=max(abs(x[k]-y[k]).max() for k in CLIPS)
+    offset=max(np.linalg.norm(a[k][:,:,:3,3]-b[k][:,:,:3,3],axis=2).max() for k in CLIPS)
+    print(f"Comparison across {len(n)} bones x {sum(CLIPS.values())+len(CLIPS)} samples: matrix {diff:.4g}, joint offsets {offset*1000:.5f} mm, soles {floor*1000:.5f} mm")
+    check(diff<.00002 and floor<.00005 and offset<.00002,"different rig motion")
+    print("PASS: synchronized biped actions, contacts, transitions and loop seams")

@@ -54,17 +54,36 @@ namespace Winda
             return path == null ? null : Resources.Load<AudioClip>(path);
         }
 
+        void PlayRecording(string line, AudioClip recording)
+        {
+            Stop();
+            source.pitch = 1f;
+            source.clip = recording;
+            if (marian) MarianSpeech.Begin(line, source);
+            source.Play();
+        }
+
+        public bool Playing => source && source.isPlaying;
+
+        // Does not consume the next passenger line or alter the requested floor.
+        public void PreviewMarian()
+        {
+            if (!marian) return;
+            string line = PassengerLines.MarianRequest(2, 0, false);
+            var recording = Recording(line);
+            if (recording) PlayRecording(line, recording);
+            else { Stop(); MarianSpeech.Begin(line); }
+        }
+
         public void Tick(BusinessCue cue, NightShift shift)
         {
             if (!cue.Active || shift == null) { Stop(); return; }
+            if (marian) MarianSpeech.Tick();
             var line = cue.TakeLine(shift);
             var recording = Recording(line);
             if (recording)
             {
-                Stop();
-                source.pitch = 1f;
-                source.clip = recording;
-                source.Play();
+                PlayRecording(line, recording);
                 if (shift.Speaking) shift.HoldRequest(recording.length);
                 return;
             }
@@ -76,6 +95,8 @@ namespace Winda
                 else Prepare(request);
             }
             Speak(line, shift.Speaking || shift.WaitingReminder || shift.SayingThanks);
+#else
+            if (marian && line != null) MarianSpeech.Begin(line);
 #endif
         }
 
@@ -124,9 +145,11 @@ namespace Winda
             if (!canStart) { ForgetPending(); return; }
             if (!pending.IsCompleted || AudioListener.pause) return;
             var ready = pending.Result;
+            string utterance = prepared;
             ForgetPending();
             if (ready.wave == null)
             {
+                if (marian) MarianSpeech.Begin(utterance);
                 if (!warned) Debug.LogWarning(speaker + " korzysta z napisów. " + ready.error);
                 warned = true;
                 return;
@@ -138,6 +161,7 @@ namespace Winda
             clip.SetData(wave.Samples, 0);
             source.pitch = female ? 1f : marian ? (wave.Male ? .93f : .83f) : (wave.Male ? .98f : .86f);
             source.clip = clip;
+            if (marian) MarianSpeech.Begin(utterance, source, wave.Samples);
             source.Play();
         }
 
@@ -166,6 +190,7 @@ namespace Winda
 
         public void Stop()
         {
+            if (marian) MarianSpeech.Stop();
 #if WINDOWS_SPEECH
             spoke = false;
             ForgetPending();

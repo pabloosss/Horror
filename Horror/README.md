@@ -50,6 +50,17 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |
 
+### 24 Marian · panel ręczny
+
+Wybierz **K → 24 Marian**. Po prośbie o piętro naciśnij ponownie **K**. Gra zatrzyma się na podglądzie Mariana.
+
+- **R** pokazuje kabinę, **F** lustro. Użyj **Oddal**, żeby zobaczyć sylwetkę. Kliknij **Rozdziel**, a następnie **F**, żeby zmieniać tylko odbicie.
+- Zakładki **Twarz**, **Usta** i **Przemiana** mają suwaki. **Auto** oddaje sterowanie jednym ruchem grze. **Reset obu widoków** przywraca pełną automatykę.
+- Wybierz miejsce **1–3** i kliknij **Zapisz zestaw** lub **Wczytaj zestaw**. Zapis obejmuje kabinę, odbicie i ustawienia Auto.
+- **Gesty** pozwalają wywołać m.in. ziewnięcie, kaszel i poprawienie wąsa. Wybór gestu lub **Zrób zdjęcie** wznawia kurs. **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
+
+**K** wraca do gry z bieżącymi ustawieniami. **Wszystkie próby → 00** przywraca zwykłą zmianę. [Szczegóły modelu i animacji Mariana](./MarianV2.md)
+
 ## Sterowanie
 
 | Klawisz | Działanie |
@@ -61,11 +72,13 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | T | Sprawdź gest z zegarkiem w trakcie kursu biznesmena. |
 | G | Otwórz księgę gości. |
 
-## Biznesmen
+## Głosy gości
+
+**Pierwszy kurs próby 24** · Marian odtwarza [nagranie ElevenLabs](Assets/Resources/Audio/Marian/marian_01.mp3) z ręcznie dopasowaną mimiką. Działa również bez głosu systemowego.
 
 **Pierwszy kurs biznesmena** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
 
-**Pozostałe kwestie biznesmena i Mariana** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie. Otwarcie konsoli zatrzymuje dźwięk.
+**Kwestie bez własnych nagrań** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie. Otwarcie konsoli zatrzymuje dźwięk.
 
 Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje męski. Jeśli dostępny jest tylko żeński, obniża jego brzmienie. Przy braku polskiego głosu lub na innych platformach pozostają napisy. Synteza odbywa się w pamięci, bez zapisywania głosu i plików audio.
 

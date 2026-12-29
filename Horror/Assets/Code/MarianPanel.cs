@@ -1,0 +1,270 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Winda
+{
+    // Test 24 owns these overrides. A paused panel can pose the two figures
+    // independently without changing the route, camera clocks or passengers.
+    static class MarianPanel
+    {
+        public enum Action { None, Menu, Resume }
+        const float Automatic = -2f;
+        const float Width = 432, Height = 744;
+        const string SaveKey = "Winda.Marian.Pose.v2.";
+        static readonly string[] Tabs = { "Twarz", "Usta", "Przemiana", "Gesty" };
+        // Button order follows MarianIdle.Trigger, starting at action 1.
+        static readonly string[] Gestures =
+        {
+            "Ziewnięcie", "Chrząknięcie", "Westchnienie", "Kaszel",
+            "Poprawienie wąsa", "Rozciągnięcie karku", "Reakcja na spojrzenie"
+        };
+        static readonly (string key, string label, int tab)[] fields =
+        {
+            ("BlinkL", "Lewe oko", 0), ("BlinkR", "Prawe oko", 0),
+            ("GazeX", "Wzrok w bok", 0), ("GazeY", "Wzrok góra–dół", 0),
+            ("Pupil", "Źrenice", 0), ("BrowUp", "Uniesienie brwi", 0),
+            ("Frown", "Zmarszczenie", 0), ("Cheek", "Policzki", 0),
+            ("SmileL", "Uśmiech lewy", 0), ("SmileR", "Uśmiech prawy", 0),
+            ("JawForward", "Żuchwa w przód", 1), ("Open", "Otwarcie", 1),
+            ("Close", "Zwarcie", 1), ("Round", "Zaokrąglenie", 1),
+            ("Wide", "Rozciągnięcie", 1), ("Teeth", "Zęby", 1), ("Tongue", "Język", 1),
+            ("Monster", "Przemiana", 2), ("Fear", "Strach", 2),
+            ("Fingers", "Palce", 2), ("Neck", "Szyja", 2), ("Arms", "Ramiona", 2)
+        };
+
+        static readonly Dictionary<string,int> index = new Dictionary<string,int>();
+        static readonly float[] cabin = new float[fields.Length], mirror = new float[fields.Length];
+        static readonly float[] cabinAuto = new float[fields.Length], mirrorAuto = new float[fields.Length];
+        static readonly Color Ink = new Color(.95f,.93f,.87f);
+        static readonly Color Gold = new Color(.96f,.78f,.48f);
+        static readonly Color Muted = new Color(.72f,.81f,.79f);
+        static readonly Color Button = new Color(.13f,.21f,.22f);
+        static readonly Color Accent = new Color(.16f,.34f,.33f);
+        static GUIStyle title, text, small, center, active, muted;
+        static int tab, slot;
+        static string status;
+        static float until;
+
+        public static bool Enabled { get; private set; }
+        public static bool ViewMirror { get; set; }
+        public static bool Zoom { get; private set; }
+        public static bool PreviewMirror { get; private set; }
+        public static int ShotId { get; private set; }
+        public static int SpeechId { get; private set; }
+        public static int GestureId { get; private set; }
+        public static int GestureAction { get; private set; }
+        public static float PanelScale => Mathf.Min(Screen.width / 1020f, Screen.height / (Height + 24));
+        public static float SideWidth => (Width + 18) * PanelScale;
+
+        static MarianPanel()
+        {
+            for (int i = 0; i < fields.Length; i++) index.Add(fields[i].key, i);
+        }
+
+        static float Min(int i) => fields[i].key == "GazeX" || fields[i].key == "GazeY" ? -1f : 0f;
+
+        public static void Begin(bool enabled)
+        {
+            Enabled = enabled;
+            ViewMirror = false;
+            Zoom = true;
+            tab = 0;
+            ResetPose();
+        }
+
+        static void ResetPose()
+        {
+            PreviewMirror = false;
+            until = 0;
+            for (int i = 0; i < fields.Length; i++)
+            {
+                cabin[i] = mirror[i] = Automatic;
+                cabinAuto[i] = mirrorAuto[i] = 0;
+            }
+        }
+
+        public static float Get(string name, float fallback, bool mirror)
+        {
+            if (!Enabled || !index.TryGetValue(name, out int i)) return fallback;
+            bool separate = mirror && PreviewMirror;
+            var automatic = separate ? mirrorAuto : cabinAuto;
+            automatic[i] = fallback;
+            float value = (separate ? MarianPanel.mirror : cabin)[i];
+            return value == Automatic ? fallback : value;
+        }
+
+        // Save both channels as a single preset. Auto controls retain their
+        // live animation rather than the sample visible at the instant of saving.
+        [Serializable]
+        sealed class Preset
+        {
+            public float[] direct, reflection;
+            public bool split;
+        }
+
+        static bool Valid(float[] values)
+        {
+            if (values == null || values.Length != fields.Length) return false;
+            for (int i = 0; i < values.Length; ++i)
+                if (values[i] != Automatic && !(values[i] >= Min(i) && values[i] <= 1f)) return false;
+            return true;
+        }
+
+        static void Save()
+        {
+            var preset = new Preset { direct = cabin, reflection = mirror, split = PreviewMirror };
+            PlayerPrefs.SetString(SaveKey + slot, JsonUtility.ToJson(preset));
+            PlayerPrefs.Save();
+            Message("Zapisano zestaw " + (slot + 1));
+        }
+
+        static void Load()
+        {
+            string json = PlayerPrefs.GetString(SaveKey + slot, "");
+            if (json.Length == 0) { Message("Puste miejsce"); return; }
+            Preset preset = null;
+            try { preset = JsonUtility.FromJson<Preset>(json); }
+            catch (ArgumentException) { }
+            if (preset == null || !Valid(preset.direct) || !Valid(preset.reflection))
+            {
+                Message("Nieprawidłowy zapis");
+                return;
+            }
+            Array.Copy(preset.direct, cabin, fields.Length);
+            Array.Copy(preset.reflection, mirror, fields.Length);
+            PreviewMirror = preset.split;
+            Message("Wczytano zestaw " + (slot + 1));
+        }
+
+        static void Message(string value)
+        {
+            status = value;
+            until = Time.unscaledTime + 2f;
+        }
+
+        static GUIStyle Label(int size, Color ink, bool centered = false, bool bold = false)
+        {
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                alignment = centered ? TextAnchor.MiddleCenter : TextAnchor.MiddleLeft,
+                padding = new RectOffset(), fontSize = size, wordWrap = false,
+                fontStyle = bold ? FontStyle.Bold : FontStyle.Normal
+            };
+            style.normal.textColor = ink;
+            return style;
+        }
+
+        static void Fill(Rect area, Color color)
+        {
+            var old = GUI.color;
+            GUI.color = color;
+            GUI.DrawTexture(area, Texture2D.whiteTexture);
+            GUI.color = old;
+        }
+
+        static bool Press(float x, float y, float w, float h, string name, bool on = false)
+        {
+            var rect = new Rect(x, y, w, h);
+            Fill(rect, on || rect.Contains(Event.current.mousePosition) && GUI.enabled ? Accent : Button);
+            GUI.Label(rect, name, !GUI.enabled ? muted : on ? active : center);
+            return GUI.Button(rect, GUIContent.none, GUIStyle.none);
+        }
+
+        static void Sliders()
+        {
+            bool separate = PreviewMirror && ViewMirror;
+            float[] values = separate ? mirror : cabin;
+            float[] samples = separate ? mirrorAuto : cabinAuto;
+            float y = 187;
+            for (int i = 0; i < fields.Length; ++i)
+            {
+                if (fields[i].tab != tab) continue;
+                float current = values[i] == Automatic ? Mathf.Clamp(samples[i], Min(i), 1f) : values[i];
+                GUI.Label(new Rect(18,y,130,28), fields[i].label, text);
+                float next = GUI.HorizontalSlider(new Rect(150,y+6,150,18), current, Min(i), 1f);
+                if (!Mathf.Approximately(current, next)) values[i] = next;
+                GUI.Label(new Rect(302,y,52,28), Mathf.RoundToInt(next*100) + "%", center);
+                if (Press(358,y+1,56,26,"Auto",values[i] == Automatic)) values[i] = Automatic;
+                y += 32;
+            }
+            if (tab == 1) GUI.Label(new Rect(18,y+12,392,30),"Włącz Auto dla ust, aby sprawdzić mowę.", small);
+            if (tab == 2) GUI.Label(new Rect(18,y+12,392,30),"Wybierz osobne odbicie, aby zmienić tylko lustro.",small);
+            if (Press(18,513,194,33,"Auto dla tej zakładki"))
+                for (int i=0; i<fields.Length; i++) if (fields[i].tab == tab) values[i] = Automatic;
+            if (Press(218,513,196,33,"Reset obu widoków")) ResetPose();
+        }
+
+        static Action DrawGestures(bool ready)
+        {
+            GUI.Label(new Rect(18,190,396,28),"Wybierz gest, aby wznowić kurs i zobaczyć ruch.",text);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && ready;
+            Action result = Action.None;
+            for (int i = 0; i < Gestures.Length; ++i)
+            {
+                if (!Press(18 + i%2*200,232 + i/2*52,i == 6 ? 396 : 196,44,Gestures[i])) continue;
+                GestureAction = i + 1;
+                ++GestureId;
+                result = Action.Resume;
+            }
+            GUI.enabled = enabled;
+            GUI.Label(new Rect(18,451,396,28),"Ręczne ustawienia mogą ograniczyć mimikę.",small);
+            GUI.Label(new Rect(18,476,396,28),"Reset przywraca automat w kabinie i w lustrze.",small);
+            if (Press(18,513,396,33,"Reset obu widoków")) ResetPose();
+            return result;
+        }
+
+        public static Action Draw(bool ready)
+        {
+            if (text == null)
+            {
+                title = Label(24, Ink, false, true);
+                text = Label(16, Ink);
+                small = Label(15, Muted);
+                center = Label(15, Ink, true);
+                active = Label(15, Gold, true, true);
+                muted = Label(15, Muted, true);
+            }
+            var matrix = GUI.matrix;
+            int depth = GUI.depth;
+            GUI.depth = -100;
+            float s = PanelScale;
+            GUI.matrix = Matrix4x4.TRS(new Vector3(12*s,(Screen.height-Height*s)*.5f,0),
+                Quaternion.identity, new Vector3(s,s,1));
+            Action result = Action.None;
+            Fill(new Rect(0,0,Width,Height),new Color(.043f,.075f,.079f,.98f));
+            Fill(new Rect(0,0,Width,3),Gold);
+            GUI.Label(new Rect(18,9,230,38),"24   /   Marian",title);
+            if (Press(257,12,157,32,"Wszystkie próby")) result = Action.Menu;
+            if (Press(18,57,128,34,"Kabina   R",!ViewMirror)) ViewMirror = false;
+            if (Press(152,57,128,34,"Lustro   F",ViewMirror)) ViewMirror = true;
+            if (Press(286,57,128,34,Zoom ? "Oddal" : "Przybliż")) Zoom = !Zoom;
+            if (Press(18,98,396,32,PreviewMirror ? "Osobne odbicie   ·   Połącz" : "Wspólna mimika   ·   Rozdziel",PreviewMirror))
+            {
+                PreviewMirror = !PreviewMirror;
+                if (PreviewMirror) Array.Copy(cabin, mirror, fields.Length);
+            }
+            for (int i=0; i<Tabs.Length; i++)
+                if (Press(18+100*i,145,96,32,Tabs[i],i == tab)) tab = i;
+            if (tab != 3) Sliders();
+            else if (DrawGestures(ready) == Action.Resume) result = Action.Resume;
+            Fill(new Rect(18,557,396,1),Button);
+            for (int i=0; i<3; i++)
+                if (Press(18+44*i,570,38,32,(i+1).ToString(),slot == i)) slot = i;
+            if (Press(156,570,124,32,"Zapisz zestaw")) Save();
+            if (Press(286,570,128,32,"Wczytaj zestaw")) Load();
+            GUI.Label(new Rect(18,605,396,28), Time.unscaledTime < until ? status :
+                ready ? "Głos odtworzy się w wybranym kadrze." : "Poczekaj, aż Marian poprosi o piętro.",small);
+            bool enabled = GUI.enabled;
+            GUI.enabled = enabled && ready;
+            if (Press(18,638,194,36,"Zrób zdjęcie")) { ++ShotId; result = Action.Resume; }
+            if (Press(218,638,196,36,"Sprawdź głos")) { ++SpeechId; result = Action.Resume; }
+            GUI.enabled = enabled;
+            if (Press(18,686,396,40,"Wznów    [ K ]",true)) result = Action.Resume;
+            GUI.matrix = matrix;
+            GUI.depth = depth;
+            return result;
+        }
+    }
+}
