@@ -60,7 +60,7 @@ namespace Winda
         public string Hint { get; private set; }
 
         Tab tab;
-        int test, movePage, place;
+        int test, movePage, soundPage, place;
         SpiderMove selected;
         const int PerPage = 16, PerMoves = 18;
         GUIStyle button, accent;
@@ -109,17 +109,22 @@ namespace Winda
             {
                 if (Input.GetKeyDown(KeyCode.UpArrow)) ChangeTest(-1);
                 if (Input.GetKeyDown(KeyCode.DownArrow)) ChangeTest(1);
-                if (prev || next) ChangeTest(next ? PerPage : -PerPage);
+                if (prev || next) ChangePage(next ? 1 : -1);
                 if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter))
                     requested = SpiderCatalog.Event(test);
                 hover = moved;
             }
             else if (tab == Tab.Moves && (prev || next)) ChangeMoves(next ? 1 : -1);
+            else if (tab == Tab.Sounds && (prev || next)) ChangeSounds(next ? 1 : -1);
             return requested.HasValue;
         }
 
         bool hover;
         void ChangeTest(int delta) => test = (test + delta + SpiderCatalog.Count) % SpiderCatalog.Count;
+        static int Pages => (SpiderCatalog.Count + PerPage - 1) / PerPage;
+        void ChangePage(int delta) => test = AdminConsole.PageIndex(test,SpiderCatalog.Count,PerPage,delta);
+        static int SoundPages => (SpiderAudio.Names.Length + PerPage - 1) / PerPage;
+        void ChangeSounds(int delta) => soundPage = (soundPage + delta + SoundPages) % SoundPages;
         static int MovePages => (Moves.Length + PerMoves - 1) / PerMoves;
         void ChangeMoves(int delta) => movePage = (movePage + delta + MovePages) % MovePages;
 
@@ -166,15 +171,21 @@ namespace Winda
             return action;
         }
 
+        int Pager(int page,int pages,GUIStyle caption)
+        {
+            if (pages <= 1) return 0;
+            GUI.Label(new Rect(490,130,125,43),$"STRONA  {1+page} / {pages}",caption);
+            if (Press(621,136,106,32,"‹  Wstecz")) return -1;
+            return Press(733,136,113,32,"Dalej  ›") ? 1 : 0;
+        }
+
         Action Events(GUIStyle text, GUIStyle small, GUIStyle caption, out TestEvent? requested)
         {
             requested = null;
-            int start = test / PerPage * PerPage;
             GUI.Label(new Rect(31,130,445,43),"Kliknij zdarzenie lub wybierz je strzałkami i Enterem.",small);
-            GUI.Label(new Rect(490,130,142,43),$"STRONA  {1+start/PerPage} / 2",caption);
-            if (Press(621,136,106,32,"‹  Wstecz")) ChangeTest(-PerPage);
-            if (Press(733,136,113,32,"Dalej  ›")) ChangeTest(PerPage);
-            for (int slot = 0; slot < PerPage; ++slot)
+            ChangePage(Pager(test/PerPage,Pages,caption));
+            int start = test / PerPage * PerPage;
+            for (int slot = 0; slot < PerPage && start+slot < SpiderCatalog.Count; ++slot)
             {
                 int index = start + slot;
                 var id = SpiderCatalog.Event(index);
@@ -197,15 +208,10 @@ namespace Winda
 
         Action Motion(GUIStyle caption, GUIStyle small, bool attack)
         {
+            if (!attack) ChangeMoves(Pager(movePage,MovePages,caption));
             int start = attack ? 0 : movePage * PerMoves;
             int count = attack ? Attacks.Length : System.Math.Min(PerMoves, Moves.Length - start);
             GUI.Label(new Rect(32,130,400,44),"WYBIERZ RUCH DO POWTARZANIA",caption);
-            if (!attack)
-            {
-                GUI.Label(new Rect(490,130,142,43),$"STRONA  {1+movePage} / {MovePages}",caption);
-                if (Press(621,136,106,32,"‹  Wstecz")) ChangeMoves(-1);
-                if (Press(733,136,113,32,"Dalej  ›")) ChangeMoves(1);
-            }
             for (int i = 0; i < count; ++i)
             {
                 var move = attack ? Attacks[i] : (SpiderMove)(i+start);
@@ -282,11 +288,13 @@ namespace Winda
 
         void Sounds(GUIStyle small, GUIStyle caption)
         {
-            GUI.Label(new Rect(32,130,740,44),"ODSŁUCH NA PAUZIE",caption);
-            for (int i = 0; i < SpiderAudio.Names.Length; ++i)
-                if (Press(30+i/8*412,179+i%8*43,404,38,SpiderAudio.Names[i],Sound == i))
+            GUI.Label(new Rect(32,130,405,44),"ODSŁUCH NA PAUZIE",caption);
+            ChangeSounds(Pager(soundPage,SoundPages,caption));
+            int start = soundPage*PerPage;
+            for (int i = 0; i < PerPage && start+i < SpiderAudio.Names.Length; ++i)
+                if (Press(30+i/8*412,179+i%8*43,404,38,SpiderAudio.Names[start+i],Sound == start+i))
                 {
-                    Sound = i;
+                    Sound = start+i;
                     ++SoundId;
                 }
             GUI.Label(new Rect(32,530,788,54),"Kliknij nazwę, aby odsłuchać efekt. Pozostałe dźwięki gry są wstrzymane.",small);

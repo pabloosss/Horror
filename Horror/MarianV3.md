@@ -1,6 +1,6 @@
 # Marian V3 · zachowanie fotografa
 
-Marian korzysta z [modelu i szkieletu V2](MarianV2.md). Nowe zachowania powstają w Unity. Próba 24 uruchamia się razem z grą. Na czas testów tylko Marian korzysta z windy.
+Marian korzysta z [modelu i szkieletu V2](MarianV2.md). Nowe zachowania powstają w Unity. Próba 24 uruchamia się po rozpoczęciu zmiany z samym Marianem. Skład zmienisz w [menu pasażerów](README.md#menu).
 
 ## Kilka minut w windzie
 

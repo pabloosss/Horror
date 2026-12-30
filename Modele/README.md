@@ -1,6 +1,6 @@
 # Modele postaci
 
-[Spis postaci używanych w grze, dostępne klipy i testy ruchu](../ANIMACJE.md)
+[Postacie i ich dostępność](../Horror/Postacie.md) · [Klipy i testy ruchu](../ANIMACJE.md) · [Dawne próby](../Horror/Archiwum.md)
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
@@ -72,7 +72,9 @@ Obie postacie mają szkielet z palcami. W samych plikach FBX jest tylko poza spo
 
 ### Wersje używane przez grę
 
-Na drugim piętrze gra korzysta z [kopii FBX, tekstur i zapisanych klipów](../Horror/Assets/Resources/Monsters). Zachowaj import Generic i wyłączone **Optimize Game Objects**. Pajęczak wymaga **Read/Write Enabled**, bo `SpiderLimbs` podczas uruchamiania dodaje do kopii siatki po dwa stawy dla każdego z 12 odnóży. [Instrukcja odtworzenia animacji](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#odtworzenie-klipów) opisuje format i testy.
+[Pająk V2](../Horror/Pajak.md) korzysta z [modelu w grze](../Horror/Assets/Resources/Monsters/Pajeczak.fbx) i [ruchów liczonych na szkielecie](../Horror/Assets/Code/Pajak/SpiderRig.cs). Zachowaj import Generic i wyłączone **Optimize Game Objects**. Odnóża grzbietowe zostają związane z tułowiem.
+
+Pielęgniarka i Pajęczak z drugiego piętra, zapisane klipy oraz dodatkowe ruchy odnóży w `SpiderLimbs` dotyczą [archiwalnych prób 12 i 13](../Horror/Archiwum.md). [Instrukcja odtworzenia dawnych klipów](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md#odtworzenie-klipów) opisuje ówczesny format i testy.
 
 ### Osobny import do Unity z animacjami Humanoid
 
@@ -85,6 +87,6 @@ Szkielety, przypisania wierzchołków i cztery tekstury 2048 × 2048 na postać 
 
 ## Pozostałe źródła
 
-- [Zmiennik](Meshy/Zmiennik) zawiera oryginał z animacją biegu. Gra korzysta z [wersji w folderze Runner](../Horror/Assets/Resources/Runner).
+- [Zmiennik](Meshy/Zmiennik) zawiera oryginał z animacją biegu. Archiwalne próby 11 i 14 korzystały z [wersji w folderze Runner](../Horror/Assets/Resources/Runner).
 - [Humano](Humano) zawiera model pasażera używany przez archiwalny hotel. Biznesmen z zegarkiem jest w [folderze Guests](../Horror/Assets/Resources/Guests).
 - [Monster](Unreal/Monster) to osobny projekt Unreal z oryginalnymi zasobami.

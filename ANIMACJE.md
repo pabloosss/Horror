@@ -4,7 +4,7 @@
 
 ## Pająk · Naśladowca
 
-[Lista 32 spotkań i sterowanie](Horror/Pajak.md). Wybierz **K → Pająk → Pozycja**, a następnie **Animacje** lub **Ataki**. [SpiderRig](Horror/Assets/Code/SpiderRig.cs) steruje szkieletem istniejącego modelu. Ruch palców korzysta z 30 stawów obu dłoni. Odnóża grzbietowe zostają związane z tułowiem. W [SpiderStaging](Horror/Assets/Code/SpiderStaging.cs) trasy i chwyty są liczone względem kabiny. Próba 74 korzysta ze wspólnego punktu na ramieniu Mariana.
+[Lista 44 spotkań i sterowanie](Horror/Pajak.md). Wybierz **K → Pająk → Pozycja**, a następnie **Animacje** lub **Ataki**. [SpiderRig](Horror/Assets/Code/Pajak/SpiderRig.cs) steruje szkieletem istniejącego modelu. Ruch palców korzysta z 30 stawów obu dłoni. Odnóża grzbietowe zostają związane z tułowiem. W [SpiderStaging](Horror/Assets/Code/Pajak/SpiderStaging.cs) trasy i chwyty są liczone względem kabiny. Próba 74 korzysta ze wspólnego punktu na ramieniu Mariana. W [75–86](Horror/Assets/Code/Pajak/SpiderPredator.cs) można sprawdzić m.in. obciążenie niesprawnej nogi, naśladowanie ruchu operatora i chwyt munduru. [Karta Pająka](Horror/Postacie.md#pająk) zawiera listę wszystkich animacji.
 
 **Hotel → Sprawdź spotkania z Pająkiem** kontroluje przejścia między postojem, jazdą i wyjściem. **Hotel → Sprawdź animacje szkieletowe** obejmuje też 54 ruchy Pająka.
 
@@ -12,7 +12,7 @@
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 26 gestów, siedmiu postaw i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki, klucz i chustkę oraz intonację nagrania.
 
-**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków, [migotania światła](Horror/README.md#27-migotanie-światła) lub [opóźnienia odbicia w próbie 36](Horror/README.md#zdarzenia-w-kabinie).
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. Aby uruchomić próbę 24, w [menu pasażerów](Horror/README.md#menu) zostaw samego Mariana i rozpocznij zmianę. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków, [migotania światła](Horror/README.md#27-migotanie-światła) lub [opóźnienia odbicia w próbie 36](Horror/README.md#zdarzenia-w-kabinie).
 
 [Wzór głowy dla nowych postaci](Horror/MarianV2.md#wzór-dla-kolejnej-postaci) pozwala przenieść samą głowę z kompletem ruchów do innego pliku Blendera. W próbie 24 porównaj **K → Twarz → Neutralna twarz** i **Przywróć mimikę** przy tej samej pozycji kamery.
 

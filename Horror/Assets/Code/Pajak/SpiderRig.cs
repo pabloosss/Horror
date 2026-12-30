@@ -22,6 +22,7 @@ namespace Winda
         static readonly int Forehead = Shader.PropertyToID("_Forehead");
         static readonly int Face = Shader.PropertyToID("_Face");
         static readonly int Jaw = Shader.PropertyToID("_Jaw");
+        static readonly int Eyes = Shader.PropertyToID("_EyeResponse");
 
         static readonly int Opacity = Shader.PropertyToID("_Opacity");
         static readonly int HandsOnly = Shader.PropertyToID("_HandsOnly");
@@ -107,7 +108,8 @@ namespace Winda
         SpiderMove last;
         float start, clock, oldJaw, displayedJaw;
         Vector3 oldHips, displayedHips;
-        bool shown;
+        bool shown, held;
+        float lastIntensity;
 
         public void Sample(in SpiderPose pose)
         {
@@ -123,23 +125,39 @@ namespace Winda
             }
             if (!shown || pose.Time < clock && last == pose.Move) start = float.NegativeInfinity;
             clock = pose.Time;
-            last = pose.Move;
-            Solve(pose);
+            // A held pose still follows its parent and fades in/out. Once
+            // settled, its bones and skin remain in the same local pose.
+            bool fixedPose = pose.Move == SpiderMove.Freeze || pose.Move == SpiderMove.Dead;
+            bool reuse = fixedPose && shown && held && last == pose.Move &&
+                pose.Intensity == lastIntensity && pose.LeftReach == 0f && pose.RightReach == 0f;
+            if (!reuse) Solve(pose);
             float blend = Ease(0, pose.Move == SpiderMove.Freeze ? .045f : .155f, pose.Time - start);
-            displayedHips = Vector3.Lerp(oldHips, hips, blend);
-            displayedJaw = Mathf.Lerp(oldJaw, jaw, blend);
-            bones[0].position = root.TransformPoint(displayedHips);
-            for (int i = 0; i < Count; ++i)
+            held = fixedPose && blend >= 1f && pose.LeftReach == 0f && pose.RightReach == 0f;
+            last = pose.Move;
+            lastIntensity = pose.Intensity;
+            if (!reuse)
             {
-                displayed[i] = blend >= 1f ? turn[i] : Quaternion.Slerp(previous[i],turn[i],blend);
-                bones[i].rotation = pose.Rotation * displayed[i] * bind[i];
+                displayedHips = Vector3.Lerp(oldHips, hips, blend);
+                displayedJaw = Mathf.Lerp(oldJaw, jaw, blend);
+                bones[0].position = root.TransformPoint(displayedHips);
+                for (int i = 0; i < Count; ++i)
+                {
+                    displayed[i] = blend >= 1f ? turn[i] : Quaternion.Slerp(previous[i],turn[i],blend);
+                    bones[i].rotation = pose.Rotation * displayed[i] * bind[i];
+                }
             }
 
             Quaternion face = pose.Rotation * displayed[5];
-            block.SetVector(Skull,Head);
+            var head = Head;
+            block.SetVector(Skull,head);
             block.SetVector(Across,face * Vector3.right);
             block.SetVector(Forehead,face * Vector3.up);
             block.SetVector(Face,face * Vector3.forward);
+            // The dark eyes follow a target within the orbit. Reflections
+            // use the same head-space direction as the primary camera.
+            Vector3 gaze = fixedPose ? Vector3.zero : Quaternion.Inverse(face) * (pose.Gaze-head).normalized;
+            block.SetVector(Eyes,new Vector4(gaze.x,gaze.y,fixedPose ? 0f : Mathf.Clamp01(pose.Tension),
+                pose.Move == SpiderMove.Dead ? 0f : 1f));
             block.SetFloat(Jaw,displayedJaw);
             block.SetFloat(Opacity,opacity);
             block.SetFloat(HandsOnly,handsOnly ? 1f : 0f);
@@ -186,7 +204,8 @@ namespace Winda
                     }
                 }
                 // During double support the planted foot remains at its contact.
-                foreach (SpiderMove move in new[] { SpiderMove.Walk, SpiderMove.Sprint, SpiderMove.Crawl })
+                foreach (SpiderMove move in new[] { SpiderMove.Walk, SpiderMove.Sprint, SpiderMove.Crawl,
+                    SpiderMove.Climb, SpiderMove.Scuttle, SpiderMove.Belly, SpiderMove.Ceiling })
                 {
                     actor.Hide();
                     pose.Move = move;
@@ -194,10 +213,13 @@ namespace Winda
                     pose.Position = stage.position;
                     actor.Sample(pose);
                     var foot = actor.LeftFoot;
+                    var palm = actor.RightHand;
                     pose.Distance = Stride(move)*.56f;
                     pose.Time = .2f;
                     pose.Position = stage.position + stage.forward*pose.Distance;
                     actor.Sample(pose);
+                    if (Crawling(move) && Vector3.Distance(actor.RightHand,palm) > .008f)
+                        throw new System.InvalidOperationException($"Pająk, {move}, prawa dłoń traci kontakt.");
                     if (Vector3.Distance(actor.LeftFoot,foot) > .005f)
                         throw new System.InvalidOperationException($"Pająk, {move}, lewa stopa traci kontakt.");
                 }

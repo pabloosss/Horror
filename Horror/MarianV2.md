@@ -2,7 +2,7 @@
 
 [Marian V3](MarianV3.md) korzysta z tego samego modelu. W V3 rozszerzono zestaw gestów, analizę głosu i obsługę aparatu.
 
-**Play** uruchamia teraz próbę 24 z samym Marianem. Pierwszy kurs prowadzi z parteru na drugie piętro. Po wejściu usłyszysz „Dobry wieczór. Na drugie piętro, proszę”. Zanim wybierzesz piętro, otwórz panel klawiszem **K**.
+Włącz **Play**, w [menu pasażerów](README.md#menu) zostaw samego Mariana i wybierz **4 Rozpocznij zmianę**. Uruchomisz próbę 24. Pierwszy kurs prowadzi z parteru na drugie piętro. Po wejściu usłyszysz „Dobry wieczór. Na drugie piętro, proszę”. Zanim wybierzesz piętro, otwórz panel klawiszem **K**.
 
 ![Model w świetle windy. Od lewej spoczynek, samogłoska w słowie „Na” i przemiana](../Modele/Meshy/MarianV2/Podglad.jpg)
 

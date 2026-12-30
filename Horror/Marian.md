@@ -102,7 +102,7 @@ Krótkie prośby **13–15** pojawiają się także po kilku kursach, gdy Marian
 
 ## Próba w windzie
 
-1. Włącz **Play**. Po prośbie o drugie piętro odczekaj **10 sekund**. Marian zapyta, czy można już jechać.
+1. Włącz **Play**. W [menu pasażerów](README.md#menu) zostaw samego Mariana i rozpocznij zmianę. Po prośbie o drugie piętro odczekaj **10 sekund**. Marian zapyta, czy można już jechać.
 2. Wybierz kolejno **1**, **3** i **2**, za każdym razem czekając na otwarcie drzwi. W napisach pojawią się kwestie **07**, **13** i **24**. W kolejnym kursie Marian poprosi o siódme piętro (kwestia **18**).
 3. Po prośbie o piętro otwórz **K → Nastrój**. Ustaw nastrój i zmęczenie, wznów grę i zajrzyj do **G**. Powrót do automatyki zachowuje historię zmiany.
 4. **Backspace** rozpoczyna serię od nowa. Przejedź trasę **0 → 2 → 7 → 2 → 0** bez pomyłek i zacznij kolejny cykl. Przy domyślnych ustawieniach próby wypatruj rozmowy o dworcu w kursach **6 i 7**.

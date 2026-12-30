@@ -20,6 +20,8 @@ namespace Winda
         public Vector3 Position, Gaze, LeftHand, RightHand;
         public Quaternion Rotation;
         public float Time, Progress, Distance, LeftReach, RightReach, Intensity;
+        public float Injury, Listen, Tension, BackLook;
+        public float Echo, EchoYaw, EchoPitch;
         public int Layer;
         public SpiderMove Move;
     }

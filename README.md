@@ -1,14 +1,39 @@
 # Zmiennik
 
-Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy Mariana i spotkania z Pająkiem. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
+**Horror psychologiczny w Unity 6** · Nocna zmiana w polskim hotelu lat 90. Obsługujesz windę. Marian prosi na drugie piętro. Zanim zamkniesz drzwi, sprawdź, czy jego odbicie też czeka na odjazd.
 
-**Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
+[Uruchom grę](#uruchom-grę) · [Katalog zdarzeń](Horror/Zdarzenia.md) · [Postacie](Horror/Postacie.md) · [Pająk V2](Horror/Pajak.md) · [Zmiany i plany](Horror/Rozwoj.md)
+
+## Co sprawdzić w obecnej wersji
+
+**55 zdarzeń**, w tym **44 spotkania z Pająkiem**. Domyślnie jeździ tylko Marian. Jego trasa to **0 → 2 → 7 → 2 → 0**. Pod **K** masz też osobną próbę całej trasy, czyli łącznie **56 pozycji**. Z całą obsadą masz **59 pozycji**.
+
+| Chcę zobaczyć | Wybieram pod K | W trakcie gry |
+| --- | --- | --- |
+| [Przemianę Mariana](Horror/Zdarzenia.md#27-migotanie-światła) | **27** Migotanie światła | Wybierz **2**, naciśnij **F** i obserwuj twarz w lustrze. |
+| [Jak Pająk naśladuje pasażera](Horror/Pajak.md) | **58** Naśladowca | Poczekaj z odjazdem. Najpierw poruszy się Marian. |
+| [Jak Pająk naśladuje mnie](Horror/Pajak.md#nowe-spotkania) | **77** Żywe lustro | Przytrzymaj **PPM**. Przekręć głowę i przytaknij. |
+| [Co zostaje po potworze](Horror/Pajak.md#nowe-spotkania) | **81** Ślady pazurów | Patrz na lewą ścianę. Obejrzyj rysy po jego odejściu. |
+| [Polowanie przez cztery kursy](Horror/Pajak.md#polowanie) | **86** Polowanie | Poczekaj na każdym postoju. Zmieniaj stronę, którą obserwujesz. |
+
+**Wszystkie nowości** znajdziesz przez **K → Wszystkie próby → Wszyscy → Nowe 75–86**. Na liście **Tab** zmienia postać, **Spacja** rodzaj sceny, a **Enter** ją uruchamia. W grze **Backspace** powtarza próbę. Żeby wrócić do zwykłej zmiany, ustaw **Wszyscy → Wszystkie** i wybierz **24** przy samym Marianie albo **00** przy innym składzie.
+
+## Uruchom grę
+
+1. W Unity Hub otwórz katalog [Horror](Horror) z folderami `Assets`, `Packages` i `ProjectSettings`. Wybierz **Unity 6000.2.5f1**.
+2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
+3. Kliknij okno **Game**, wybierz **4 Rozpocznij zmianę** i poczekaj na prośbę pasażera. Naciśnij cyfrę **0–7** lub kliknij przycisk piętra.
+4. **F** przełącza na lustro, **R** kieruje wzrok na drzwi, **G** otwiera księgę gości. **K** zatrzymuje grę i wyświetla konsolę.
+
+**[Menu → 3 Pasażerowie](Horror/README.md#menu)** · Obejrzyj gości w windzie i zdecyduj, kto dziś jeździ. Pasażera, cel i wezwania pokazuje [karta kursu](Horror/README.md#karta-kursu). **G** otwiera [księgę z zapiskami](Horror/README.md#księga-gości), a **Esc** pokazuje raport zmiany.
+
+[Pełne sterowanie](Horror/README.md#sterowanie) · [Ustawienia i pauza](Horror/README.md#menu) · [Pomiar wydajności](Horror/README.md#pomiar-wydajności) · [Testy w Unity](Horror/README.md#kontrola-projektu)
 
 ## Pobieranie i aktualizacje
 
-Jeśli masz już kopię z GitHuba na gałęzi `main`, w katalogu repozytorium wykonaj `git pull --ff-only`. W Unity Hub otwieraj ten sam projekt.
+Jeżeli masz już kopię na gałęzi `main`, w katalogu repozytorium wykonaj `git pull --ff-only`. Otwórz w Unity ten sam projekt.
 
-Przy pierwszym pobraniu możesz pominąć archiwum i źródła modeli. Poniższe polecenia pobiorą grę z gotowymi animacjami.
+Do pierwszego uruchomienia wystarczy sam projekt z gotowymi zasobami. Poniższe polecenia pomijają źródła modeli i dawny prototyp.
 
 ```sh
 git clone --filter=blob:none --sparse https://github.com/pabloosss/Horror.git Zmiennik
@@ -16,33 +41,13 @@ cd Zmiennik
 git sparse-checkout set Horror
 ```
 
-## Uruchom grę
+## Mapa projektu
 
-1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.2.5f1**.
-2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game** i wybierz **4 Rozpocznij zmianę**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
-4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi.
-
-**[Menu → 3 Pasażerowie](Horror/README.md#menu)** · Obejrzyj gości w windzie i zdecyduj, kto dziś jeździ. Na początku jeździ tylko Marian na trasie **0 → 2 → 7 → 2 → 0**. W czasie zmiany pasażera, cel i wezwania pokazuje [karta kursu](Horror/README.md#karta-kursu), a **G** otwiera [księgę gości z zapiskami](Horror/README.md#księga-gości). [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
-
-**[Pająk · Naśladowca](Horror/Pajak.md)** · Wybierz **K → Pająk → Zdarzenia**. W **48** odwróć wzrok przez **F** i wróć przez **R**. W **58** porównaj gesty Mariana i Pająka. W **74** wybierz **2** i obserwuj próg przy wysiadaniu. Wszystkie 32 spotkania znajdziesz też w **K → Wszystkie próby**.
-
-**[Próby 30–37](Horror/README.md#zdarzenia-w-kabinie)** · Wybierz **K → Wszystkie próby**. Na początek sprawdź **32** (zjazd na −1), **34** (Marian po zgaśnięciu światła) i **36** (spóźnione odbicie). Gdy Marian poprosi, naciśnij **2**. W próbie 36 od razu spójrz w lustro przez **F**.
-
-**[K → Wydajność](Horror/README.md#pomiar-wydajności)** · Włącz licznik, zapamiętaj wynik i powtórz kurs przez **Backspace**. Możesz osobno wyłączyć mimikę i lustro.
-
-**[Migotanie światła](Horror/README.md#27-migotanie-światła)** · Wybierz **K → Wszystkie próby → 27**. Gdy Marian poprosi o piętro, naciśnij **2**, potem **F**. Przy każdym przygaszeniu światła w lustrze pojawi się Negatyw. **Backspace** powtarza próbę, a **K → 24** przywraca serię kursów.
-
-**[Żywe obrazy](Horror/README.md#28-żywe-obrazy) i [gasnący korytarz](Horror/README.md#29-gasnący-korytarz)** · **K → Wszystkie próby → 28** lub **29**. Oba zdarzenia działają na każdym piętrze, a w zwykłej grze pojawiają się losowo.
-
-**[Test Mariana V3](Horror/MarianV3.md)** · Po prośbie o piętro otwórz panel klawiszem **K**. Porównaj twarz w kabinie (**R**) i w lustrze (**F**). Użyj **Sprawdź głos**, żeby obejrzeć mimikę podczas tej samej wypowiedzi. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. Pozostałych gości włączysz w [menu](Horror/README.md#nocna-zmiana).
-
-## Gdzie co jest
-
-| Folder | Zawartość |
+| Obszar | Gdzie zajrzeć |
 | --- | --- |
-| [Horror](Horror/README.md) | Aktualna gra. Sterowanie, trasy pasażerów, edycja sceny i budowanie wersji Windows. |
-| [Modele](Modele/README.md) | Oryginały modeli, postacie przygotowane do animowania oraz [źródła korytarzy i kabiny](Modele/Korytarze/README.md). Tutaj trafiają kolejne pliki z Meshy. |
-| [Archiwum/Hotel](Archiwum/Hotel/README.md) | Wcześniejszy projekt Unity i jego wersja przeglądarkowa. |
-
-Sam folder `Horror` wystarcza do uruchomienia gry. [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/Horror/README.md#konsola-administratora) zawiera opis, scenę i kod sprzed zmiany.
+| Scena i rozgrywka | [Instrukcja gry](Horror/README.md) · [Winda.unity](Horror/Assets/Scenes/Winda.unity) · [Kod gry](Horror/Assets/Code) |
+| Katalog prób | [Kursy gości, kabina i korytarze](Horror/Zdarzenia.md) · [Pająk 40 i 44–86](Horror/Pajak.md) · [Dawne próby 01–23](Horror/Archiwum.md) |
+| Pasażerowie i potwory | [Karty postaci](Horror/Postacie.md) · [Marian i kwestie do nagrania](Horror/Marian.md) · [Gesty i pamięć](Horror/MarianV3.md) |
+| Ruch i grafika | [Animacje](ANIMACJE.md) · [Modele źródłowe](Modele/README.md) · [Generator korytarzy](Modele/Korytarze/README.md) |
+| Prace nad grą | [Historia i kolejne testy](Horror/Rozwoj.md) · [Mapa kodu i zasady zmian](AGENTS.md) · [Kod Pająka](Horror/Assets/Code/Pajak) |
+| Poprzednie wersje | [Prototyp hotelu](Archiwum/Hotel/README.md) · [Gałąź dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) |

@@ -148,45 +148,86 @@ namespace Winda
             if (AudioListener.pause) return;
             if (id != previous || elapsed < lastTime) Reset();
             previous = id;
-            int number = (int)id;
             bool live = visible && rig != null && rig.Ready;
             Vector3 body = live ? rig.Head : pose.Position;
             bool Cross(float at) => lastProgress < at && progress >= at;
             // Purely acoustic events use a continuously moving emitter, not the
             // hidden rig's previous coordinates. Impacts stay where they landed.
-            switch (number)
+            switch (id)
             {
-                case 46:
+                case TestEvent.SpiderPry:
                     if (Cross(.15f)) Hit(Cue.Metal,pose.Position,.37f,.8f);
                     if (Cross(.82f)) Hit(Cue.Slam,pose.Position,.68f,.89f);
                     break;
-                case 53:
+                case TestEvent.SpiderDark:
                     if (Cross(.16f) || Cross(.46f) || Cross(.76f)) Hit(Cue.Teeth,body,.3f + .31f * progress);
                     break;
-                case 61:
+                case TestEvent.SpiderScratch:
                     scrape.transform.position = pose.Position;
                     if (lastTime < 0f || Cross(.34f) || Cross(.67f))
                         Play(scrape,Cue.Metal,pose.Position,.34f,.83f + .29f*progress);
                     break;
-                case 65:
+                case TestEvent.SpiderRace:
                     if (lastTime < 0f || (int)(elapsed * 5.2f) != (int)(lastTime * 5.2f))
                         Hit(Cue.Foot,pose.Position,.62f,.72f + .2f*progress);
                     break;
-                case 66:
+                case TestEvent.SpiderLastStep:
                     if (Cross(.07f) || Cross(.21f) || Cross(.34f) || Cross(.45f) || Cross(.57f))
                         Hit(Cue.Foot,pose.Position,.55f + .4f * progress,.82f);
                     if (Cross(.86f)) Hit(Cue.Foot,pose.Position,.92f,.63f);
                     break;
-                case 67:
+                case TestEvent.SpiderKnock:
                     if (Cross(.13f) || Cross(.24f) || Cross(.63f))
                         Hit(Cue.Knock,cabin.TransformPoint(-.22f,1.42f,1.36f),.86f,.78f + .2f * progress);
                     break;
-                case 71:
+                case TestEvent.SpiderTooLate:
                     if (lastTime < 1f && elapsed >= 1f) Hit(Cue.Crack,body,.43f,.74f);
                     break;
-                case 74:
+                case TestEvent.SpiderTake:
                     if (lastTime < 2.75f && elapsed >= 2.75f) Hit(Cue.Palm,body,.91f,.8f);
                     if (lastTime < 3.45f && elapsed >= 3.45f) Hit(Cue.Wood,pose.Position,.52f,.86f);
+                    break;
+                case TestEvent.SpiderThreshold:
+                    if (Cross(.09f) || Cross(.17f)) Hit(Cue.Metal,cabin.TransformPoint(-.22f,0f,1.27f),.34f,.78f);
+                    if (Cross(.43f)) Hit(Cue.Palm,body,.58f);
+                    break;
+                case TestEvent.SpiderTrail:
+                    if (Cross(.19f)) Hit(Cue.Crack,body,.48f,.71f);
+                    break;
+                case TestEvent.SpiderEcho:
+                    if (Cross(.49f)) Hit(Cue.Teeth,body,.26f,.79f);
+                    break;
+                case TestEvent.SpiderLimp:
+                    if (Cross(.18f) || Cross(.39f)) Hit(Cue.Crack,live ? rig.LeftFoot : pose.Position,.37f,.55f);
+                    if (Cross(.64f)) Hit(Cue.Shriek,body,.48f,.92f);
+                    break;
+                case TestEvent.SpiderHide:
+                    if (Cross(.63f)) Hit(Cue.Breath,body,.40f,.69f);
+                    break;
+                case TestEvent.SpiderEavesdrop:
+                    if (Cross(.19f) || Cross(.72f)) Hit(Cue.Metal,cabin.TransformPoint(-.22f,1.34f,1.3f),.26f,.84f);
+                    if (Cross(SpiderCatalog.BreathAtDoor)) Hit(Cue.Breath,body,.48f,.62f);
+                    break;
+                case TestEvent.SpiderScars:
+                    scrape.transform.position = pose.RightHand;
+                    if (Cross(SpiderCatalog.ClawsOnWall)) Play(scrape,Cue.Wood,pose.RightHand,.63f,.73f);
+                    if (Cross(.67f)) { scrape.Stop(); Hit(Cue.Crack,pose.RightHand,.46f,1.19f); }
+                    break;
+                case TestEvent.SpiderInverted:
+                    if (Cross(.45f)) Hit(Cue.Hiss,body,.34f,.58f);
+                    break;
+                case TestEvent.SpiderFlee:
+                    if (Cross(.49f)) Hit(Cue.Crack,body,.34f,1.35f);
+                    break;
+                case TestEvent.SpiderBackwards:
+                    if (Cross(.18f) || Cross(.63f)) Hit(Cue.Crack,body,.43f,.75f+progress);
+                    break;
+                case TestEvent.SpiderPull:
+                    if (Cross(.54f)) Hit(Cue.Palm,body,.75f,.63f);
+                    if (Cross(.66f)) Hit(Cue.Wood,cabin.TransformPoint(0f,.84f,-.89f),.49f,.65f);
+                    break;
+                case TestEvent.SpiderHunt:
+                    if (Cross(.14f)) Hit(Cue.Teeth,body,.23f+pose.Tension*.18f,.76f);
                     break;
             }
             bool entering = !seen || pose.Move != lastMove ||
@@ -197,10 +238,11 @@ namespace Winda
                 mouth.transform.position = body;
                 bool fast = move == SpiderMove.Sprint || move == SpiderMove.Scuttle || move == SpiderMove.Climb;
                 bool silent = move == SpiderMove.Dead || move == SpiderMove.Freeze || move == SpiderMove.Crouch;
+                if (id == TestEvent.SpiderEavesdrop && progress < .72f) silent = true;
                 if (silent && entering) mouth.Stop();
                 if (!silent && (fast && entering || elapsed >= nextBreath && !mouth.isPlaying))
                 {
-                    nextBreath = elapsed + (fast ? 1.95f : 3.6f);
+                    nextBreath = elapsed + (fast ? 1.95f : 3.6f) - .55f*pose.Tension;
                     Play(mouth,fast ? Cue.Pant : Cue.Breath,body,.16f + .25f * pose.Intensity,.87f + .18f * pose.Intensity);
                 }
                 int step = SpiderRig.StepIndex(move,pose.Distance);
@@ -208,13 +250,15 @@ namespace Winda
                 {
                     bool left = ((step < contact ? contact : step) & 1) == 0;
                     float power = fast ? .83f : move == SpiderMove.Stalk || move == SpiderMove.Belly ? .28f : .54f;
-                    Hit(Cue.Foot,left ? rig.LeftFoot : rig.RightFoot,power,left ? .73f : .81f);
+                    if (pose.Injury > .6f && left) Hit(Cue.Wood,rig.LeftFoot,.23f,.65f);
+                    else Hit(Cue.Foot,left ? rig.LeftFoot : rig.RightFoot,power,left ? .73f : .81f);
+                    if (pose.Tension > .48f && step%3 == 2) Hit(Cue.Crack,body,.20f,.68f+.22f*pose.Tension);
                     if (SpiderRig.Crawling(move))
                         Hit(Cue.Palm,left ? rig.RightHand : rig.LeftHand,.82f * power,left ? 1f : .88f);
                 }
                 contact = step;
                 // Door contacts and the cut to the mirror have their own cues.
-                if (id != TestEvent.SpiderKnock && !(id == TestEvent.SpiderTooLate && move == SpiderMove.Straighten))
+                if (id != TestEvent.SpiderKnock && id != TestEvent.SpiderScars && !(id == TestEvent.SpiderTooLate && move == SpiderMove.Straighten))
                     Action(pose,rig,entering);
             }
             else if (seen) mouth.Stop();

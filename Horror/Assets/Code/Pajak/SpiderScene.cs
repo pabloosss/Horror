@@ -6,7 +6,7 @@ namespace Winda
     // The FBX, props, shadow and sound emitters are reused after the first visit.
     sealed class SpiderScene
     {
-        readonly Transform cabin;
+        readonly Transform cabin, coat;
         readonly Camera eyes;
         readonly CabinMirror mirror;
         readonly CabinFlicker fixture;
@@ -20,13 +20,15 @@ namespace Winda
         uint sample;
         float cap = 1f;
         public float Shade => playing ? stage.Shade : 0f;
+        public float Pull => playing ? stage.Pull : 0f;
         public bool Press => playing && stage.Press;
         public float DoorLimit => playing ? stage.Door : cap;
         public Vector3 Point { get; private set; }
 
-        public SpiderScene(Transform cabin, Camera eyes, CabinMirror mirror, CabinFlicker fixture, SpiderLab lab)
+        public SpiderScene(Transform cabin, Camera eyes, CabinMirror mirror, CabinFlicker fixture, SpiderLab lab, Transform coat)
         {
             this.cabin = cabin;
+            this.coat = coat;
             this.eyes = eyes;
             this.mirror = mirror;
             this.fixture = fixture;
@@ -60,11 +62,12 @@ namespace Winda
             }
         }
 
-        bool Sees(Vector3 point, float doors)
+        bool Sees(Vector3 point, float doors, bool focused = false)
         {
             Vector3 screen = eyes.WorldToViewportPoint(point);
             if (screen.z < .01f || screen.x <= .01f || screen.x >= .99f ||
                 screen.y <= .01f || screen.y >= .99f) return false;
+            if (focused && (Mathf.Abs(screen.x-.5f) > .21f || Mathf.Abs(screen.y-.5f) > .30f)) return false;
             Vector3 a = cabin.InverseTransformPoint(eyes.transform.position);
             Vector3 b = cabin.InverseTransformPoint(point);
             if (b.z <= 1.28f) return true;
@@ -78,7 +81,9 @@ namespace Winda
             var brain = night.Spider;
             var lift = night.Lift;
             bool available = mirror && mirror.isActiveAndEnabled && PerformanceHUD.MirrorEnabled;
-            bool looking = shown && !glass && Sees(Point,lift.DoorOpen);
+            props.Mark(night.Completed,0f);
+            bool looking = shown && !glass && Sees(Point,Mathf.Min(lift.DoorOpen,DoorLimit),
+                brain.Kind == TestEvent.SpiderHide || brain.Kind == TestEvent.SpiderHunt);
             brain.Tick(dt,night,test,chance,available,lab.Preview,looking,glass,atDoor,yaw,pitch,lab.Overrides);
             System.Array.Copy(brain.Values,lab.Values,brain.Values.Length);
             if (lift.State != LiftMotion.Phase.Closing) cap = 1f;
@@ -87,10 +92,11 @@ namespace Winda
                 if (playing)
                 {
                     float closing = lift.State == LiftMotion.Phase.Closing ? stage.Door : 1f;
-                    Stop();
+                    Stop(keepMarks:true);
                     cap = closing;
                 }
-                if (brain.Reserved && night.Requesting && rig == null && audio == null) Warm(brain.Kind);
+                if (brain.Reserved && night.Requesting && (audio == null ||
+                    rig == null && !SpiderDirector.SoundOnly(brain.Kind))) Warm(brain.Kind);
                 lab.State = brain.Reserved && night.Requesting ? "Oczekiwanie" : "Poza kadrem";
                 lab.Distance = -1;
                 lab.Seen = false;
@@ -102,13 +108,23 @@ namespace Winda
             var viewer = eyes.transform.position;
             stage.Sample(brain,lab,lift,cabin.InverseTransformPoint(button.position),cabin,viewer,
                 mirror ? mirror.VirtualEye : viewer,GameSettings.CalmFlicker);
+            if (brain.Kind == TestEvent.SpiderPull && coat && stage.Body.LeftReach > 0f)
+            {
+                // Reach for the turning uniform. Taper sideways reach
+                // when the shoulders are edge-on instead of swapping arms.
+                var chest = coat.TransformPoint(0,1.36f,-.06f);
+                var span = cabin.right * (.12f + .06f*Mathf.Abs(Vector3.Dot(coat.right,cabin.right)));
+                stage.Body.LeftHand = chest + span;
+                stage.Body.RightHand = chest - span;
+            }
             props.Show(stage.Prop,brain.Origin);
+            if (stage.Cuts > 0) props.Mark(night.Completed,stage.Cuts);
             if (stage.Lamp != 1f || dimmed)
             {
                 fixture.Apply(stage.Lamp,false);
                 dimmed = stage.Lamp != 1f;
             }
-            bool visible = stage.Visible && rig != null && rig.Ready &&
+            bool visible = stage.Visible && stage.Door > 0f && stage.Opacity > .001f && rig != null && rig.Ready &&
                 (stage.Body.Layer != CabinMirror.ReflectionOnly || available);
             if (visible && (!brain.Frozen || !shown))
             {
@@ -130,8 +146,9 @@ namespace Winda
             lab.State = brain.Preview ? "Podgląd" : brain.Frozen ? "Bez ruchu" : brain.State;
         }
 
-        public void Stop()
+        public void Stop(bool keepMarks = false)
         {
+            if (!keepMarks) props.Mark(-1,0);
             if (dimmed) fixture.Apply(1f,false);
             props.Show(0);
             rig?.Hide();

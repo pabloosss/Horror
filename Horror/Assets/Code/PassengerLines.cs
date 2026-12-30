@@ -70,6 +70,17 @@ namespace Winda
             TestEvent.SpiderCloser or TestEvent.SpiderPassenger => "On już tu kiedyś był.",
             TestEvent.SpiderMimic or TestEvent.SpiderCoat => "On próbuje mnie naśladować.",
             TestEvent.SpiderKnock => "Niech pan nie otwiera. Nawet jak będzie pukał.",
+            TestEvent.SpiderThreshold => "Tam, pod progiem. Widzi pan palce?",
+            TestEvent.SpiderEcho => "Niech pan spróbuje kiwnąć głową.",
+            TestEvent.SpiderLimp => "Przecież on przed chwilą nie mógł iść.",
+            TestEvent.SpiderHide => "Za mną coś stoi, prawda?",
+            TestEvent.SpiderEavesdrop => "Cicho. On słucha.",
+            TestEvent.SpiderScars => "Tych rys tu wcześniej nie było.",
+            TestEvent.SpiderInverted => "Niech pan nie podnosi głowy.",
+            TestEvent.SpiderFlee => "Światła. Niech pan nie gasi światła.",
+            TestEvent.SpiderBackwards => "Jak on nas widzi?",
+            TestEvent.SpiderPull => "Proszę trzymać się fotela!",
+            TestEvent.SpiderHunt => "On wie, gdzie się zatrzymamy.",
             _ => null
         };
 

@@ -1,12 +1,12 @@
 # Zmiennik — winda
 
-[Założenia projektu](../AGENTS.md) · [Stan animacji i testy w Unity](../ANIMACJE.md)
+[Start](../README.md) · [Wszystkie zdarzenia](Zdarzenia.md) · [Postacie](Postacie.md) · [Pająk V2](Pajak.md) · [Założenia projektu](../AGENTS.md) · [Stan animacji i testy w Unity](../ANIMACJE.md)
 
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.2.5f1) i wbudowanego renderera.
 2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play**, kliknij w okno **Game** i wybierz w menu **4 Rozpocznij zmianę**.
-3. Na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**. Kto jedzie i na które piętro, przypomina [karta kursu](#karta-kursu) w lewym dolnym rogu.
+3. Przy domyślnym składzie na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**. Kto jedzie i na które piętro, przypomina [karta kursu](#karta-kursu) w lewym dolnym rogu.
 4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Marian wróci na kolejne kursy. Trasa **0 → 2 → 7 → 2 → 0** powtarza się.
 
 ## Menu
@@ -25,7 +25,7 @@ Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętra
 
 **Na początku jeździ tylko Marian.** Gra uruchamia wtedy próbę 24. Helenę i biznesmena włączysz w **menu → Pasażerowie**. Dowolny inny skład to zwykła nocna zmiana. Przy kursach Mariana można też spotkać [Pająka](Pajak.md).
 
-Zmiana zaczyna się o **22:00**. Na parterze czeka biznesmen, a jeśli dziś nie jeździ, pierwsza osoba z księgi. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a cel zostaje na karcie kursu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
+Zmiana zaczyna się o **22:00**. Na parterze czeka biznesmen, a jeśli dziś nie jeździ, pierwsza osoba z księgi. Przy pełnej obsadzie o **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a cel zostaje na karcie kursu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
 Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła) lub jedno z [ośmiu zdarzeń w kabinie](#zdarzenia-w-kabinie). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
@@ -67,7 +67,9 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
-**[K → Pająk](Pajak.md)** otwiera 32 spotkania, 54 animacje, 16 efektów dźwiękowych i podgląd zachowania. Wejście do tego panelu znajdziesz u Mariana oraz w widoku wszystkich prób.
+**[K → Pająk](Pajak.md)** otwiera 44 spotkania, 54 animacje, 16 efektów dźwiękowych i podgląd zachowania. Wejście do tego panelu znajdziesz u Mariana oraz w widoku wszystkich prób.
+
+**Wszystkie próby** mają dwie grupy filtrów. **Tab** zmienia postać, **Spacja** typ, a **← →** stronę. **↑ ↓** wybiera wiersz, **Enter** go uruchamia. Wybierz **Wszyscy → Nowe 75–86**, żeby zobaczyć [12 nowych spotkań](Pajak.md#nowe-spotkania). **Wszyscy → Wszystkie** przywraca pełną listę.
 
 **K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Lista pokazuje próby 24–26 tych gości, którzy dziś jeżdżą, a **00** przy każdym składzie poza samym Marianem. Zmienisz go w **menu → Pasażerowie**. Opis próby w lewym górnym rogu widać tylko po wybraniu jej z konsoli. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
@@ -78,7 +80,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 28 Żywe obrazy | Kursy Mariana. Na każdym postoju obraz zmienia się i rusza. |
 | 29 Gasnący korytarz | Kursy Mariana. Na każdym postoju gasną lampy i ktoś podchodzi do windy. |
 | 30–37 Zdarzenia w kabinie | [Osiem osobnych prób](#zdarzenia-w-kabinie) z Marianem na trasie 0 → 2. |
-| 40, 44–74 Pająk | [Lista spotkań z instrukcjami](Pajak.md). W 48 sprawdź reakcję na spojrzenie, w 58 naśladowanie Mariana, a w 74 chwyt przy wyjściu. |
+| 40, 44–86 Pająk | [Lista spotkań z instrukcjami](Pajak.md). W 48 sprawdź reakcję na spojrzenie, w 58 naśladowanie Mariana, w 77 ruchy operatora, a w 86 polowanie przez cztery postoje. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Zwykła zmiana z gośćmi wybranymi w menu. |
@@ -144,7 +146,7 @@ W próbie 24 po losowaniu migotania gra losuje jedno z nowych zdarzeń z szansą
 
 1. Włącz **K → Wydajność → Pokaż licznik**. Wróć przez **K**. Ustaw stały kadr i poczekaj kilka sekund na doczytanie efektów.
 2. Otwórz **K → Wydajność** i wybierz **Zapamiętaj wynik**. Wyłącz samą mimikę, wróć przez **K**, po czym powtórz ten sam fragment. Następnie przywróć mimikę i sprawdź osobno lustro. Do porównania użyj tej samej rozdzielczości, kamery i próby, np. 30.
-3. Po pomiarze wybierz **Włącz mimikę i lustro**. Przełączniki działają do końca sesji, także po **Backspace**. Wyłączenie lustra ukryje efekty na tafli również w próbach wymuszonych. Ręczny podgląd twarzy na pauzie pozostaje dostępny.
+3. Po pomiarze wybierz **Włącz mimikę i lustro**. Przełączniki działają do końca sesji, także po **Backspace**. Wyłączenie lustra ukrywa efekty na tafli. Uruchomienie 45, 68 i 71 lub podglądu Pająka w lustrze przywraca odbicie. Ręczny podgląd twarzy na pauzie pozostaje dostępny.
 
 Licznik pokazuje średnią liczbę FPS, średni czas klatki i P95 za ostatnią pełną próbkę około sekundy gry. P95 to czas, w którym zmieściło się 95% klatek. Przy 144 FPS na jedną klatkę przypada 6,94 ms. Niżej widać wymiary bufora odbicia oraz liczbę klatek, w których kamera lustra wykonała render. Pomiar pomija pauzę, menu i pierwszą klatkę po wznowieniu. Obejmuje całą klatkę gry wraz z oczekiwaniem na synchronizację ekranu.
 
@@ -158,6 +160,8 @@ Licznik pokazuje średnią liczbę FPS, średni czas klatki i P95 za ostatnią p
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi. |
 | T | Sprawdź gest z zegarkiem w trakcie kursu biznesmena. |
 | G | Otwórz księgę gości i zapiski. |
+| K | Otwórz konsolę i wybierz próbę. |
+| Backspace | Powtórz aktywną próbę w grze. |
 | Esc | Zatrzymaj grę i otwórz pauzę. |
 
 ## Głosy gości
@@ -201,6 +205,10 @@ Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w try
 Modele, tekstury i światło zmieniaj w [Modele/Korytarze](../Modele/Korytarze/README.md). Eksport nadpisuje w scenie obiekty **Wystrój**, **Obrazy**, **Poświata** i **Tablica**. Szybkie poprawki kolorów zrobisz w [materiałach](Assets/Korytarze/Materialy), a jasność pomieszczenia zmienisz przez **Exposure** w `BakedRoom`.
 
 ## Kontrola projektu
+
+**Hotel → Sprawdź pasażerów i zapiski** sprawdza siedem składów, podgląd gości oraz wpisy po obejrzeniu i pominięciu scen. W próbach 80 i 81 kontroluje też odjazd przed odgłosem zza drzwi lub drapaniem.
+
+**Hotel → Sprawdź spotkania z Pająkiem** symuluje 44 próby przy trzech częstotliwościach aktualizacji. [Lista kontroli w Play](Rozwoj.md#przed-kolejnym-wydaniem) obejmuje też wygląd sceny, sterowanie, dźwięk i wydajność.
 
 **Hotel → Sprawdź scenę windy** sprawdza powiązania, shadery, postacie i rozkład jazdy. **Hotel → Sprawdź animacje szkieletowe** kontroluje wejście, wyjście i gesty na szkieletach. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza też serię kursów tylko z Marianem, przerwy między zdarzeniami i próby 30–37 przy 24, 60 i 144 FPS, również po pomyłce piętra. **Hotel → Sprawdź zdarzenia w korytarzu** kontroluje przebieg prób 28 i 29. W Play sprawdź gest prawej dłoni przy aparacie, głos przy głowie i zgodność odbicia.
 

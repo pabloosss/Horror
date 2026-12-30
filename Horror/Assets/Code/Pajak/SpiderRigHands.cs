@@ -13,23 +13,22 @@ namespace Winda
             turn[i] = turn[3] * Quaternion.Euler(0,0,s*(4f*a.breath+8f*a.tension));
             Vector3 upper = shoulder + turn[i]*(rest[i+1]-rest[i]);
             float act = Act(p), hit = Hit(p), wind = Wind(p);
-            float swing = a.stride > 0f ? s*Mathf.Cos(Mathf.PI*a.step) : 0f;
+            float swing = s*a.swing;
             float curl = a.tension;
             var target = upper + new Vector3(s*(.139f+.026f*a.beat),-.507f,.062f+.036f*a.breath);
             var fingers = Vector3.down + Vector3.forward * .17f;
-            var pole = new Vector3(s*.82f,-.5f,-.97f);
+            var pole = new Vector3(s,.36f,-.42f);
             float palm = 0f;
 
             // Hand positions are wrists. The palm and distal phalanges extend
             // another 23 cm. A spread hand lies flat during quadrupedal stance.
             if (a.crawl > 0f)
             {
-                Vector3 pad = new Vector3(s*(.33f+.058f*a.prone),.078f,.556f+.13f*a.prone)
-                            + Contact(-s,a,.106f-.063f*a.prone,out float lift);
+                Vector3 pad = new Vector3(s*(.31f+.053f*a.prone),.131f,.523f+.085f*a.prone)
+                            + Contact(-s,a,.112f-.045f*a.prone,out float lift);
                 target = Vector3.Lerp(target,pad,a.crawl);
-                fingers = Vector3.Lerp(fingers,new Vector3(s*.24f,-.36f-lift*.45f,1f),a.crawl);
-                pole = Vector3.Lerp(pole,new Vector3(s,.36f,-.42f),a.crawl);
-                curl = Mathf.Lerp(curl,.025f+.2f*lift,a.crawl);
+                fingers = Vector3.Lerp(fingers,new Vector3(s*.24f,-.24f-lift*.26f,1f),a.crawl);
+                curl = Mathf.Lerp(curl,.015f+.16f*lift,a.crawl);
                 palm = a.crawl;
             }
             else if (a.stride > 0)
@@ -66,7 +65,16 @@ namespace Winda
                     Reach(upper + new Vector3(s*.12f,-.12f,.405f),new Vector3(-s*.34f,.78f,.21f),act);
                     break;
                 case M.Listen:
-                    if (right) Reach(head+new Vector3(.16f,-.12f,-.04f),Vector3.up,act);
+                    if (right)
+                    {
+                        Vector3 ear = head + turn[5]*new Vector3(.125f,-.128f,-.032f);
+                        // Give the ear the foremost point. The palm settles
+                        // beside it with the fingertips against the door.
+                        ear = Vector3.Lerp(ear,new Vector3(.173f,1.346f,.252f),a.listen);
+                        var tips = Vector3.Lerp(turn[5]*Vector3.up,new Vector3(.13f,1f,.113f),a.listen);
+                        Reach(ear,tips,Mathf.Max(act,a.listen));
+                        curl = Mathf.Lerp(curl,.24f,a.listen);
+                    }
                     break;
                 case M.Scratch: case M.Moustache: case M.Cough:
                     if (right)
@@ -124,19 +132,26 @@ namespace Winda
                 Vector3 direction = (goal-upper).normalized;
                 if (handsOnly)
                 {
-                    direction = new Vector3(.06f*s,-.10f,1f).normalized;
-                    goal.y = Mathf.Max(.037f,goal.y);
-                    curl = .05f + .045f*Mathf.Sin(21f*t+s);
+                    direction = new Vector3(.06f*s,-.18f,1f).normalized;
+                    goal.y = Mathf.Max(.073f,goal.y);
+                    curl = .051f + .035f*Mathf.Sin(12f*t+s);
                     palm = 1f;
                 }
-                Reach(goal - direction*.202f,direction,reach);
+                // Target is the fingertip. Leave the knuckles free to curl
+                // over the jamb or scrape the wall as the wrist glides.
+                float length = .202f;
+                if (m == M.Scrape || m == M.TouchGlass || m == M.PressButton || m == M.Brace || m == M.Listen)
+                {
+                    length = m == M.PressButton ? .245f : m == M.Scrape ? .240f : .246f;
+                    curl = Mathf.Lerp(curl,m == M.Scrape ? .14f : .03f,reach);
+                }
+                Reach(goal - direction*length,direction,reach);
             }
             // The arm swings through the same quadrant as a fixed pole.
             // Transport its pole with the wrist to avoid flipping the elbow.
             var travel = (target - upper).normalized;
             var elbow = Vector3.Cross(Vector3.right,travel) + Vector3.right*(s*.58f);
             pole = Vector3.Lerp(elbow,pole,a.crawl);
-            Chain(i+1,upper,target,pole);
             Vector3 axis = rest[i+7]-rest[i+3];
             float pitch = -Mathf.Atan2(fingers.z,-fingers.y) * Mathf.Rad2Deg;
             Quaternion wristTurn = Quaternion.AngleAxis(pitch,Vector3.right);
@@ -151,13 +166,24 @@ namespace Winda
                 q = Quaternion.AngleAxis(roll*palm,ray)*q;
             }
             turn[i+3] = q;
+            float free = 1f-palm;
+            float ripple = .058f*free;
+            // Keep planted digits still. A lifted hand curls from the little
+            // finger inward, and the same wave runs along the door gap.
             for (int finger = 0; finger < 5; ++finger)
             {
                 float tension = curl;
                 if (m == M.Fingers) tension = .48f+.44f*Mathf.Sin(7f*t + .98f*finger);
                 if (finger == 0 && right && (m == M.Point || m == M.PressButton)) tension = 0f;
                 if (finger == 0 && right && m == M.Photo) tension += .26f*Pulse(p,.44f,.49f,.52f,.61f);
-                tension = Mathf.Clamp01(tension + .058f*Mathf.Sin(5.3f*t+finger+.57f*s));
+                if (handsOnly)
+                    tension += .12f*Mathf.Max(0f,Mathf.Sin(10f*t+1.1f*finger+s));
+                else if (free > .001f)
+                {
+                    tension += ripple*Mathf.Sin(5.3f*t+finger+.57f*s);
+                    tension += free*(.062f*a.tremor+.027f*(finger-1)*a.alert);
+                }
+                tension = Mathf.Clamp01(tension);
                 float amount = finger == 4 ? 12f : 24f + 2.5f*finger;
                 var bend = Quaternion.AngleAxis(-s*amount*tension,Vector3.forward);
                 int joint = i+4+3*finger;
@@ -165,6 +191,24 @@ namespace Winda
                 turn[joint+1] = turn[joint]*bend;
                 turn[joint+2] = turn[joint+1]*bend;
             }
+            if (right && reach > .3f && (m == M.Scrape || m == M.Listen || m == M.TouchGlass))
+            {
+                // Resolve the foremost knuckle or claw against the wall.
+                // These offsets come from the bind mesh's two longest
+                // fingertips, whose order reverses during the stroke.
+                Vector3 middle = q*(rest[i+7]-rest[i+3]) + turn[i+7]*(rest[i+8]-rest[i+7])
+                               + turn[i+8]*(rest[i+9]-rest[i+8]);
+                Vector3 ring = q*(rest[i+10]-rest[i+3]) + turn[i+10]*(rest[i+11]-rest[i+10])
+                             + turn[i+11]*(rest[i+12]-rest[i+11]);
+                var end = turn[i+9];
+                Vector3 tip = middle + end*new Vector3(-.0275f,-.0297f,-.0094f);
+                float fore = Mathf.Max(tip.z,(ring + turn[i+12]*new Vector3(-.030f,-.026f,-.016f)).z);
+                fore = Mathf.Max(fore,(middle + end*new Vector3(-.014f,-.027f,-.005f)).z);
+                fore = Mathf.Max(fore,(middle + end*new Vector3(-.004f,-.019f,0f)).z);
+                tip.z = Mathf.Max(fore,(middle + end*new Vector3(.004f,-.008f,.002f)).z);
+                target = Vector3.Lerp(target,goal-tip,Ease(.30f,1f,reach));
+            }
+            Chain(i+1,upper,target,pole);
         }
     }
 }

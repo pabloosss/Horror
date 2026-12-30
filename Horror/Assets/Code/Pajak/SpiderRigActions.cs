@@ -78,11 +78,14 @@ namespace Winda
                 case M.Dead:
                     a.crawl = m == M.Dead ? 1f : 1f-Ease(.29f,.95f,p);
                     a.prone = m == M.Dead ? 1f : 1f-Ease(.08f,.51f,p);
-                    a.headTilt = 63f*a.prone;
-                    a.headPitch = 72f*a.prone;
-                    a.watch *= 1f-a.prone;
-                    a.roll += 29f*a.prone;
-                    a.headTurn += 33f*a.prone;
+                    // A limping animal keeps its gaze on the operator when
+                    // rising. Only the feigned corpse starts with a limp neck.
+                    float limp = a.prone*(1f-a.injury);
+                    a.headTilt = 63f*limp;
+                    a.headPitch = 72f*limp + 51f*a.injury;
+                    a.watch *= 1f-limp;
+                    a.roll += 29f*limp;
+                    a.headTurn += 33f*limp;
                     jaw = .72f*a.crawl;
                     break;
                 case M.Breathe:

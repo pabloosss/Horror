@@ -440,12 +440,13 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź spotkania z Pająkiem")]
         public static void CheckSpider()
         {
-            if (SpiderCatalog.Count != 32) throw new InvalidOperationException("Sprawdź liczbę prób Pająka.");
+            if (SpiderCatalog.Count > 64 || SpiderCatalog.Count != 2 + (TestEvent.SpiderHunt - TestEvent.SpiderHang)) throw new InvalidOperationException("Sprawdź liczbę prób Pająka.");
             for (int i = 0; i < SpiderCatalog.Count; ++i)
             {
                 var id = SpiderCatalog.Event(i);
                 if (!Enum.IsDefined(typeof(TestEvent),id) || SpiderCatalog.Index(id) != i ||
-                    TestPlan.ForStation(id) != id || string.IsNullOrEmpty(SpiderCatalog.Hint(id)))
+                    TestPlan.ForStation(id) != id || string.IsNullOrEmpty(SpiderCatalog.Title(id)) ||
+                    string.IsNullOrEmpty(SpiderCatalog.Hint(id)) || !(SpiderCatalog.Duration(id) > 0f))
                     throw new InvalidOperationException($"Brak próby Pająka {(int)id} w konsoli.");
                 foreach (int fps in new[] { 24, 60, 144 })
                 {
@@ -453,7 +454,7 @@ namespace Winda
                     SpiderTrip(id,fps,true);
                 }
             }
-            Debug.Log("Sprawdzono 32 próby Pająka, pomyłki i powrót do jazdy przy 24, 60 i 144 FPS.");
+            Debug.Log($"Sprawdzono spotkania z Pająkiem ({SpiderCatalog.Count}), pomyłki i powrót do jazdy przy 24, 60 i 144 FPS.");
         }
 
         static void SpiderTrip(TestEvent id, int fps, bool mistake)
@@ -461,7 +462,7 @@ namespace Winda
             var lift = new LiftMotion(Count,Spacing,1f,2f);
             var night = TestPlan.Begin(id,lift,null,null,false);
             var brain = night.Spider;
-            int trips = id == TestEvent.SpiderCloser ? 4 : 1;
+            int trips = SpiderDirector.Series(id) ? 4 : 1;
             float dt = 1f/fps, wait = 0, yielding = 0, settle = 0;
             int seen = 0;
             bool missed = false, caught = false, reopened = false, frozen = false, released = false;
@@ -478,7 +479,18 @@ namespace Winda
                 wait = night.Requesting ? wait + dt : 0f;
                 bool glass = wait > 2.4f;
                 float previous = brain.Time;
-                brain.Tick(dt,night,id,100,true,false,!glass,glass,true,0f,0f,null);
+                bool hunting = id == TestEvent.SpiderHunt;
+                float turn = hunting && night.Requesting ? (night.Completed % 2 == 0 ? -31f : 31f) : 0f;
+                bool turnTest = id == TestEvent.SpiderEcho || id == TestEvent.SpiderEavesdrop;
+                if (turnTest && wait >= 3f) turn = -38f;
+                brain.Tick(dt,night,id,100,true,false,!glass,glass && !hunting && !turnTest,true,turn,0f,null);
+                if (brain.Active && hunting)
+                    Check(brain.HuntSide == (night.Completed % 2 == 0 ? -1f : 1f));
+                if (brain.Active && turnTest)
+                {
+                    if (wait >= 3f && wait < 3.25f) Check(brain.Noise > .70f);
+                    if (wait > 5f) Check(brain.Noise == 0f && brain.EchoYaw < -35f);
+                }
                 Check(!night.Flicker.Planned && !night.Scare.Active && lift.Current >= 0 && lift.Current < Count);
                 if (lift.State == Phase.Moving) Check(lift.DoorOpen == 0f && !night.CanSelect);
                 if (brain.Active)
@@ -487,7 +499,7 @@ namespace Winda
                     if (brain.Progress > .85f) seen |= 1 << night.Completed;
                     if (brain.Frozen) { Check(previous == brain.Time); frozen = true; }
                     else if (frozen && brain.Time > previous) released = true;
-                    if (id == TestEvent.SpiderTake) Check(night.Marian.State == Business.Exiting);
+                    if (SpiderDirector.OnExit(id)) Check(night.Marian.State == Business.Exiting);
                     if (id == TestEvent.SpiderPassenger && brain.Departed)
                     {
                         if (lift.State == Phase.Moving) Check(brain.Boarding == 1f);
@@ -504,7 +516,7 @@ namespace Winda
                         if (lift.DoorOpen < .18f) caught = true;
                         if (caught && lift.DoorOpen > .43f) reopened = true;
                     }
-                    if (id == TestEvent.SpiderCloser) Check(brain.Pass == night.Completed);
+                    if (SpiderDirector.Series(id)) Check(brain.Pass == night.Completed);
                     if (SpiderDirector.Ride(id)) Check(lift.State == Phase.Moving);
                     float before = brain.Time;
                     brain.Tick(0,night,id,100,true,false,false,false,false,0,0,null);

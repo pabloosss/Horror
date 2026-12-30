@@ -102,7 +102,7 @@ namespace Winda
                     sight = reached = 0f;
                 }
                 if (visible) reached = Mathf.Max(reached, spider.Progress);
-                if (visible || SpiderNotes.Heard(monster)) sight += dt;
+                if (SpiderNotes.Noticed(monster, spider.Progress, visible)) sight += dt;
                 return;
             }
             if (monster != TestEvent.None && sight > .5f)

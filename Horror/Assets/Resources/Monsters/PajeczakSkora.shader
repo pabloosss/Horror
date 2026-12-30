@@ -23,6 +23,7 @@ Shader "Hotel/PajeczakSkora"
 
             sampler2D _MainTex;
             float4 _Skull, _Across, _Forehead, _Face, _WristL, _WristR;
+            float4 _EyeResponse;
             float _Opacity, _Jaw, _HandsOnly, _CabinDim;
 
             struct Varyings
@@ -31,7 +32,7 @@ Shader "Hotel/PajeczakSkora"
                 float2 uv : TEXCOORD0;
                 float3 n : TEXCOORD1;
                 float3 world : TEXCOORD2;
-                float3 face : TEXCOORD3;
+                float4 face : TEXCOORD3;
                 float3 lamps : TEXCOORD4;
             };
 
@@ -46,14 +47,21 @@ Shader "Hotel/PajeczakSkora"
                 float chin = (1 - smoothstep(.042,.083,abs(p.x))) * smoothstep(.015,.083,p.z)
                            * (1 - smoothstep(.12,.165,p.z)) * smoothstep(-.138,-.10,p.y)
                            * (1 - smoothstep(-.076,-.049,p.y));
-                float angle = _Jaw * chin * .29;
+                float angle = _Jaw * chin * .365;
                 float2 arm = p.yz - float2(-.042,.002);
                 float2 delta = float2(-arm.y,arm.x)*angle - arm*.5*angle*angle;
                 world += delta.x*_Forehead.xyz + delta.y*_Face.xyz;
-                o.n = UnityObjectToWorldNormal(input.normal);
+                float3 baseNormal = UnityObjectToWorldNormal(input.normal);
+                // Carry the normal with the rotating chin so the jaw can
+                // catch the cabin light instead of leaving a painted seam.
+                float2 localN = float2(dot(baseNormal,_Forehead.xyz),dot(baseNormal,_Face.xyz));
+                float2 change = float2(-localN.y,localN.x)*angle - localN*.5*angle*angle;
+                o.n = baseNormal + change.x*_Forehead.xyz + change.y*_Face.xyz;
                 o.world = world;
                 o.uv = input.texcoord.xy;
-                o.face = p;
+                float skinMask = smoothstep(.016,.052,p.z) * (1-smoothstep(.12,.17,p.z))
+                               * (1-smoothstep(.071,.098,abs(p.x))) * (1-smoothstep(.093,.14,abs(p.y)));
+                o.face = float4(p,skinMask);
                 o.vertex = UnityWorldToClipPos(world);
                 // One draw for both the lit corridors and the lift. The
                 // material also has a subdued response without direct lights.
@@ -87,20 +95,42 @@ Shader "Hotel/PajeczakSkora"
                 float rim = (1-ndv)*(1-ndv);
                 float3 light = normalize(UnityWorldSpaceLightDir(i.world));
                 float3 lit = max(i.lamps,0) + _LightColor0.rgb * saturate(dot(n,light));
-                float3 p = i.face;
-                float mask = smoothstep(.033,.077,p.z)*(1-smoothstep(.125,.157,p.z)) *
-                    (1-smoothstep(.075,.106,abs(p.x))) * (1-smoothstep(.10,.145,abs(p.y)));
-                // Eyes follow the head even when it turns upside down.
-                float2 eye = float2(abs(p.x),p.y);
-                float dist = min(length(eye-float2(.038,.011)), min(length(eye-float2(.041,.038)),
-                             length(eye-float2(.026,.061))));
-                float eyeMask = mask*(1-smoothstep(.006,.013,dist));
-                float shine = pow(saturate(dot(n,normalize(view+float3(-.2,.7,.54)))),26);
-                float3 skin = tex * float3(.90,.91,.86);
-                skin *= 1 - .22*eyeMask;
+                float mask = i.face.w;
+                float3 skin = tex * float3(.91,.91,.86);
                 float3 rgb = skin * (.16 + lit*.78 + .20*saturate(n.y));
-                rgb += float3(.57,.69,.75)*(.115*rim + shine*(.035 + .19*mask + .44*eyeMask));
-                rgb += float3(.68,.75,.66)*eyeMask*(1-smoothstep(.0012,.0038,dist))*.57;
+                float3 sheen = float3(.57,.69,.75);
+                rgb += sheen*.115*rim;
+
+                // Only the face needs wet highlights and the fine eye masks.
+                // Keep the robe matte and skip this work on distant limbs.
+                UNITY_BRANCH if (mask > .001)
+                {
+                    float2 xy = i.face.xy;
+                    float2 pair = float2(abs(xy.x-.006),xy.y);
+                    // The seven dark sockets in the original skin have
+                    // different spacing; the highest one is off centre.
+                    float2 d = pair-float2(.038,.011);
+                    float2 b = pair-float2(.041,.038);
+                    float2 c = pair-float2(.025,.062);
+                    float2 a = xy-float2(-.041,.079);
+                    float2 eye = dot(d,d)<dot(b,b) ? d : b;
+                    eye = dot(eye,eye)<dot(c,c) ? eye : c;
+                    eye.x *= sign(xy.x-.006);
+                    eye = dot(eye,eye)<dot(a,a) ? eye : a;
+                    float rr = dot(eye,eye);
+                    float socket = (1-smoothstep(.000046,.000195,rr))*mask;
+                    float2 iris = eye-_EyeResponse.xy*.0034;
+                    float2 glint = iris-float2(.0018,.0023);
+                    float spot = 1-smoothstep(.0000014,.000011,dot(glint,glint));
+                    float shine = pow(saturate(dot(n,normalize(view+float3(-.2,.7,.54)))),29);
+                    float alert = _EyeResponse.z;
+                    float wet = socket * _EyeResponse.w;
+                    float mouth = (1-smoothstep(.020,.037,abs(xy.x-.005)))
+                                * (1-smoothstep(.008,.025,abs(xy.y+.059))) * mask;
+                    rgb *= 1-.27*socket-.27*_Jaw*mouth;
+                    rgb += sheen * shine * (.12*mask+.39*wet+.25*mouth);
+                    rgb += float3(.84,.83,.68) * wet * spot * (.59+.34*alert);
+                }
                 return float4(rgb*(1 - .67*_CabinDim),1);
             }
             ENDCG

@@ -34,10 +34,15 @@ namespace Winda
     sealed class SpiderProps
     {
         readonly Transform cabin;
-        readonly GameObject[] groups = new GameObject[4];
+        readonly GameObject[] groups = new GameObject[5];
         readonly Material[] finishes = new Material[4];
         int active;
-        readonly int[] floors = new int[4];
+        readonly int[] floors = new int[5];
+        Mesh gouges;
+        GameObject scars;
+        Vector3[] vertices;
+        float lastCut;
+        int markedTrip = -1;
 
         public SpiderProps(Transform cabin) => this.cabin = cabin;
 
@@ -57,7 +62,7 @@ namespace Winda
             groups[index].SetActive(true);
         }
 
-        static int Index(int prop) => prop == 49 ? 0 : prop == 55 ? 1 : prop == 70 ? 2 : 3;
+        static int Index(int prop) => prop == 49 ? 0 : prop == 55 ? 1 : prop == 70 ? 2 : prop == 75 ? 4 : 3;
 
         GameObject Build(int prop,int floor)
         {
@@ -76,6 +81,12 @@ namespace Winda
                 root.transform.localPosition = rooms.Gap;
                 root.transform.localRotation = rooms.GapRotation;
                 Box(root,0,0,.054f,0,.878f,.108f,.015f);
+            }
+            else if (prop == 75)
+            {
+                // The stationary sill hides the seam while the hands emerge.
+                Box(root,0,-.22f,.005f,1.375f,1.39f,.007f,.186f);
+                Box(root,2,-.22f,.009f,1.278f,1.40f,.012f,.014f);
             }
             else
             {
@@ -99,6 +110,18 @@ namespace Winda
 
         void Box(GameObject root,int finish,float x,float y,float z,float w,float h,float d)
         {
+            var part = new GameObject("Element");
+            part.transform.SetParent(root.transform,false);
+            part.transform.localPosition = new Vector3(x,y,z);
+            part.transform.localScale = new Vector3(w,h,d);
+            part.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
+            var renderer = part.AddComponent<MeshRenderer>();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.sharedMaterial = Finish(finish);
+        }
+
+        Material Finish(int finish)
+        {
             if (!finishes[finish])
             {
                 var shade = finish == 0 ? new Color(.009f,.007f,.006f) : finish == 1 ? new Color(.34f,.09f,.055f) :
@@ -108,18 +131,77 @@ namespace Winda
                 material.SetFloat("_Metallic",finish == 2 ? .53f : 0f);
                 finishes[finish] = material;
             }
-            var part = new GameObject("Element");
-            part.transform.SetParent(root.transform,false);
-            part.transform.localPosition = new Vector3(x,y,z);
-            part.transform.localScale = new Vector3(w,h,d);
-            part.AddComponent<MeshFilter>().sharedMesh = Resources.GetBuiltinResource<Mesh>("Cube.fbx");
-            var renderer = part.AddComponent<MeshRenderer>();
+            return finishes[finish];
+        }
+
+        // Four irregular cuts, each with a sliver of exposed wood. Reuse
+        // one small mesh, updating only the tips while the hand is moving.
+        const int Claws = 4, Sections = 14;
+        void MakeScars()
+        {
+            scars = new GameObject("Ślady pazurów");
+            scars.transform.SetParent(cabin,false);
+            vertices = new Vector3[Claws*(Sections+1)*3];
+            var normals = new Vector3[vertices.Length];
+            for (int i = 0; i < normals.Length; ++i) normals[i] = Vector3.right;
+            gouges = new Mesh { name = "Rysy na fornirze", vertices = vertices, normals = normals, subMeshCount = 2 };
+            gouges.MarkDynamic();
+            var indices = new int[Claws*Sections*6];
+            for (int strip = 0; strip < 2; ++strip)
+            {
+                int n = 0;
+                for (int claw = 0; claw < Claws; ++claw)
+                for (int i = 0; i < Sections; ++i)
+                {
+                    int v = (claw*(Sections+1)+i)*3 + strip;
+                    indices[n++] = v;
+                    indices[n++] = v+1;
+                    indices[n++] = v+3;
+                    indices[n++] = v+3;
+                    indices[n++] = v+1;
+                    indices[n++] = v+4;
+                }
+                gouges.SetTriangles(indices,strip,false);
+            }
+            scars.AddComponent<MeshFilter>().sharedMesh = gouges;
+            var renderer = scars.AddComponent<MeshRenderer>();
             renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.sharedMaterial = finishes[finish];
+            renderer.sharedMaterials = new[] { Finish(0), Finish(2) };
+        }
+
+        public void Mark(int trip, float depth)
+        {
+            if (trip != markedTrip || trip < 0)
+            {
+                if (scars) scars.SetActive(false);
+                markedTrip = trip;
+                lastCut = 0;
+            }
+            if (depth <= lastCut) return;
+            if (!scars) MakeScars();
+            for (int claw = 0; claw < Claws; ++claw)
+            for (int i = 0; i <= Sections; ++i)
+            {
+                float t = Mathf.Min(depth,i/(float)Sections);
+                var center = SpiderStaging.Gouge(t);
+                center.y -= Mathf.Abs(1.3f-claw) * .026f * (1f-2f*t);
+                center.z += (claw-1.5f)*(.043f+.022f*t) + .008f*Mathf.Sin(16f*t+claw);
+                float width = .001f + .006f*Mathf.Sin(t*Mathf.PI);
+                int v = (claw*(Sections+1)+i)*3;
+                vertices[v] = center - Vector3.forward*width;
+                vertices[v+1] = center + Vector3.forward*width;
+                vertices[v+2] = center + Vector3.forward*(1.46f*width);
+            }
+            gouges.vertices = vertices;
+            gouges.RecalculateBounds();
+            if (lastCut == 0f) scars.SetActive(true);
+            lastCut = depth;
         }
 
         public void Dispose()
         {
+            if (scars) Object.Destroy(scars);
+            if (gouges) Object.Destroy(gouges);
             foreach (var group in groups) if (group) Object.Destroy(group);
             foreach (var material in finishes) if (material) Object.Destroy(material);
         }

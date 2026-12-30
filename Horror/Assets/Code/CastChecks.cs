@@ -31,6 +31,8 @@ namespace Winda
             }
             for (int i = 0; i < SpiderCatalog.Count; ++i)
                 foreach (bool watching in new[] { false, true }) CheckMeeting(SpiderCatalog.Event(i), watching);
+            CheckEarlyDeparture(TestEvent.SpiderEavesdrop);
+            CheckEarlyDeparture(TestEvent.SpiderScars);
             CheckReturn();
             Debug.Log("Sprawdzono siedem składów nocnej zmiany, stronę pasażerów i zapiski operatora.");
         }
@@ -163,7 +165,7 @@ namespace Winda
         // Every meeting leaves its own lines, but only when somebody saw it or it could be heard.
         static void CheckMeeting(TestEvent id, bool watching)
         {
-            int trips = id == TestEvent.SpiderCloser ? 4 : 1;
+            int trips = SpiderDirector.Series(id) ? 4 : 1;
             var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f), null, null, false);
             var log = new NightLog();
             log.Begin(shift);
@@ -171,8 +173,24 @@ namespace Winda
             bool noticed = watching || SpiderDirector.SoundOnly(id) || SpiderNotes.Heard(id);
             bool ok = shift.Completed == trips && log.Count == (noticed ? 1 + trips : 1);
             for (int i = 1; ok && i < log.Count; ++i)
-                ok = log[i].Text == (watching ? SpiderNotes.Write(id, i - 1, float.MaxValue) : SpiderNotes.First(id, i - 1));
+                ok = !string.IsNullOrWhiteSpace(log[i].Text) &&
+                    log[i].Text == (watching ? SpiderNotes.Write(id, i - 1, float.MaxValue) : SpiderNotes.First(id, i - 1));
             if (!ok) throw new InvalidOperationException($"Zapiski po spotkaniu {(int)id}, operator patrzy {watching}, wierszy {log.Count}.");
+        }
+
+        // The first notes in 80 and 81 describe cues that occur after the approach.
+        static void CheckEarlyDeparture(TestEvent id)
+        {
+            var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f), null, null, false);
+            var log = new NightLog();
+            log.Begin(shift);
+            Meet(shift, log, id, true, 1, () => shift.Spider.Progress >= .22f);
+            if (!shift.Requesting || !shift.Spider.Active)
+                throw new InvalidOperationException($"Brak podejścia w próbie {(int)id}.");
+            shift.Select(shift.Destination);
+            Meet(shift, log, id, true, 1);
+            if (shift.Completed != 1 || log.Count != 1)
+                throw new InvalidOperationException($"Przedwczesny zapisek w próbie {(int)id}.");
         }
 
         // Marian dragged away by the spider comes back for his next ride.

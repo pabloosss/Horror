@@ -6,10 +6,10 @@ namespace Winda
     // Paths in metres in the cabin's coordinate system. The door is centred at
     // (-.22, 0, 1.30). Only the resulting pose is transformed into world space.
     // Motion is sampled from one clock; looking into the mirror can't advance it.
-    sealed class SpiderStaging
+    sealed partial class SpiderStaging
     {
         public SpiderPose Body;
-        public float Shade, Lamp, Door, Opacity;
+        public float Shade, Lamp, Door, Opacity, Pull, Cuts;
         public bool Visible, Press;
         public int Prop;
         float p;
@@ -76,20 +76,26 @@ namespace Winda
                     .30f*brain.Values[4] + .12f*brain.Values[3])
             };
             Lamp = Door = Opacity = 1f;
-            Shade = 0f;
+            Shade = Pull = Cuts = 0f;
             Press = false;
             Prop = 0;
             Visible = !SpiderDirector.SoundOnly(brain.Kind);
             if (brain.Preview) Preview(lab);
-            else Choreograph(brain,lift,button,calm);
+            else
+            {
+                Body.Tension = brain.Pressure;
+                Choreograph(brain,lift,button,calm);
+            }
 
             var focus = Body.Layer == CabinMirror.ReflectionOnly ? virtualEye : viewer;
             if (!brain.Preview)
             {
-                Vector3 guest = cabin.TransformPoint(.37f,1.62f,.35f);
+                Vector3 guest = cabin.TransformPoint(.80f,1.62f,.19f);
                 float guestLook = (1f - brain.Values[6])*(.23f+.58f*brain.Values[1]) * Window(.03f,.12f,.33f,.49f);
                 if (brain.Kind == TestEvent.SpiderMimic && p < .25f) guestLook = 1f;
-                if (brain.Kind == TestEvent.SpiderTake) guestLook = 1f;
+                if (brain.Kind == TestEvent.SpiderTake || brain.Kind == TestEvent.SpiderTrail) guestLook = 1f;
+                if (brain.Kind == TestEvent.SpiderBackwards || brain.Kind == TestEvent.SpiderEcho ||
+                    brain.Kind == TestEvent.SpiderPull || brain.Kind == TestEvent.SpiderHunt) guestLook = 0f;
                 if (brain.Kind == TestEvent.SpiderPanel && p < .76f) guest = cabin.TransformPoint(button);
                 focus = Vector3.Lerp(focus,guest,guestLook);
             }
@@ -123,8 +129,9 @@ namespace Winda
                 Body.Position += Body.Rotation * Vector3.right * (d-.5f) * .74f;
             }
             else Body.Position += Body.Rotation * Vector3.forward * ((d-.5f)*length*sign);
-            if (lab.Move == M.Pounce) Body.Position.y += .40f*Mathf.Sin(Mathf.PI*Part(.2f,.84f));
-            if (lab.Move == M.Drop) Body.Position.y += .65f*(1f-Ease(.04f,.62f));
+            // Lift away from the support plane, also on walls and ceilings.
+            if (lab.Move == M.Pounce) Body.Position += Body.Rotation * Vector3.up * (.40f*Mathf.Sin(Mathf.PI*Part(.2f,.84f)));
+            if (lab.Move == M.Drop) Body.Position += Body.Rotation * Vector3.up * (.65f*(1f-Ease(.04f,.62f)));
         }
 
         void Choreograph(SpiderDirector brain, LiftMotion lift, Vector3 key, bool calm)
@@ -141,6 +148,10 @@ namespace Winda
             {
                 case TestEvent.SpiderClimb:
                     Climb();
+                    // Adapt the corner and ceiling arc to narrower hotels
+                    // after an incorrect stop, without sliding on the wall.
+                    float inset = rooms.Left.x + 1.691f;
+                    Body.Position.x += inset * Window(0,.22f,.78f,1);
                     if (brain.Origin != 2) Body.Position.z = 3.23f;
                     break;
                 case TestEvent.SpiderHang:
@@ -193,7 +204,9 @@ namespace Winda
                     break;
                 case TestEvent.SpiderShoulder:
                     Body.Position = Floor(.29f-.58f*Ease(.29f,.83f),.99f);
-                    Body.Distance = .58f*Ease(.29f,.83f);
+                    // Pass behind his right shoulder, clear of the panel.
+                    Body.Position.x += .25f*(1f-Ease(.34f,.78f));
+                    Body.Distance = .58f*Ease(.29f,.83f)+.25f*Ease(.34f,.78f);
                     if (p < .27f) Act(M.Rise,0,.27f);
                     else if (p < .72f) Act(M.SideStep,.27f,.72f);
                     else Act(M.Clench,.72f,1);
@@ -243,8 +256,9 @@ namespace Winda
                     break;
                 case TestEvent.SpiderPeek:
                     float tip = Window(.04f,.17f,.23f,.31f) + Window(.37f,.54f,.63f,.71f) + Window(.76f,.83f,.93f,1);
+                    tip *= 1f - .42f*brain.Cover*(1f-Ease(.69f,.78f));
                     Body.Position = Floor(-1.46f+.58f*tip,2.12f);
-                    Body.Rotation = Quaternion.Euler(0,141,0);
+                    Body.Rotation = Quaternion.Euler(0,141+11f*brain.Noise,0);
                     Left(V(-.95f,1.51f,1.51f),tip);
                     Act(M.Peek);
                     break;
@@ -280,7 +294,8 @@ namespace Winda
                     else Travel(M.Retreat,Floor(-.24f,1.58f),mark,.78f,1f);
                     break;
                 default:
-                    Later(brain,door,mark,deep);
+                    if (brain.Kind >= TestEvent.SpiderThreshold) Predator(brain,door,mark,deep,calm);
+                    else Later(brain,door,mark,deep);
                     break;
             }
         }
@@ -336,6 +351,7 @@ namespace Winda
                 case TestEvent.SpiderNeck:
                     Body.Position = mark;
                     Body.Rotation = Quaternion.Euler(0,12,0);
+                    Body.BackLook = .65f*Ease(.44f,.74f);
                     if (p < .3f) Act(M.Breathe,0,.30f);
                     else if (p < .77f) Act(M.SnapNeck,.30f,.77f);
                     else Act(M.Twitch,.77f,1);

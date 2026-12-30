@@ -38,7 +38,7 @@ namespace Winda
         [Tooltip("Szansa na zdarzenie 30–37 przy spokojnym wyjeździe Mariana, po losowaniu migotania.")]
         [SerializeField, Range(0, 100)] int scareChance = 26;
 
-        [Tooltip("Szansa spotkania Pająka podczas kursu Mariana po przerwie. Próby 40 i 44–74 pomijają losowanie.")]
+        [Tooltip("Szansa spotkania Pająka podczas kursu Mariana po przerwie. Próby 40 i 44–86 pomijają losowanie.")]
         [SerializeField, Range(0, 100)] int spiderChance = 26;
 
         [Header("Od parteru w górę")]
@@ -97,7 +97,7 @@ namespace Winda
         internal Vector3 SpiderPoint => spider?.Point ?? Vector3.zero;
         int landing = -1;
         float lastDoor = -1f, lastHeight = float.NaN;
-        float lastYaw, lastPitch, lastFocus, lastAspect, lastTremor;
+        float lastYaw, lastPitch, lastFocus, lastAspect, lastTremor, lastPull;
         bool viewReady;
         internal float ViewPitch => pitch;
         // The doors and the panel, as seen from the seat without moving the mouse.
@@ -180,7 +180,7 @@ namespace Winda
             else Debug.LogWarning("Korytarze działają bez zdarzeń. Sprawdź komponenty Corridor i BakedRoom na piętrach.", this);
             if (mirror) mirror.Visitor = halls?.Visitor;
             effects = new CabinScares(cabin, mirror, fixture, faces[3].transform);
-            spider = new SpiderScene(cabin,eyes,mirror,fixture,console.Spider);
+            spider = new SpiderScene(cabin,eyes,mirror,fixture,console.Spider,player ? player.transform : null);
             GameSettings.Load(eyes);
             menu = new GameMenu(eyes);
             if (startWithMenu) OpenTitle();
@@ -514,6 +514,7 @@ namespace Winda
                     !lookingAtMirror && Mathf.Abs(yaw + 24f) <= 29f && Mathf.Abs(pitch) <= 23f,
                     yaw,pitch,faces[2].transform);
                 if (limit != spider.DoorLimit) ApplyPose();
+                if (lastPull != spider.Pull) ApplyView();
                 var hallTest = Shift.Spider.Reserved ? Shift.Spider.Kind : TestEvent;
                 halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, hallTest, paintingChance, darkChance);
                 float light = fixture.Level * (1f - Mathf.Max(effects.Shade, spider.Shade));
@@ -697,17 +698,21 @@ namespace Winda
         void ApplyView()
         {
             float shake = effects?.Tremor ?? 0f;
+            float pull = spider?.Pull ?? 0f;
             float aspect = Mathf.Clamp(eyes.aspect, 1.25f, 16f / 9f);
             if (viewReady && lastYaw == yaw && lastPitch == pitch && lastFocus == focus &&
-                lastAspect == aspect && lastTremor == shake) return;
+                lastAspect == aspect && lastTremor == shake && lastPull == pull) return;
             viewReady = true;
             lastYaw = yaw;
             lastPitch = pitch;
             lastFocus = focus;
             lastAspect = aspect;
             lastTremor = shake;
+            lastPull = pull;
             float t = Mathf.SmoothStep(0f, 1f, focus);
-            Vector3 position = Vector3.Lerp(seat, mirrorView.localPosition, t);
+            // The operator and the eye position move together. The mouse
+            // stays live during the tug and no offset survives a replay.
+            Vector3 position = Vector3.Lerp(seat, mirrorView.localPosition, t) + Vector3.forward*(.17f*pull);
             Quaternion aim = Quaternion.Slerp(initialRotation, mirrorView.localRotation, t);
             Quaternion rotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch + shake, 0, shake * .45f);
             if (player) position = player.AlignView(position, rotation);

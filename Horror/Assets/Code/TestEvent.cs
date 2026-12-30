@@ -15,7 +15,11 @@ namespace Winda
         SpiderPanel = 59, SpiderFeint = 60, SpiderScratch = 61, SpiderNeck = 62,
         SpiderCloser = 63, SpiderCoat = 64, SpiderRace = 65, SpiderLastStep = 66,
         SpiderKnock = 67, SpiderTouch = 68, SpiderEyes = 69, SpiderWatcher = 70,
-        SpiderTooLate = 71, SpiderPassenger = 72, SpiderBow = 73, SpiderTake = 74
+        SpiderTooLate = 71, SpiderPassenger = 72, SpiderBow = 73, SpiderTake = 74,
+        SpiderThreshold = 75, SpiderTrail = 76, SpiderEcho = 77,
+        SpiderLimp = 78, SpiderHide = 79, SpiderEavesdrop = 80,
+        SpiderScars = 81, SpiderInverted = 82, SpiderFlee = 83,
+        SpiderBackwards = 84, SpiderPull = 85, SpiderHunt = 86
     }
 
     public static class TestPlan
@@ -43,7 +47,7 @@ namespace Winda
                 if (SpiderDirector.Rooms(id) && lift.Count > 2 && lift.Current != 2)
                     lift.StartAt(2);
                 return new NightShift(lift, null, null, new System.Random((int)id),
-                    id == TestEvent.SpiderCloser ? TestEvent.None : id, hasMarian: true);
+                    SpiderDirector.Series(id) ? TestEvent.None : id, hasMarian: true);
             }
             // The landing events need open doors, so Marian rides his whole schedule.
             if ((id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) && hasMarian)

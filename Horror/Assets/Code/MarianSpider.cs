@@ -37,6 +37,8 @@ namespace Winda
             float delay = id == TestEvent.SpiderMimic ? 5.53f : id == TestEvent.SpiderKnock ? 1.15f :
                 id == TestEvent.SpiderTake ? 2.16f : id == TestEvent.SpiderPry ? .21f :
                 id == TestEvent.SpiderPassenger ? 2.62f : id == TestEvent.SpiderFreeze ? .12f : .91f;
+            if (id == TestEvent.SpiderScars) delay = 4.12f;
+            if (id == TestEvent.SpiderLimp) delay = 5.08f;
             if (time < delay) return;
             SpiderLine = PassengerLines.SpiderWarning(id, shift.Completed);
             warned = true;
@@ -58,6 +60,14 @@ namespace Winda
                 if (taken) pose.dragTime = t;
                 return;
             }
+            if (phase == Phase.Exiting && id == TestEvent.SpiderTrail)
+            {
+                pose.wave = false;
+                pose.nod -= 23f*Pulse(t,.86f,1.42f,2.1f,2.82f);
+                pose.turn = Mathf.Max(pose.turn,Pulse(t,1.08f,1.48f,1.74f,2.58f));
+                pose.fear = Pulse(t,1.12f,1.53f,3.8f,4.92f);
+                return;
+            }
             if (phase != Phase.Riding) return;
 
             var point = station.SpiderPoint;
@@ -65,9 +75,12 @@ namespace Winda
             float p = station.SpiderProgress, time = station.SpiderTime;
             bool glass = id == TestEvent.SpiderReflection || id == TestEvent.SpiderTouch ||
                 id == TestEvent.SpiderTooLate && time >= 1f;
-            bool roof = id == TestEvent.SpiderCeiling || id == TestEvent.SpiderHang || id == TestEvent.SpiderRace;
+            bool roof = id == TestEvent.SpiderCeiling || id == TestEvent.SpiderHang || id == TestEvent.SpiderRace ||
+                id == TestEvent.SpiderInverted || (id == TestEvent.SpiderHunt && local.y > 1.96f);
             bool danger = id == TestEvent.SpiderCharge || id == TestEvent.SpiderAttack ||
-                id == TestEvent.SpiderFeint || id == TestEvent.SpiderBow || id == TestEvent.SpiderPry;
+                id == TestEvent.SpiderFeint || id == TestEvent.SpiderBow || id == TestEvent.SpiderPry ||
+                id == TestEvent.SpiderPull || id == TestEvent.SpiderLimp && p > .6f ||
+                id == TestEvent.SpiderHunt && station.Shift.Spider.Pass == 3;
             // Even if the operator immediately pins the creature in place,
             // Marian still has time to notice it and warn them.
             float heed = id == TestEvent.SpiderFreeze ?
@@ -104,6 +117,14 @@ namespace Winda
                 }
                 else pose.nod += 12f * Pulse(time,6.8f,7.13f,7.22f,7.59f);
             }
+            if (id == TestEvent.SpiderEavesdrop)
+            {
+                pose.nod += 7f*heed;
+                pose.rest = 0f;
+                startle = Pulse(p,.62f,.72f,.76f,.88f);
+            }
+            if (id == TestEvent.SpiderHide) glance = Pulse(p,.53f,.69f,.78f,.95f);
+            if (id == TestEvent.SpiderFlee) startle = Pulse(p,.48f,.54f,.62f,.8f);
             if (id == TestEvent.SpiderLastStep) startle = Pulse(p,.86f,.895f,.92f,.99f);
 
             if (id == TestEvent.SpiderPassenger)
@@ -149,7 +170,8 @@ namespace Winda
                 }
             }
             if ((id == TestEvent.SpiderPeek || id == TestEvent.SpiderFingers ||
-                 id == TestEvent.SpiderWatcher || id == TestEvent.SpiderCloser) && time < 3.32f)
+                 id == TestEvent.SpiderWatcher || id == TestEvent.SpiderCloser ||
+                 id == TestEvent.SpiderThreshold || id == TestEvent.SpiderScars) && time < 3.32f)
             {
                 pose.id = MarianBehaviour.Point;
                 pose.aim = point;
