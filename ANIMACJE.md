@@ -4,7 +4,7 @@
 
 ## Marian i Negatyw
 
-**[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 15 gestów i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki i intonację nagrania.
+**[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 26 gestów, siedmiu postaw i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki, klucz i chustkę oraz intonację nagrania.
 
 **[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
 
@@ -18,7 +18,7 @@ Aby podłączyć kolejnego pasażera z parą gotowych modeli, dodaj [MirrorActor
 
 ![Marian V2 w świetle windy](Modele/Meshy/MarianV2/Podglad.jpg)
 
-[MarianPassenger](Horror/Assets/Code/MarianPassenger.cs) próbkuje postoje i przejścia z FBX. Podczas postoju zostają oddech i zmiany podparcia. Kod nakłada na szkielet sprawdzanie aparatu prawą ręką, ruch barków i spojrzenie w stronę drzwi. Kolejność i odstępy zależą od kursu. Prośba, pomyłka, ruszenie i długie czekanie mają własne reakcje. Otwarcie drzwi na właściwym piętrze płynnie sprowadza szkielet do pierwszej klatki wyjścia.
+[MarianPassenger](Horror/Assets/Code/MarianPassenger.cs) próbkuje postoje i przejścia z FBX. Podczas postoju zostają oddech i zmiany podparcia. Kod nakłada na szkielet postawy i gesty rąk, rozglądanie się, ruch barków i spojrzenie w stronę drzwi. Kolejność i odstępy zależą od kursu i nastroju. Powitanie, prośba, pomyłka, ruszenie, długie czekanie, wzrok operatora, straszne zdarzenia i pożegnanie mają [własne reakcje](Horror/Marian.md#zachowanie-w-kabinie). Otwarcie drzwi na właściwym piętrze płynnie sprowadza szkielet do pierwszej klatki wyjścia.
 
 Model V2 korzysta z [tych źródeł i ustawień eksportu](Horror/MarianV2.md#odtworzenie-źródła-i-test). Cztery klipy zachowują czas i trasę poprzedniej wersji.
 
@@ -67,6 +67,6 @@ blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/helena.py
 
 ## Testy w Unity
 
-1. **Hotel → Sprawdź animacje szkieletowe** sprawdza oznaczenia, kontakt stóp, wychylenie głowy, ruch barków, powtarzalność gestu aparatu i przejście do wyjścia.
+1. **Hotel → Sprawdź animacje szkieletowe** sprawdza oznaczenia, kontakt stóp, wychylenie głowy, ruch barków, położenie dłoni w postawach i gestach, powtarzalność gestu aparatu i przejście do wyjścia.
 2. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza trasę 24, przypomnienie po 10 sekundach, reakcje na błędne piętro i przebieg próby 27 przy 24, 60 i 144 FPS.
 3. [Próba w windzie](Horror/Marian.md#próba-w-windzie) pozwala ocenić ruch i głos z perspektywy gracza w Play. Ta ocena pozostaje otwarta.

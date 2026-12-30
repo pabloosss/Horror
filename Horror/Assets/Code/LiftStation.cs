@@ -75,6 +75,22 @@ namespace Winda
         CabinMirror mirror;
         CabinFlicker fixture;
         internal float ViewPitch => pitch;
+        // The doors and the panel, as seen from the seat without moving the mouse.
+        internal bool LooksAhead => Mathf.Abs(yaw) < 13f && Mathf.Abs(pitch) < 11f;
+
+        // The wall where a look ends, or a place on the landing seen through the open doors.
+        internal Vector3 LookedAt(Vector3 from, Vector3 way)
+        {
+            Vector3 a = cabin.InverseTransformPoint(from), b = cabin.InverseTransformDirection(way);
+            float Along(float start, float step, float low, float high) =>
+                step > .001f ? (high - start) / step : step < -.001f ? (low - start) / step : 99f;
+            float d = Mathf.Min(Mathf.Min(Along(a.x, b.x, -1.37f, 1.37f), Along(a.y, b.y, 0f, 2.49f)), Along(a.z, b.z, -1.33f, 1.2f));
+            var end = a + d * b;
+            bool door = end.z > 1.15f && Mathf.Abs(end.x + .22f) < .73f && end.y < 2.16f && motion.DoorOpen > .5f;
+            return cabin.TransformPoint(door ? a + (d + 3.5f) * b : end);
+        }
+        internal Omen Omen => halls?.Omen ?? new Omen { Place = -1 };
+        internal void HushPainting() => halls?.Hush();
         internal bool CanAcknowledge => !lookingAtMirror && focus < .001f && !previewing && !AdminOpen;
         public bool MirrorFocused => lookingAtMirror && focus > .85f;
         BusinessPassenger guest;
@@ -414,6 +430,7 @@ namespace Winda
                 book.Draw(Shift);
                 return;
             }
+            if (!AdminOpen && marian != null && marian.Dazzle > .01f) Glare(marian.Dazzle);
             if (!AdminOpen && (marian == null || (!marian.PreviewingVoice && !marian.PreviewingGesture)))
             {
                 if (Shift != null)
@@ -425,6 +442,14 @@ namespace Winda
             console.Draw(Shift?.Requesting == true);
             // The picture comes back from black after the menu.
             if (menu != null && menu.Fading) menu.Draw();
+        }
+
+        static void Glare(float strength)
+        {
+            var old = GUI.color;
+            GUI.color = new Color(1f, .98f, .93f, (GameSettings.CalmFlicker ? .22f : .8f) * strength);
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = old;
         }
 
         void OnDisable()

@@ -8,7 +8,7 @@ namespace Winda
     // The operator stays at the panel. Bring the image directly into their view.
     sealed class MarianHands
     {
-        readonly Transform upper, elbow, hand, left, hip, neck;
+        readonly Transform upper, hand, left, hip, neck;
         readonly Transform[] knuckle = new Transform[5], middle = new Transform[5], tip = new Transform[5];
         readonly Transform paper;
         readonly Material stock;
@@ -20,7 +20,6 @@ namespace Winda
         {
             Transform Bone(string name) => System.Array.Find(bones, x => x.name == name);
             upper = Bone("RightUpperArm");
-            elbow = Bone("RightLowerArm");
             hand = Bone("RightHand");
             left = Bone("LeftHand");
             hip = Bone("Hips");
@@ -119,21 +118,33 @@ namespace Winda
         static float Ease(float a, float b, float t) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
         static float Beat(float t, float a, float b, float c, float d) => Ease(a,b,t) * (1f - Ease(c,d,t));
 
-        public void Sample(int id, float t, float gain, int number, Vector3 viewer, Vector3 button)
+        // Where the right hand should be, in world space. MarianArms brings it there.
+        public struct Aimed
         {
-            bool show = id == MarianBehaviour.Print;
-            if (!show || gain <= .001f) Hide();
-            if ((!show && id != MarianBehaviour.Point) || gain <= .001f || !knuckle[1] || !knuckle[3]) return;
-            if (!knuckle[0] || !middle[0] || (show && !paper)) return;
-            float w = gain * (show ? Beat(t,0,.65f,5.21f,5.9f) : Beat(t,.34f,1.05f,1.94f,2.88f));
+            public Vector3 wrist, knuckles, index, elbow;
+            public float weight;
+            public bool finger;
+        }
+
+        bool show;
+        float weight, lift;
+        Vector3 direction;
+        Quaternion rotation;
+
+        public Aimed Plan(int id, float t, float gain, Vector3 viewer, Vector3 button)
+        {
+            show = id == MarianBehaviour.Print;
+            weight = 0f;
+            if ((!show && id != MarianBehaviour.Point) || gain <= .001f || !knuckle[1] || !knuckle[3] ||
+                !knuckle[0] || !middle[0] || (show && !paper)) return default;
+            weight = gain * (show ? Beat(t,0,.65f,5.21f,5.9f) : Beat(t,.30f,1.26f,2.12f,3.28f));
             var up = (neck.position - hip.position).normalized;
             var side = Vector3.ProjectOnPlane(upper.position - neck.position, up).normalized;
             var front = Vector3.Cross(side, up).normalized;
-            float lift = Beat(t, .84f, 2.04f, 3.98f, 5.12f);
-            var palm = Quaternion.LookRotation(knuckle[1].position - hand.position,
-                                               knuckle[0].position - knuckle[3].position);
-            Vector3 direction, wrist;
-            Quaternion desired, rotation = Quaternion.identity;
+            lift = Beat(t, .84f, 2.04f, 3.98f, 5.12f);
+            Vector3 wrist;
+            Quaternion desired;
+            rotation = Quaternion.identity;
             if (show)
             {
                 var outwards = (viewer - upper.position).normalized;
@@ -149,34 +160,45 @@ namespace Winda
                 var path = Vector3.Lerp(.64f * front - .69f * up - .27f * side, .9f * outwards + .45f * up, lift);
                 desired = Quaternion.LookRotation(path, rotation * Vector3.left);
                 direction = rotation * new Vector3(-.12f, 1f, 0f).normalized;
+                var palm = Quaternion.LookRotation(knuckle[1].position - hand.position, knuckle[0].position - knuckle[3].position);
                 float indexPad = Vector3.Distance(knuckle[0].position, middle[0].position) - .005f;
                 wrist = pinch + .010f * (rotation * Vector3.forward) - indexPad * direction
                       - desired * Quaternion.Inverse(palm) * (knuckle[0].position - hand.position);
             }
             else
             {
-                // Indicate the actual key, never press it or move the player.
+                // Indicate the actual key, never press it or move the player. The panel is
+                // behind him, so the arm follows the body once he turns back.
                 direction = (button - upper.position).normalized;
+                float turn = Mathf.Repeat(Mathf.Atan2(Vector3.Dot(direction, side), Vector3.Dot(direction, front)) * Mathf.Rad2Deg + 90f, 360f) - 90f;
+                if (turn > 152f) direction = Quaternion.AngleAxis(152f - turn, up) * direction;
                 wrist = upper.position + .389f * direction - .056f * up;
-                direction = (button - wrist).normalized;
+                if (turn <= 152f) direction = (button - wrist).normalized;
                 desired = Quaternion.LookRotation(direction, up);
             }
-            var handGoal = desired * Quaternion.Inverse(palm) * hand.rotation;
-            var reach = wrist - upper.position;
-            float a = Vector3.Distance(elbow.position, upper.position);
-            float b = Vector3.Distance(hand.position, elbow.position);
-            float d = Mathf.Clamp(reach.magnitude, Mathf.Abs(a - b) + .001f, a + b - .001f);
-            var ray = reach.normalized;
-            float along = (a*a - b*b + d*d) / (2f * d);
-            var pole = show ? .86f * side - up - .17f * front : .85f * side - up + .74f * front;
-            var bend = Vector3.ProjectOnPlane(pole, ray).normalized;
-            var upperAim = along * ray + Mathf.Sqrt(Mathf.Max(0f, a*a - along*along)) * bend;
-            Aim(upper, elbow, upperAim, w);
-            Aim(elbow, hand, d * ray - upperAim, w);
-            hand.rotation = Quaternion.Slerp(hand.rotation, handGoal, w);
+            return new Aimed
+            {
+                wrist = wrist, knuckles = desired * Vector3.forward, index = desired * Vector3.up, weight = weight, finger = !show,
+                elbow = show ? .86f * side - up - .17f * front : .85f * side - up + .74f * front
+            };
+        }
 
-            // The index sits about 2 cm off the wrist axis on this skeleton.
-            if (!show) direction = (button - knuckle[0].position).normalized;
+        // The fingers, the thumb and the print, once the arm is in its place.
+        public void Finish(float t, float gain, int number, Vector3 button)
+        {
+            if (!show || gain <= .001f) Hide();
+            if (weight <= 0f) return;
+            float w = weight;
+            var up = (neck.position - hip.position).normalized;
+
+            // The index sits about 2 cm off the wrist axis on this skeleton. It aims at the
+            // button only with the arm out, or it would turn back over the falling hand.
+            if (!show)
+            {
+                var exact = (button - knuckle[0].position).normalized;
+                if (Vector3.Dot(exact, direction) > .97f) direction = exact;
+                w = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(.72f, 1f, w));
+            }
             var curl = show ? rotation * Vector3.forward : -up;
             for (int i = 0; i < 4; ++i)
             {

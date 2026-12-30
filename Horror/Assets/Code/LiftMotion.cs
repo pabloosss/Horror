@@ -33,6 +33,12 @@ namespace Winda
             }
         }
 
+        // Hands go to a grip this long before the lift starts to slow down.
+        const double Foresight = .65;
+        // Seconds left before BrakeGrip begins to rise.
+        internal float BeforeBrakes => State == Phase.Moving ?
+            (float)Math.Max(0, travelSeconds - (elapsed - doorSeconds) - ramp - Foresight) : 0f;
+
         public float BrakeGrip
         {
             get
@@ -40,7 +46,7 @@ namespace Winda
                 if (distance <= 0 || travelSeconds <= 0 || origin == Target) return 0f;
                 double remaining = travelSeconds - (elapsed - doorSeconds);
                 if (State == Phase.Moving)
-                    return Ease(Math.Max(0, Math.Min(1, (ramp + .65 - remaining) / .77)) *
+                    return Ease(Math.Max(0, Math.Min(1, (ramp + Foresight - remaining) / .77)) *
                                 Math.Min(1, (elapsed - doorSeconds) / .52));
                 if (State == Phase.Opening) return Ease(Math.Max(0, 1 + remaining / .56));
                 return 0f;

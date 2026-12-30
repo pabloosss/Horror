@@ -2,15 +2,11 @@ using UnityEngine;
 
 namespace Winda
 {
-    // An additive pass on the freshly sampled ride pose, before facial blend shapes.
-    // The lift clock and player sight line are shared with the mirror.
+    // The head, the shoulders and the face of a gesture, added to the freshly sampled
+    // ride pose. MarianArms moves the hands afterwards, so they follow the face.
     sealed class MarianIdle
     {
-        enum Motion { None, Yawn, Throat, Sigh, Cough, Moustache, Stretch, Look }
-        readonly Transform eyes, axis, eyeUp, head, neck, hips;
-        readonly Transform left, right, upper, elbow, hand, index, middle, little, other;
-        readonly Transform[,] fingers = new Transform[4, 3];
-        Motion motion;
+        readonly Transform eyes, axis, head, neck, hips, left, right, upper, other;
 
         // Contact is the share of the look that belongs to the operator's eyes.
         public float Smile, Blink, Open, BrowUp, Frown, GazeY, GazeX, Contact;
@@ -25,7 +21,6 @@ namespace Winda
             }
             eyes = Find("EyeCentre");
             axis = Find("EyeAxis");
-            eyeUp = Find("EyeUp");
             head = Find("Head");
             neck = Find("Neck");
             hips = Find("Hips");
@@ -33,19 +28,6 @@ namespace Winda
             right = Find("RightShoulder");
             other = Find("LeftUpperArm");
             upper = Find("RightUpperArm");
-            elbow = Find("RightLowerArm");
-            hand = Find("RightHand");
-            var names = new[] { "Index", "Middle", "Ring", "Little" };
-            for (int i = 0; i < names.Length; ++i)
-            {
-                string prefix = "Right" + names[i];
-                fingers[i, 0] = Find(prefix + "Proximal");
-                fingers[i, 1] = Find(prefix + "Intermediate");
-                fingers[i, 2] = Find(prefix + "Distal");
-            }
-            index = fingers[0, 0];
-            middle = fingers[1, 0];
-            little = fingers[3, 0];
         }
 
         void Neutral() => Smile = Blink = Open = BrowUp = Frown = GazeX = GazeY = Contact = 0f;
@@ -53,9 +35,7 @@ namespace Winda
         public void Sample(int id, float u, Vector3 viewer, float weight)
         {
             Neutral();
-            if (id < 1 || id > 7 || weight <= 0f || !eyes || !axis || !head || !neck ||
-                !hips || !other || !upper) return;
-            motion = (Motion)id;
+            if (weight <= 0f || !eyes || !axis || !head || !neck || !hips || !other || !upper) return;
             var up = (neck.position - hips.position).normalized;
             var front = Vector3.Cross(upper.position - other.position, up).normalized;
             var side = Vector3.Cross(up, front);
@@ -73,54 +53,59 @@ namespace Winda
                 if (left) left.rotation = Quaternion.AngleAxis(-degrees, front) * left.rotation;
                 if (right) right.rotation = Quaternion.AngleAxis(degrees, front) * right.rotation;
             }
-            switch (motion)
+            // Towards the operator with the neck and the head, no further than is comfortable.
+            void Turn(float share)
             {
-                case Motion.Yawn:
+                var aim = Quaternion.FromToRotation(axis.position - eyes.position, viewer - eyes.position);
+                aim = Quaternion.RotateTowards(Quaternion.identity, aim, 42f);
+                neck.rotation = Quaternion.Slerp(Quaternion.identity, aim, .4f * share * weight) * neck.rotation;
+                head.rotation = Quaternion.Slerp(Quaternion.identity, aim, .6f * share * weight) * head.rotation;
+            }
+            switch (id)
+            {
+                case MarianBehaviour.Yawn:
                     float inhale = Pulse(u, .1f, 1.25f, 1.68f, 2.84f);
                     Open = .96f * Pulse(u, .48f, 1.34f, 1.96f, 2.63f);
                     Blink = .95f * Pulse(u, .68f, 1.15f, 2.11f, 2.63f);
                     BrowUp = .37f * inhale;
                     Tilt(-12f * inhale + 6f * Pulse(u, 2f, 2.7f, 2.75f, 3.28f));
                     Shrug(6f * inhale);
-                    Reach(weight * Pulse(u, .04f, .82f, 2.48f, 3.26f), up, side, front, 0f);
                     break;
-                case Motion.Throat:
-                    float catchBreath = Pulse(u, 0f, .29f, .36f, 1.15f);
-                    float clear = Pulse(u, .22f, .35f, .38f, .59f) + .65f * Pulse(u, .59f, .71f, .75f, 1.06f);
+                case MarianBehaviour.Throat:
+                    float catchBreath = Pulse(u, .05f, .5f, 1.3f, 2f);
+                    float clear = Pulse(u, .62f, .75f, .78f, .99f) + .65f * Pulse(u, .99f, 1.11f, 1.15f, 1.46f);
                     Frown = .44f * catchBreath;
                     Blink = .56f * clear;
                     Open = .23f * clear;
                     Tilt(8f * clear - 3f * catchBreath);
                     Shrug(4f * catchBreath);
                     break;
-                case Motion.Sigh:
+                case MarianBehaviour.Sigh:
                     float lift = Pulse(u, 0f, .65f, .79f, 1.8f);
                     float release = Pulse(u, .74f, 1.48f, 1.7f, 2.45f);
-                    Shrug(8f * lift - 3f * release);
-                    Tilt(-6f * lift + 9f * release);
+                    Shrug(11f * lift - 4f * release);
+                    Tilt(-7f * lift + 13f * release);
                     GazeY = -.58f * release;
                     Blink = .86f * Pulse(u, .53f, .84f, 1.04f, 1.42f);
                     Open = .32f * Pulse(u, .67f, .89f, 1.45f, 2.03f);
                     break;
-                case Motion.Cough:
-                    float cover = Pulse(u, .02f, .51f, 1.26f, 1.96f);
-                    float cough = Pulse(u, .48f, .61f, .66f, .89f) + .82f * Pulse(u, .89f, 1.02f, 1.06f, 1.35f);
+                case MarianBehaviour.Cough:
+                    float cover = Pulse(u, .02f, .58f, 1.34f, 2.08f);
+                    float cough = Pulse(u, .55f, .68f, .73f, .96f) + .82f * Pulse(u, .96f, 1.09f, 1.13f, 1.42f);
                     Shrug(9f * cover);
                     Tilt(17f * cover + 10f * cough, -6f * cover, 26f * cover);
                     Frown = .54f * cover;
                     Blink = .22f * cover + .78f * cough;
                     Open = .46f * cough;
-                    Reach(weight * cover, up, side, front, 0f);
                     break;
-                case Motion.Moustache:
+                case MarianBehaviour.Moustache:
                     float brush = Pulse(u, 0f, .68f, 1.42f, 2.18f);
                     float slide = Pulse(u, .71f, 1.37f, 1.51f, 2.1f);
                     GazeY = -.33f * brush;
                     Frown = .26f * brush;
                     Tilt(4f * brush, -4f * slide);
-                    Reach(weight * brush, up, side, front, slide);
                     break;
-                case Motion.Stretch:
+                case MarianBehaviour.Stretch:
                     float a = Pulse(u, 0f, .7f, .95f, 1.73f);
                     float b = Pulse(u, 1.5f, 2.21f, 2.4f, 3.16f);
                     Tilt(10f * Pulse(u, .86f, 1.47f, 1.61f, 2.23f), 18f * a - 15f * b, 7f * (b - a));
@@ -128,18 +113,86 @@ namespace Winda
                     Blink = .76f * Pulse(u, .31f, .56f, .85f, 1.25f);
                     Frown = .37f * (a + b);
                     break;
-                case Motion.Look:
+                case MarianBehaviour.Look:
                     float look = Pulse(u, .08f, .58f, 1.45f, 2.25f);
-                    var toPlayer = viewer - eyes.position;
-                    var aim = Quaternion.FromToRotation(axis.position - eyes.position, toPlayer);
-                    aim = Quaternion.RotateTowards(Quaternion.identity, aim, 42f);
-                    neck.rotation = Quaternion.Slerp(Quaternion.identity, aim, .4f * look) * neck.rotation;
-                    head.rotation = Quaternion.Slerp(Quaternion.identity, aim, .6f * look) * head.rotation;
+                    Turn(look);
                     Contact = Pulse(u, 0f, .13f, 1.52f, 1.98f);
                     GazeY = (.21f * look - .67f * Pulse(u, 1.45f, 1.67f, 1.98f, 2.5f));
                     BrowUp = .48f * Pulse(u, .08f, .45f, .66f, 1.35f);
                     Smile = .43f * Pulse(u, .45f, 1.04f, 1.49f, 2.26f);
                     Tilt(7f * Pulse(u, 1.66f, 2.01f, 2.1f, 2.54f));
+                    break;
+                case MarianBehaviour.Key:
+                    // The number on the tag, then straight ahead again.
+                    float read = Pulse(u, 1.02f, 1.78f, 3.4f, 4.1f);
+                    Tilt(16f * read, -3f * read, 14f * read);
+                    GazeY = -.60f * read;
+                    GazeX = -.34f * read;
+                    BrowUp = .32f * Pulse(u, 1.62f, 1.95f, 2.3f, 3f);
+                    Smile = .22f * Pulse(u, 2.4f, 2.9f, 3.5f, 4.3f);
+                    break;
+                case MarianBehaviour.Rub:
+                    float cold = Pulse(u, .1f, .8f, 3f, 3.8f), blow = Pulse(u, 2.3f, 2.62f, 3f, 3.35f);
+                    Tilt(6f * cold + 9f * blow);
+                    Shrug(7f * cold);
+                    GazeY = -.42f * cold;
+                    Open = .20f * blow;
+                    Blink = .42f * blow;
+                    break;
+                case MarianBehaviour.Nape:
+                    float itch = Pulse(u, .1f, .85f, 2.15f, 2.95f);
+                    Tilt(15f * itch, 6f * itch, -9f * itch);
+                    GazeY = -.45f * itch;
+                    Frown = .20f * itch;
+                    Blink = .46f * Pulse(u, .9f, 1.12f, 1.9f, 2.2f);
+                    break;
+                case MarianBehaviour.Spine:
+                    float ache = Pulse(u, .35f, 1.35f, 2.05f, 3.1f);
+                    Tilt(-8f * ache + 5f * Pulse(u, 2.3f, 2.95f, 3f, 3.6f), 3f * ache);
+                    Frown = .62f * ache;
+                    Blink = .72f * Pulse(u, .95f, 1.3f, 1.95f, 2.35f);
+                    Open = .24f * Pulse(u, 1.25f, 1.6f, 2f, 2.7f);
+                    break;
+                case MarianBehaviour.Cloth:
+                    float dab = Pulse(u, 1.15f, 1.8f, 3.1f, 3.8f);
+                    Tilt(-7f * dab + 9f * Pulse(u, 2.5f, 3.05f, 3.2f, 3.9f), 0f, 4f * dab);
+                    Blink = .82f * Pulse(u, 1.6f, 1.82f, 2.4f, 2.7f);
+                    BrowUp = .38f * dab;
+                    Open = .12f * Pulse(u, 2.6f, 2.95f, 3.2f, 3.9f);
+                    GazeY = -.5f * Pulse(u, 3.2f, 3.45f, 3.95f, 4.4f);
+                    break;
+                case MarianBehaviour.Listen:
+                    // Something moved in the shaft. The eyes follow it along the ceiling.
+                    float heard = Pulse(u, .05f, .55f, 2.9f, 3.7f), ask = Pulse(u, 2.85f, 3.35f, 3.9f, 4.5f);
+                    Tilt(-10f * heard, 9f * heard, 5f * heard);
+                    GazeY = .62f * heard * (1f - ask);
+                    GazeX = heard * (1f - ask) * (.42f - .84f * Ease(u - 1.3f, 1.3f));
+                    BrowUp = .56f * heard;
+                    Open = .10f * heard;
+                    Turn(.55f * ask);
+                    Contact = Pulse(u, 2.8f, 2.95f, 3.9f, 4.4f);
+                    break;
+                case MarianBehaviour.Rock:
+                    float ease = Pulse(u, .2f, .9f, 3f, 3.7f);
+                    Tilt(-4f * ease, 2.5f * ease);
+                    Smile = .18f * ease;
+                    GazeY = .24f * ease;
+                    break;
+                case MarianBehaviour.Collar:
+                    float tight = Pulse(u, .15f, .74f, 2f, 2.7f), tug = MarianArms.Tug(u);
+                    Tilt(-9f * tight, -5f * tug, 5f * tug);
+                    Frown = .28f * tight;
+                    GazeY = .22f * tight;
+                    Blink = .5f * Pulse(u, 1.02f, 1.12f, 1.2f, 1.4f);
+                    break;
+                case MarianBehaviour.Ask:
+                    // Chin up, eyebrows up: "well, what is it?"
+                    float why = Pulse(u, .1f, .62f, 1.9f, 2.7f);
+                    Turn(why);
+                    Contact = Pulse(u, 0f, .13f, 1.95f, 2.4f);
+                    Tilt(-9f * Pulse(u, .55f, .84f, 1.2f, 1.75f), 4f * why);
+                    BrowUp = .88f * Pulse(u, .4f, .72f, 1.7f, 2.4f);
+                    Open = .07f * why;
                     break;
             }
             Smile *= weight; Blink *= weight; Open *= weight;
@@ -149,77 +202,5 @@ namespace Winda
         static float Ease(float t, float length) => Mathf.SmoothStep(0f, 1f, t / length);
         static float Pulse(float t, float a, float b, float c, float d)
             => Ease(t - a, b - a) * Ease(d - t, d - c);
-
-        static void Aim(Transform joint, Transform child, Vector3 target, float weight)
-        {
-            var swing = Quaternion.FromToRotation(child.position - joint.position, target);
-            joint.rotation = Quaternion.Slerp(Quaternion.identity, swing, weight) * joint.rotation;
-        }
-
-        // Follow the moving face in metres, rotating bones only. During a cough
-        // the elbow itself is the contact point. The other gestures solve the
-        // wrist first, with a low outward elbow to clear the coat and camera.
-        void Reach(float w, Vector3 up, Vector3 side, Vector3 front, float slide)
-        {
-            if (w <= 0f || !elbow || !hand || !middle || !index || !little) return;
-            var normal = (axis.position - eyes.position).normalized;
-            var vertical = eyeUp ? (eyeUp.position - eyes.position).normalized : up;
-            var lateral = Vector3.Cross(vertical, normal);
-            var mouth = eyes.position - .064f * vertical + .025f * normal;
-            var palm = Quaternion.LookRotation(middle.position - hand.position, index.position - little.position);
-            bool brush = motion == Motion.Moustache;
-            var path = brush ? (.59f * vertical - .81f * lateral) : (vertical - .2f * lateral).normalized;
-            var goal = Quaternion.LookRotation(path, Vector3.Cross(path, normal));
-            if (brush) goal = Quaternion.AngleAxis(47f, path) * goal;
-            Vector3 first, second;
-            if (motion == Motion.Cough)
-            {
-                first = mouth + .055f * front + .022f * side - upper.position;
-                second = -.90f * side - .39f * up - .19f * front;
-                path = (-side - .24f * up - .48f * front).normalized;
-                goal = Quaternion.LookRotation(path, up);
-            }
-            else
-            {
-                var correction = goal * Quaternion.Inverse(palm);
-                float reachIndex = fingers[0, 2]
-                    ? (fingers[0, 2].position - index.position).magnitude + .017f : .078f;
-                var wrist = brush
-                    ? mouth + (.052f * slide - .01f) * lateral + .012f * vertical + .019f * normal
-                        - reachIndex * path - correction * (index.position - hand.position)
-                    : mouth + .044f * normal - correction * (middle.position - hand.position);
-                var reach = wrist + (1f - w) * (.13f * front + .08f * side) - upper.position;
-                float a = (elbow.position - upper.position).magnitude;
-                float b = (hand.position - elbow.position).magnitude;
-                float d = Mathf.Clamp(reach.magnitude, Mathf.Abs(a - b) + .001f, a + b - .001f);
-                float along = (a * a + d * d - b * b) / (2f * d);
-                var dir = reach.normalized;
-                var bend = Vector3.ProjectOnPlane(.69f * side - up + .54f * front, dir).normalized;
-                first = along * dir + Mathf.Sqrt(Mathf.Max(0f, a * a - along * along)) * bend;
-                second = d * dir - first;
-            }
-            var rotation = goal * Quaternion.Inverse(palm) * hand.rotation;
-            Aim(upper, elbow, first, w);
-            Aim(elbow, hand, second, w);
-            hand.rotation = Quaternion.Slerp(hand.rotation, rotation, w);
-            for (int i = 0; i < 4; ++i)
-            {
-                var p = fingers[i, 0];
-                var q = fingers[i, 1];
-                var r = fingers[i, 2];
-                if (!p || !q || !r) continue;
-                if (brush && i > 0)
-                {
-                    var curl = -(goal * Vector3.right);
-                    Aim(p, q, .48f * path + curl, w);
-                    Aim(q, r, -.95f * path + curl, w);
-                }
-                else
-                {
-                    Aim(p, q, path, w);
-                    Aim(q, r, path - (brush ? .05f : .19f) * normal, w);
-                }
-            }
-        }
     }
 }

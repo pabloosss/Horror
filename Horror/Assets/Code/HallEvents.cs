@@ -3,6 +3,18 @@ using UnityEngine;
 
 namespace Winda
 {
+    // What a passenger could notice on the landing.
+    public struct Omen
+    {
+        // Seconds since the painting came to life, 0 for a calm one.
+        public float Painting;
+        // The dark corridor of test 29: lamps that are out and the place of the visitor.
+        public bool Dark, Blackout;
+        public int LampsOut, Place;
+        // Where to look, in world space.
+        public Vector3 Point;
+    }
+
     // Decides what the landing does while the doors stand open: nothing, a painting
     // that comes alive (test 28) or the lamps that go out (test 29).
     sealed class HallEvents
@@ -31,6 +43,21 @@ namespace Winda
         bool dimmed;
 
         public bool Busy => haunt.Active || dark.Active;
+
+        public Omen Omen
+        {
+            get
+            {
+                if (hall && dark.Active)
+                    return new Omen { Dark = true, Blackout = dark.Cabin < .5f, LampsOut = dark.LampsOut, Place = dark.Place,
+                        Point = dark.Place >= 0 ? hall.Place(dark.Place) + Vector3.up * 1.6f : hall.LampPosition(Mathf.Max(0, dark.LampsOut - 1)) };
+                if (hall && haunt.Active)
+                    return new Omen { Place = -1, Painting = haunt.Lived, Point = hall.PaintingPosition(painting) };
+                return new Omen { Place = -1 };
+            }
+        }
+
+        public void Hush() => haunt.Leave();
 
         public HallEvents(Corridor[] halls, Transform cabin, CabinFlicker fixture)
         {

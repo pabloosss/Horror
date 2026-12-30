@@ -29,7 +29,7 @@ Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-ś
 
 ## Marian V3
 
-Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przypomina o sobie. Kiedy już zna operatora, czasem zagaduje w drodze na siódme piętro i kończy opowieść przy powrocie. Nastrój i narastające zmęczenie wpływają na gesty i dobór słów.
+Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przypomina o sobie. Kiedy już zna operatora, czasem zagaduje w drodze na siódme piętro i kończy opowieść przy powrocie. Nastrój i narastające zmęczenie wpływają na gesty, postawę i dobór słów. Marian rozgląda się, wita i żegna, odpowiada na długie spojrzenia i [boi się tego, co dzieje się w hotelu](Marian.md#zachowanie-w-kabinie).
 
 [Karta Mariana](Marian.md) · [30 kwestii do ElevenLabs](Marian.md#kwestie-do-elevenlabs) · [Próba w grze](Marian.md#próba-w-windzie) · [Animacje V3](MarianV3.md)
 
@@ -71,7 +71,7 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 - Zakładki **Twarz**, **Usta** i **Przemiana** mają suwaki. **Auto** przywraca animację wybranego ruchu. **Reset obu widoków** przywraca automatyczną mimikę, nastrój i zmęczenie oraz łączy oba widoki.
 - W zakładce **Nastrój** wybierz jeden z sześciu nastrojów i ustaw zmęczenie suwakiem. Zmiany dotyczą obu widoków. **Przywróć nastrój i zmęczenie z gry** zachowuje historię kursów i pomyłek.
 - Wybierz miejsce **1–3** i kliknij **Zapisz zestaw** lub **Wczytaj zestaw**. Zestaw przechowuje suwaki mimiki i przemiany oraz połączenie widoków. Nastrój i zmęczenie ustawiasz osobno.
-- **Gesty** zawierają [15 prób](Marian.md#gesty-w-kabinie), w tym czyszczenie obiektywu, pokazanie odbitki i wskazanie piętra. Wybór gestu lub **Zrób zdjęcie** wznawia kurs.
+- **Gesty** zawierają na dwóch stronach [26 gestów i 7 postaw](Marian.md#gesty-i-postawy), w tym czyszczenie obiektywu, odbitkę, klucz do pokoju i zdjęcie operatora. Wybór gestu, postawy lub **Zrób zdjęcie** wznawia kurs.
 - **Usta → Auto dla tej zakładki → Sprawdź głos** powtarza pierwsze nagranie w wybranym kadrze. Kurs rusza dalej po powtórce.
 
 **K** wraca do gry z bieżącymi ustawieniami. Przy zamkniętym panelu **Backspace** powtarza wejście i pierwszą kwestię.
@@ -80,7 +80,7 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 
 1. Wybierz **K → Wszystkie próby → 27 Migotanie światła** lub skorzystaj ze skrótu **K → Przemiana → Uruchom próbę 27**. Marian wsiądzie na parterze.
 2. Kiedy poprosi o drugie piętro, naciśnij **2**, następnie **F**. Przy błędnym wyborze próba poczeka, aż wybierzesz właściwe piętro.
-3. Podczas jazdy plafon przygaśnie 3 lub 4 razy. Każdemu przygaszeniu towarzyszy trzask. Marian w kabinie zachowuje się zwyczajnie. W lustrze coraz dłużej widać Negatyw, który za ostatnim razem patrzy prosto na operatora. Między mignięciami i przed otwarciem drzwi wraca zwykłe odbicie.
+3. Podczas jazdy plafon przygaśnie 3 lub 4 razy. Każdemu przygaszeniu towarzyszy trzask. Marian w kabinie wzdryga się, patrzy na plafon, a potem na operatora. W lustrze coraz dłużej widać Negatyw, który za ostatnim razem patrzy prosto na operatora. Między mignięciami i przed otwarciem drzwi wraca zwykłe odbicie.
 4. **Backspace** powtarza próbę z nowym rytmem mignięć. **K → 24 Marian** przywraca zwykłą serię kursów.
 
 W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
@@ -90,14 +90,15 @@ W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Insp
 1. Wybierz **K → Wszystkie próby → 28 Żywe obrazy**. Zaczekaj, aż Marian wsiądzie i poprosi o piętro.
 2. Patrz na obrazy w korytarzu i w lustrze. Jeden z nich zmieni się, zacznie się ruszać i przekrzywi ramę. Po chwili znów jest zwyczajny, a za moment ożywa następny.
 3. Naciśnij **F**. W zbliżeniu ożywają tylko obrazy, które wiszą za plecami operatora.
-4. Wybierz dowolne piętro. Zdarzenie działa na wszystkich ośmiu, także po pomyłce. **Backspace** powtarza próbę.
+4. Wpatruj się w ruszający się obraz. Po chwili Marian też się obejrzy, a obraz natychmiast znieruchomieje.
+5. Wybierz dowolne piętro. Zdarzenie działa na wszystkich ośmiu, także po pomyłce. **Backspace** powtarza próbę.
 
 W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` jako **Painting Chance**.
 
 ### 29 Gasnący korytarz
 
 1. Wybierz **K → Wszystkie próby → 29 Gasnący korytarz**. Zaczekaj, aż Marian poprosi o piętro, i patrz w głąb korytarza.
-2. Lampy gasną po kolei w stronę windy. W ciemności zapalają się oczy ▲▼. Przy każdym błysku postać stoi bliżej, aż dojdzie do progu. Potem gaśnie kabina, a gdy światło wraca, korytarz jest pusty.
+2. Lampy gasną po kolei w stronę windy. W ciemności zapalają się oczy ▲▼. Przy każdym błysku postać stoi bliżej, aż dojdzie do progu. Potem gaśnie kabina, a gdy światło wraca, korytarz jest pusty. Marian ogląda się przez ramię, chwyta aparat i zastyga ze strachu.
 3. Powtórz próbę klawiszem **Backspace** i wybierz piętro, gdy zgaśnie pierwsza lampa. Postać dobiegnie do zamykających się drzwi i zastuka.
 
 W zwykłej grze szansa wynosi **12%** na postój (**Dark Chance**), a między takimi zdarzeniami mijają co najmniej trzy postoje.

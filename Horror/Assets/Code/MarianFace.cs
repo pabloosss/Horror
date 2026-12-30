@@ -123,7 +123,7 @@ namespace Winda
                            float concern, MarianIdle idle, MarianMood mood = MarianMood.Thoughtful,
                            float fatigue = 0f, float inhale = 0f, float rest = 0f,
                            float gazeX = 0f, float gazeY = 0f, bool stare = false,
-                           Vector2 target = default, float hold = 0f)
+                           Vector2 target = default, float hold = 0f, float wander = 0f, float blink = 0f, float fear = 0f)
         {
             if (neutral)
             {
@@ -143,6 +143,7 @@ namespace Winda
             float quiet = MarianSpeech.Active ? 0f : human;
             float breath = quiet * Mathf.Clamp01(inhale);
             float still = quiet * Mathf.Clamp01(rest) * (1f - breath);
+            fear *= human;
 
             // Very small mouth movements in the gaps between large gestures.
             // Part lips before the tongue, withdraw it before closing them.
@@ -155,17 +156,21 @@ namespace Winda
             // A raised pitch lifts the upper lids. Firm, lower notes narrow them.
             // Offset the sides slightly without preventing a full bilateral blink.
             float lid = Mathf.Clamp01(.052f + .175f * tired + .077f * sad + .074f * annoyed
-                + .10f * energy - .17f * pitch + .085f * downward + .12f * Swallow);
-            float left = Mathf.Max(lid, Lids(time, tired, nervous));
-            float right = Mathf.Max(lid, Lids(time - .011f, tired, nervous));
-            left = Mathf.Max(left * human, idle.Blink);
-            right = Mathf.Max(right * human, idle.Blink);
+                + .10f * energy - .17f * pitch + .085f * downward + .12f * Swallow - .3f * fear);
+            // A frightened man forgets to blink.
+            float left = Mathf.Max(lid, (1f - fear) * Lids(time, tired, nervous));
+            float right = Mathf.Max(lid, (1f - fear) * Lids(time - .011f, tired, nervous));
+            left = Mathf.Max(Mathf.Max(left, blink) * human, idle.Blink);
+            right = Mathf.Max(Mathf.Max(right, blink) * human, idle.Blink);
 
-            float follow = 1f - .8f * Mathf.Max(attention, squint);
+            // Small glances of the eyes alone, unless the head already looks around.
+            float follow = (1f - .8f * Mathf.Max(attention, squint)) * (1f - wander);
             float glance = Pulse(Mathf.Repeat(time, 11.6f), 2.1f, 2.22f, 2.93f, 3.04f);
             float back = Pulse(Mathf.Repeat(time, 11.6f), 5.86f, 5.97f, 6.42f, 6.58f);
             float side = gazeX + idle.GazeX + follow * (.42f * glance - .26f * back);
             float height = gazeY + idle.GazeY - .86f * downward + follow * (.09f * glance - .13f * back);
+            side += .05f * wander * Flick(t, 1.3f);
+            height += .04f * wander * Flick(t, 4.1f);
             // The head stops a few degrees short of the person it turns to. The
             // eyes cover the rest and stay on the target while the head sways.
             side = Mathf.Lerp(side, target.x + .05f * Flick(t, 1.3f), hold);
@@ -183,14 +188,14 @@ namespace Winda
             rig.Set("BlinkL", way * Get("BlinkL", stare ? 0f : Mathf.Max(squint, left)));
             rig.Set("BlinkR", way * Get("BlinkR", stare ? 0f : right));
             float pupil = .25f + .035f * Mathf.Sin(time * (12f * Mathf.PI / 23.2f)) + .065f * energy;
-            Drive("Pupil", stare ? .92f : pupil + .56f * monster);
+            Drive("Pupil", stare ? .92f : pupil + .56f * monster + .22f * fear);
 
             // One corner leads a fleeting half-smile. Keep pressure on p/b/m
             // and preserve the lip silhouette of rounded vowels.
             float warmth = mood == MarianMood.Cheerful ? 1f :
                 mood == MarianMood.Thoughtful ? .58f : nervous ? .36f : .15f;
-            float smile = Mathf.Max(idle.Smile, attention * (.11f + .15f * warmth) * (1f - concern));
-            float hint = still * warmth * (1f - .46f * tired) * (1f - seal) * .32f;
+            float smile = Mathf.Max(idle.Smile, attention * (.11f + .15f * warmth) * (1f - concern)) * (1f - fear);
+            float hint = still * warmth * (1f - .46f * tired) * (1f - seal) * (1f - fear) * .32f;
             float lead = Pulse(time, 7.07f, 7.55f, 7.94f, 8.67f);
             float trail = Pulse(time, 7.21f, 7.71f, 7.97f, 8.42f);
             float space = (1f - .93f * mouth.Close) * (1f - .74f * mouth.Round);
@@ -201,16 +206,17 @@ namespace Winda
             Drive("Cheek", .56f * first + human * (.13f * energy + .16f * stress));
             float brow = .30f * attention + human * (.33f * pitch + .14f * stress + .12f * breath
                 + (nervous ? .13f : .08f * sad));
+            brow = Mathf.Max(brow, .78f * fear);
             Drive("BrowUp", Mathf.Max(idle.BrowUp, brow));
-            Drive("Frown", Mathf.Max(idle.Frown, .62f * concern +
+            Drive("Frown", Mathf.Max(Mathf.Max(idle.Frown, .34f * fear), .62f * concern +
                 human * (.19f * annoyed + .085f * sad + .105f * energy * (1f - pitch))));
-            Drive("Fear", revealed ? .56f : 0f);
+            Drive("Fear", revealed ? .56f : .5f * fear);
             rig.Set("Monster", monster);
             // Fade out a yawn or a cough as speech takes over. A held
             // consonant must close the mouth even as the voice fades.
             float idleOpen = idle.Open * (1f - Mathf.Max(mouth.Strength, mouth.Close));
-            float open = Mathf.Max(Mathf.Max(idleOpen, mouth.Open), .18f * breath + .24f * wet);
-            float round = Mathf.Max(mouth.Round, .09f * breath + .075f * wet);
+            float open = Mathf.Max(Mathf.Max(idleOpen, mouth.Open), .18f * breath + .24f * wet + .13f * fear * quiet);
+            float round = Mathf.Max(mouth.Round, .09f * breath + .075f * wet + .15f * fear * quiet);
             // Cross from lip contact to visible incisors through the rest pose.
             float contact = Mathf.Max(mouth.Close, .34f * seal) - mouth.Teeth;
             Drive("Open", stare ? .74f : open);

@@ -13,6 +13,8 @@ namespace Winda
         const float Exposure = 2.22f, Wind = 3.34f;
         public float Squint { get; private set; }
         public bool Ready { get; private set; }
+        // Marian's other belongings share this material.
+        public Material Paint => metal;
 
         readonly Transform neck, hips, eyes, axis, eyeUp;
         readonly Grip right, left;
@@ -106,6 +108,9 @@ namespace Winda
         static float Ease(float a, float b, float t) =>
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, t));
 
+        // What stays in the eyes of somebody who looked into the flash.
+        public static float Glare(float shot) => shot < Exposure ? 0f : Mathf.Exp(-3.4f * (shot - Exposure));
+
         static float Pulse(float t, float a, float b, float c, float d) =>
             Ease(a, b, t) * (1f - Ease(c, d, t));
 
@@ -113,11 +118,13 @@ namespace Winda
         // or -1 outside the gesture. Call *after* the body clip and neck rotations.
         public void Sample(float t, float inspect, float shotTime = -1f, float settle = 0f, bool walking = false,
                            int action = 0, float actionTime = 0f, float brake = 0f, float impulse = 0f,
-                           float nerves = 0f, float fade = 1f)
+                           float nerves = 0f, float fade = 1f, float carryRight = 0f, float carryLeft = 0f)
         {
             if (!Ready) return;
             float weight = walking ? 0f : Mathf.Clamp01(1f - settle);
             float shot = walking ? -1f : shotTime;
+            // A photograph of the operator can be interrupted like any other gesture.
+            if (action == MarianBehaviour.Snap) weight *= Mathf.Clamp01(fade);
             // A real exposure owns both hands. The abandoned shot only borrows
             // the reach and focus poses, never the shutter, light or sound clock.
             float w = shot < 0f ? weight * Mathf.Clamp01(fade) : 0f;
@@ -144,7 +151,9 @@ namespace Winda
             float reach = wipe * Pulse(u, 0f, .69f, 4.12f, 4.8f)
                         + check * Pulse(u, 0f, .61f, 2.57f, 3.2f)
                         + strapFix * Pulse(u, .24f, .94f, 2.48f, 3.22f);
-            float grip = Mathf.Max(Mathf.Max(hold + adjust, reach), steady);
+            carryRight *= weight;
+            carryLeft *= weight;
+            float grip = Mathf.Max(Mathf.Max(hold + adjust, reach), Mathf.Max(steady, carryRight));
             Squint = weight * Pulse(shot, 1.32f, 1.65f, 2.56f, 2.95f)
                    + .48f * cancel * Pulse(u, 1.32f, 1.67f, 1.84f, 2.23f);
 
@@ -171,7 +180,7 @@ namespace Winda
                 .014f * swing + .016f * read - .012f * tug + .002f * tx - .003f * scrub,
                 -.300f + .004f * bounce + .022f * adjust + .095f * read + .044f * clean
                 + .021f * tug + .018f * lag + .002f * ty,
-                .218f + .008f * bounce + .014f * grip + .052f * read + .014f * clean
+                .203f + .006f * bounce + .029f * grip + .052f * read + .014f * clean
                 - .017f * steady + .011f * lag);
             var finder = eyes.position + sight * new Vector3(.032f, -.031f, .056f);
             float arc = 4f * lift * (1f - lift);
@@ -196,6 +205,7 @@ namespace Winda
             float draw = wipe * Pulse(u, .83f, 1.47f, 3.54f, 4.06f);
             bool visible = draw > .001f;
             if (cloth.gameObject.activeSelf != visible) cloth.gameObject.SetActive(visible);
+            left.Pose(camera, torso, Mathf.Max(hold + check * Pulse(u, .15f, .8f, 2.47f, 3.07f), carryLeft), lift, rack, 0f);
             if (pickup > 0f)
             {
                 var hem = neck.position + torso * new Vector3(-.052f, -.408f, .165f);
@@ -212,7 +222,6 @@ namespace Winda
                 var frame = torso * Quaternion.AngleAxis(49f + 10f * tug, Vector3.forward);
                 left.Pinch(pinch, frame, torso, pinchWeight, tug);
             }
-            else left.Pose(camera, torso, hold + check * Pulse(u, .15f, .8f, 2.47f, 3.07f), lift, rack, 0f);
 
             bool click = shot >= Exposure && lastShot < Exposure && shot < Exposure + .18f;
             bool advance = shot >= Wind && lastShot < Wind && shot < Wind + .18f;
@@ -347,7 +356,7 @@ namespace Winda
                 float a = Vector3.Distance(upper.position, elbow.position);
                 float b = Vector3.Distance(elbow.position, wrist.position);
                 Vector3 v = goal - upper.position;
-                float d = Mathf.Clamp(v.magnitude, Mathf.Abs(a - b) + .0001f, a + b - .0001f);
+                float d = MarianArms.Stretch(v.magnitude, a, b);
                 Vector3 dir = v.normalized;
                 var pole = torso * new Vector3(.8f * side, -1.2f, .24f);
                 var bend = Vector3.ProjectOnPlane(pole, dir).normalized;
@@ -460,7 +469,7 @@ namespace Winda
                     Vector3 anchor = origin + relative * new Vector3(.106f * sign, -.057f, .113f);
                     Vector3 lug = new Vector3(.074f * sign, .021f, -.016f);
                     Vector3 bow = relative * new Vector3(sign * lift * .036f + .006f * sway + .007f * lag,
-                        -.17f * lift + .009f * lag, -.003f + .128f * lift + .015f * lag);
+                        -.17f * lift + .009f * lag, .012f + .113f * lift + .015f * lag);
                     var pull = relative * new Vector3(-.028f, .015f, .055f) * tug;
                     if (j == 0) anchor += .76f * pull;
                     Vector3 Strand(float f) => Vector3.Lerp(anchor, lug, f) + bow * (4f * f * (1f - f))
@@ -560,12 +569,12 @@ namespace Winda
 
         // All dimensions below in millimetres. Use one palette and a mesh per
         // moving assembly rather than a GameObject and draw call per detail.
-        sealed class Parts
+        internal sealed class Parts
         {
             readonly List<Vector3> vertices = new List<Vector3>();
             readonly List<Vector2> uv = new List<Vector2>();
             readonly List<int> indices = new List<int>();
-            const int Dark = 0, Leather = 1, Paint = 2, Edge = 3, Alloy = 4, Satin = 5,
+            public const int Dark = 0, Leather = 1, Paint = 2, Edge = 3, Alloy = 4, Satin = 5,
                 Red = 6, Gold = 7, Glass = 8, Violet = 9, Aqua = 10, Ivory = 11;
 
             public static Vector2 Ink(int slot) => new Vector2((slot + .5f) / 14f, .5f);
@@ -600,7 +609,22 @@ namespace Winda
                 indices.Add(i); indices.Add(i + 2); indices.Add(i + 3);
             }
 
-            Mesh Build(string name)
+            // Repeats everything since `mark` turned by half a circle around a vertical
+            // line, so that a flat thing gets its other face.
+            public int Mark => indices.Count;
+            public void Back(int mark, float x, float z)
+            {
+                int end = indices.Count;
+                for (int i = mark; i < end; ++i)
+                {
+                    var v = vertices[indices[i]];
+                    uv.Add(uv[indices[i]]);
+                    indices.Add(vertices.Count);
+                    vertices.Add(new Vector3(.002f * x - v.x, v.y, .002f * z - v.z));
+                }
+            }
+
+            public Mesh Build(string name)
             {
                 var mesh = new Mesh { name = name };
                 mesh.SetVertices(vertices);
@@ -611,7 +635,7 @@ namespace Winda
             }
 
             // Trapezoidal cross section for the prism housing.
-            void Box(float x, float y, float z, float w, float h, float d, int c, float cap = 0f)
+            public void Box(float x, float y, float z, float w, float h, float d, int c, float cap = 0f)
             {
                 Vector3 mid = new Vector3(x, y, z), side = Vector3.right * (w * .5f);
                 Vector3 top = cap > 0 ? Vector3.right * (.5f * cap) : side;
@@ -625,7 +649,7 @@ namespace Winda
             }
 
             // A grooved cylinder with an optional front aperture.
-            void Disc(float x, float y, float z, float radius, float depth, int edge, int surface,
+            public void Disc(float x, float y, float z, float radius, float depth, int edge, int surface,
                 float hole = 0f, bool vertical = false, int segments = 36, bool ridged = false)
             {
                 var mid = new Vector3(x,y,z);

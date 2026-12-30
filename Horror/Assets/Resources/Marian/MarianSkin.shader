@@ -89,9 +89,11 @@ Shader "Winda/MarianV2"
             // The jacket is open at the neck and shows its inner side there.
             // Compare the true face with the vertex normal, the same way for
             // the player and for the mirror. Hair normals suit both sides.
+            // In the bend of a raised arm the two drift apart by more than a right
+            // angle, so only nearly opposite ones mean the inner side.
             float3 facet = cross(ddx(i.worldPos), ddy(i.worldPos));
-            half inside = step(dot(facet, _WorldSpaceCameraPos - i.worldPos) *
-                               dot(facet, WorldNormalVector(i, half3(0, 0, 1))), 0);
+            facet *= sign(dot(facet, _WorldSpaceCameraPos - i.worldPos)) * rsqrt(max(dot(facet, facet), 1e-20));
+            half inside = step(dot(facet, normalize(WorldNormalVector(i, half3(0, 0, 1)))), -.7);
             n.z *= 1 - 2 * cloth * inside;
             o.Normal = n;
 

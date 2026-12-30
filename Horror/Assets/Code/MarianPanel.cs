@@ -28,14 +28,41 @@ namespace Winda
             state.Override(mood, fatigue);
         }
 
-        // Button order follows MarianBehaviour, starting at action 1.
-        static readonly string[] Gestures =
+        // Two pages of buttons with the commands of MarianBehaviour.
+        static readonly (string label, int command)[][] Gestures =
         {
-            "Ziewnięcie", "Chrząknięcie", "Westchnienie", "Kaszel",
-            "Poprawienie wąsa", "Rozciągnięcie karku", "Odwzajemnij wzrok",
-            "Przetrzyj obiektyw", "Licznik klatek", "Popraw pasek", "Rezygnacja ze zdjęcia",
-            "Pokaż odbitkę", "Wskaż piętro", "Odkiwnij", "Spójrz w lustro"
+            new[]
+            {
+                ("Ziewnięcie", MarianBehaviour.Yawn), ("Chrząknięcie", MarianBehaviour.Throat),
+                ("Westchnienie", MarianBehaviour.Sigh), ("Kaszel", MarianBehaviour.Cough),
+                ("Poprawienie wąsa", MarianBehaviour.Moustache), ("Rozciągnięcie karku", MarianBehaviour.Stretch),
+                ("Odwzajemnij wzrok", MarianBehaviour.Look), ("Odkiwnij", MarianBehaviour.Nod),
+                ("Przetrzyj obiektyw", MarianBehaviour.Wipe), ("Licznik klatek", MarianBehaviour.Counter),
+                ("Popraw pasek", MarianBehaviour.Strap), ("Rezygnacja ze zdjęcia", MarianBehaviour.Cancel),
+                ("Zdjęcie operatora", MarianBehaviour.Snap), ("Pokaż odbitkę", MarianBehaviour.Print),
+                ("Wskaż piętro", MarianBehaviour.Point), ("Spójrz w lustro", MarianBehaviour.Mirror)
+            },
+            new[]
+            {
+                ("Klucz do pokoju", MarianBehaviour.Key), ("Chustka na czoło", MarianBehaviour.Cloth),
+                ("Zacieranie rąk", MarianBehaviour.Rub), ("Drapanie po karku", MarianBehaviour.Nape),
+                ("Bolący krzyż", MarianBehaviour.Spine), ("Kołysanie na piętach", MarianBehaviour.Rock),
+                ("Nasłuchiwanie", MarianBehaviour.Listen), ("Ciasny kołnierzyk", MarianBehaviour.Collar),
+                ("Pytający gest", MarianBehaviour.Ask), ("Wzruszenie ramion", MarianBehaviour.Shrug)
+            }
         };
+        static readonly (string label, int command)[] Stances =
+        {
+            ("Ręce luźno", MarianBehaviour.FirstStance + MarianArms.Sides),
+            ("Dłonie na aparacie", MarianBehaviour.FirstStance + MarianArms.Camera),
+            ("Splecione dłonie", MarianBehaviour.FirstStance + MarianArms.Clasp),
+            ("Ręce za plecami", MarianBehaviour.FirstStance + MarianArms.Behind),
+            ("Dłoń w kieszeni", MarianBehaviour.FirstStance + MarianArms.Pocket),
+            ("Dłoń na poręczy", MarianBehaviour.FirstStance + MarianArms.Rail),
+            ("Dłoń na pasku", MarianBehaviour.FirstStance + MarianArms.Strap),
+            ("Sam wybiera", MarianBehaviour.FreeStance)
+        };
+        static int page;
         static readonly (string key, string label, int tab)[] fields =
         {
             ("BlinkL", "Lewe oko", 0), ("BlinkR", "Prawe oko", 0),
@@ -238,15 +265,25 @@ namespace Winda
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && ready;
             Action result = Action.None;
-            for (int i = 0; i < Gestures.Length; ++i)
+            void Grid((string label, int command)[] buttons, float top, float step)
             {
-                if (!Press(18 + i%2*200,189 + i/2*40,i == 14 ? 396 : 196,35,Gestures[i])) continue;
-                GestureAction = i + 1;
-                ++GestureId;
-                result = Action.Resume;
+                for (int i = 0; i < buttons.Length; ++i)
+                {
+                    if (!Press(18 + i%2*200,top + i/2*step,196,step - 5,buttons[i].label)) continue;
+                    GestureAction = buttons[i].command;
+                    ++GestureId;
+                    result = Action.Resume;
+                }
+            }
+            Grid(Gestures[page], 187, page == 0 ? 40 : 31);
+            if (page == 1)
+            {
+                GUI.Label(new Rect(18,345,396,26),"Jak stoi między gestami",small);
+                Grid(Stances, 375, 31);
             }
             GUI.enabled = enabled;
-            if (Press(18,513,396,33,"Reset obu widoków")) ResetPose();
+            if (Press(18,513,194,33,page == 0 ? "Więcej gestów i postawy" : "Wróć do gestów")) page = 1 - page;
+            if (Press(218,513,196,33,"Reset obu widoków")) ResetPose();
             return result;
         }
 

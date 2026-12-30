@@ -14,23 +14,46 @@ Wciśnij **G** i wybierz Mariana. Karta pokazuje nastrój, zmęczenie i liczbę 
 - **Pomyłka.** Przy pierwszym złym przystanku powtarza cel. Przy kolejnych odpowiada krócej. Na początku następnego kursu prosi o bezpośredni przejazd. Po udanym kursie przestaje nawiązywać do pomyłki.
 - **Rozmowa.** Po co najmniej dwóch wspólnych kursach Marian czasem zagaduje w drodze z **2 na 7**. Przy powrocie **z 7 na 2** może dokończyć tę samą historię. Pogodny zagaduje częściej, zmęczony rzadziej. Pomyłka przerywa wątek. Rozmowa trwa podczas jazdy i nie wymaga odpowiedzi.
 
-## Gesty w kabinie
+## Zachowanie w kabinie
 
-Spójrz na twarz Mariana i wykonaj krótki ruch kamerą w dół i z powrotem. Może odwzajemnić skinienie. Reaguje też na dłuższe spojrzenie oraz na lustro. W czasie jazdy zerka na przyciski i stabilizuje się przy hamowaniu. Nie każdy kurs ma dodatkowy gest.
+Marian wchodzi, zerka na operatora i lekko się kłania. Staje, przez chwilę szuka miejsca dla rąk i zaczyna się rozglądać. W większości kursów robi jeden lub dwa drobne gesty. Co czwarty kurs jest spokojny. Przy wyjściu odwraca się, dziękuje, a pogodny jeszcze macha ręką.
 
-Po prośbie o piętro otwórz **K → Gesty**. Możesz wywołać każdy z 15 gestów osobno.
+**Reaguje na to, co robisz**
+
+| Co się dzieje | Co robi Marian |
+| --- | --- |
+| Długo patrzysz mu w twarz | Najpierw odwzajemnia wzrok. Po około 10 s poprawia kołnierzyk. Po około 18 s pyta gestem, o co chodzi. |
+| Skiniesz głową (krótki ruch kamerą w dół i z powrotem) | Odkiwuje. |
+| Patrzysz w jeden punkt poza nim | Po chwili sprawdza, co tam jest, i spogląda na Ciebie pytająco. Przez kilka następnych kursów już się tam nie ogląda. |
+| Patrzysz w lustro | Czasem zerka w to samo miejsce. |
+| Naciskasz przycisk | Zerka na panel. Po złym wyborze patrzy na Ciebie zdziwiony. |
+| Winda rusza, hamuje lub otwiera drzwi | Ugina kolana, łapie aparat i odwraca się do drzwi, zanim się otworzą. |
+
+**Boi się tego samego co Ty**
+
+- [Migotanie światła](README.md#27-migotanie-światła). Wzdryga się, patrzy na plafon, potem na operatora. Odbicie w lustrze nadal zachowuje się po swojemu.
+- [Żywy obraz](README.md#28-żywe-obrazy). Gdy patrzysz na obraz, który się rusza, Marian też się odwraca. Obraz natychmiast nieruchomieje, więc Marian niczego nie widzi.
+- [Gasnący korytarz](README.md#29-gasnący-korytarz). Ogląda się przez ramię, chwyta aparat i zastyga z szeroko otwartymi oczami. Kiedy jest po wszystkim, oddycha z ulgą i jeśli zdąży, ociera czoło chustką.
+
+## Gesty i postawy
+
+Po prośbie o piętro otwórz **K → Gesty**. Każdy gest i każdą postawę wywołasz osobnym przyciskiem. Przycisk **Więcej gestów i postawy** pokazuje drugą stronę.
 
 | Grupa | Przyciski |
 | --- | --- |
-| Twarz i ciało | Ziewnięcie, Chrząknięcie, Westchnienie, Kaszel, Poprawienie wąsa, Rozciągnięcie karku |
-| Aparat | Przetrzyj obiektyw, Licznik klatek, Popraw pasek, Rezygnacja ze zdjęcia, Pokaż odbitkę |
-| Kontakt z operatorem | Odwzajemnij wzrok, Wskaż piętro, Odkiwnij, Spójrz w lustro |
+| Twarz i ciało | Ziewnięcie, Chrząknięcie, Westchnienie, Kaszel, Poprawienie wąsa, Rozciągnięcie karku, Drapanie po karku, Bolący krzyż, Zacieranie rąk, Kołysanie na piętach, Ciasny kołnierzyk, Wzruszenie ramion |
+| Aparat | Przetrzyj obiektyw, Licznik klatek, Popraw pasek, Rezygnacja ze zdjęcia, Zdjęcie operatora, Pokaż odbitkę |
+| Z kieszeni | Klucz do pokoju z numerem 212, Chustka na czoło |
+| Kontakt z operatorem | Odwzajemnij wzrok, Odkiwnij, Wskaż piętro, Spójrz w lustro, Pytający gest, Nasłuchiwanie |
+| Postawy | Ręce luźno, Dłonie na aparacie, Splecione dłonie, Ręce za plecami, Dłoń w kieszeni, Dłoń na poręczy, Dłoń na pasku. **Sam wybiera** oddaje decyzję Marianowi. |
 
-**Zrób zdjęcie** uruchamia pełny ruch aparatu. [Migotanie światła](README.md#27-migotanie-światła) zmienia tylko odbicie Mariana podczas jazdy.
+**Zdjęcie operatora** kończy się błyskiem prosto w oczy. W grze robi je tylko pogodny lub zamyślony Marian i to rzadko. **Ogranicz migotanie** w opcjach osłabia błysk. **Zrób zdjęcie** na dole panelu uruchamia sam ruch aparatu w dotychczasowym kierunku.
+
+Nastrój zmienia nawyki. Zmęczony częściej ziewa i chwyta poręcz, nerwowy zaciera ręce, nasłuchuje i zmienia postawę dwa razy częściej, rozdrażniony chrząka i trzyma ręce za plecami, a smutny wzdycha i patrzy w podłogę.
 
 ## Pozostałe pomysły do sprawdzenia
 
-Marian mógłby kciukiem wygładzać zagięcie paska i przestawać, kiedy napotyka wzrok operatora. Inne propozycje to szukanie kluczy w kieszeni, poprawianie kurtki, pocieranie dłoni i krótki odruch podparcia krzyża. Przy dłuższym wpatrywaniu się operatora może kiedyś zapytać „Coś się stało?”. Na razie przyciski obsługuje wyłącznie gracz. Pomysł z niepokojącym szczegółem na jednej odbitce pozostaje odłożony.
+Przy bardzo długim wpatrywaniu się operatora Marian mógłby zapytać na głos „Coś się stało?”. Na razie robi to tylko gestem, bo wymaga to nowego nagrania. Przyciski obsługuje wyłącznie gracz. Pomysł z niepokojącym szczegółem na jednej odbitce pozostaje odłożony.
 
 ## Kwestie do ElevenLabs
 

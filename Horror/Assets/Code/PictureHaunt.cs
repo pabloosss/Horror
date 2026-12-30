@@ -29,6 +29,15 @@ namespace Winda
             Sample(0f);
         }
 
+        // How long the changed picture has been alive.
+        public float Lived => Active ? Math.Max(0f, time - Change) : 0f;
+
+        // Somebody else turns to look. The picture is innocent before he sees it.
+        public void Leave()
+        {
+            if (Active && time > Change) living = Math.Min(living, time - Change);
+        }
+
         public void Reset()
         {
             Active = Jerk = false;
