@@ -23,6 +23,7 @@ Uruchamiaj w tym katalogu. Zwykle wystarczy jeden lub dwa kroki.
 | Meble, ściany, lampy na piętrze 3 | [pietra.py](pietra.py), `python3 podglad.py 3 .`, `python3 wypiek.py 3`, `python3 eksport.py` |
 | Kabina i przyciski | [kabina.py](kabina.py), `python3 wypiek.py K`, `python3 eksport.py` |
 | Grafiki menu | `python3 menu.py`, potem `python3 eksport.py materialy` |
+| Zdjęcia w księdze, karta raportu | [Portrety gości](../Ksiega), potem `python3 ksiega.py` |
 
 `wypiek.py` liczy jedno piętro około trzech minut na dwóch rdzeniach. Wyniki trzyma w `/tmp/korytarze`, więc na nowym komputerze policz wszystkie pomieszczenia przed pełnym eksportem: `python3 wypiek.py 0 1 2 3 4 5 6 7 K`.
 

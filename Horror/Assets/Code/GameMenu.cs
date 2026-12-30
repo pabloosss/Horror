@@ -3,19 +3,22 @@ using UnityEngine;
 
 namespace Winda
 {
-    // Main menu, options and pause, laid out like the button panel of the lift.
-    // The real lift rides in the background. LiftStation carries out the chosen action.
+    // Main menu, passengers, options and pause, laid out like the button panel of the lift.
+    // The real lift rides in the background. LiftStation carries out the chosen action and puts
+    // the guest from the passenger page into the lift.
     sealed class GameMenu
     {
         public enum Action { None, Start, Resume, Title, Quit }
-        enum Page { Main, Pause, Options, Controls }
-        enum Kind { Button, Slider, Switch }
+        enum Page { Main, Pause, Options, Controls, Guests }
+        enum Kind { Button, Slider, Switch, Guest }
 
         sealed class Row
         {
             public Kind kind;
-            public string label, note;
+            public string label;
+            public System.Func<string> note;
             public int digit;               // number on the round button
+            public PassengerProfile guest;
             public System.Action pressed;
             public System.Func<float> read; // 0..1
             public System.Action<float> write;
@@ -24,16 +27,14 @@ namespace Winda
             public float lit;               // 0..1, follows the selection
         }
 
-        const float Height = 1080f, Left = 118f, PanelTop = 372f, PanelWidth = 770f, PanelHeight = 610f;
-        const float ShutTime = .20f, OpenTime = .34f, FadeOut = .55f, FadeIn = 1.2f;
+        const float Height = Ui.Height, Left = 118f, PanelTop = 372f, PanelWidth = 770f, PanelHeight = 610f;
+        const float ShutTime = .20f, OpenTime = .34f, FadeOut = .55f, FadeIn = 1.2f, RefusalTime = 3.2f;
         // Middle of every letter in Tytul.png as a part of its width. Modele/Korytarze/menu.py prints these numbers.
         static readonly float[] Letters = { .1244f, .2487f, .3502f, .4325f, .5535f, .6923f, .7910f, .8795f };
         const float LetterCell = .2343f, TitleMargin = .088f;
         const int WeakLetter = 5;
         const string Title = "ZMIENNIK";
 
-        static readonly Color Ink = new Color(.93f, .88f, .77f), Gold = new Color(1f, .77f, .42f),
-            Muted = new Color(.72f, .66f, .56f), Brass = new Color(.72f, .53f, .28f);
         static readonly string[,] Keys =
         {
             { "Lewy przycisk", "naciśnij piętro, podejdź do lustra" }, { "Prawy przycisk", "przytrzymaj i rozejrzyj się" },
@@ -46,12 +47,16 @@ namespace Winda
         readonly AudioSource sound;
         readonly AudioClip click, latch;
         readonly Dictionary<Page, List<Row>> pages = new Dictionary<Page, List<Row>>();
-        Texture2D title, titleLight, buttons, door, veil;
-        GUIStyle text;
+        readonly ShiftSheet sheet = new ShiftSheet();
+        NightShift shift;
+        NightLog log;
+        Texture2D title, titleLight, door;
+        bool prepared;
         Page page = Page.Main, next = Page.Main;
         Action pending;
         int selected, opener, dragged = -1;
-        float opened, shut = -1f, fade, fadeTarget;
+        float opened, shut = -1f, fade, fadeTarget, refused = -9f;
+        PassengerProfile chosen = PassengerRoster.Sorted[0];
         bool paused, previousAudio;
         float previousScale = 1f;
         Vector2 pointer;
@@ -60,6 +65,13 @@ namespace Winda
         // True for the main menu, false for a pause during the shift.
         public bool Front { get; private set; }
         public bool Fading => fade > 0f;
+        // Who should stand in the lift behind the page. Nobody outside the passenger page.
+        public PassengerProfile Guest => Open && Front && next == Page.Guests ? chosen : null;
+        // Darkness over the lift while the guests change, and the words of the one who stands there.
+        public float Shade { private get; set; }
+        public string Speech { private get; set; }
+        // The middle of the free space next to the panel, as a part of the window.
+        public static float StageCentre => .5f * (Left + PanelWidth + Ui.Width) / Ui.Width;
 
         public GameMenu(Camera eyes)
         {
@@ -74,7 +86,8 @@ namespace Winda
 
             pages[Page.Main] = new List<Row>
             {
-                Button(3, "Rozpocznij zmianę", "Zaczynasz o 22:00 na parterze", () => Leave(Action.Start)),
+                Button(4, "Rozpocznij zmianę", () => Cast.Summary, () => Leave(Action.Start)),
+                Button(3, "Pasażerowie", "Poznaj gości i zdecyduj, kto dziś jeździ", () => Turn(Page.Guests)),
                 Button(2, "Opcje", "Dźwięk, mysz i obraz", () => Turn(Page.Options)),
                 Button(1, "Sterowanie", "Co robią klawisze", () => Turn(Page.Controls)),
                 Button(0, "Wyjdź", "Winda pojedzie dalej bez ciebie", () => pending = Action.Quit)
@@ -89,21 +102,47 @@ namespace Winda
             pages[Page.Options] = new List<Row>
             {
                 Slider("Głośność", () => GameSettings.Volume, GameSettings.SetVolume, () => Percent(GameSettings.Volume)),
+                Slider("Wielkość napisów", () => Mathf.InverseLerp(GameSettings.MinSubtitles, GameSettings.MaxSubtitles, GameSettings.Subtitles),
+                    v => GameSettings.SetSubtitles(Mathf.Lerp(GameSettings.MinSubtitles, GameSettings.MaxSubtitles, v)), () => Percent(GameSettings.Subtitles)),
                 Slider("Czułość myszy", () => Mathf.InverseLerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, GameSettings.Sensitivity),
                     v => GameSettings.SetSensitivity(Mathf.Lerp(GameSettings.MinSensitivity, GameSettings.MaxSensitivity, v)), () => Percent(GameSettings.Sensitivity)),
                 Slider("Jasność", () => Mathf.InverseLerp(GameSettings.MinBrightness, GameSettings.MaxBrightness, GameSettings.Brightness),
                     v => GameSettings.SetBrightness(eyes, Mathf.Lerp(GameSettings.MinBrightness, GameSettings.MaxBrightness, v)), () => Percent(GameSettings.Brightness)),
+                Switch("Karta kursu", "Pasażer, cel i wezwania w rogu ekranu", () => GameSettings.RideCard, GameSettings.SetRideCard),
                 Switch("Pełny ekran", null, () => GameSettings.Fullscreen, v => GameSettings.Fullscreen = v),
                 Switch("Ogranicz migotanie", "Powolne zmiany światła zamiast błysków", () => GameSettings.CalmFlicker, GameSettings.SetCalmFlicker),
-                Button(0, "Wróć", null, Return)
+                Back()
             };
-            pages[Page.Controls] = new List<Row> { Button(0, "Wróć", null, Return) };
+            pages[Page.Controls] = new List<Row> { Back() };
+            var guests = new List<Row>();
+            foreach (var guest in PassengerRoster.Sorted)
+                guests.Add(new Row
+                {
+                    kind = Kind.Guest, guest = guest, digit = guest.Home, label = guest.Name,
+                    note = () => $"Pokój {guest.Room}, piętro {guest.Home}",
+                    read = () => Cast.Rides(guest.Id) ? 1f : 0f, write = v => Invite(guest, v > .5f),
+                    value = () => Cast.Rides(guest.Id) ? "dziś jeździ" : "w pokoju"
+                });
+            guests.Add(Back());
+            pages[Page.Guests] = guests;
+        }
+
+        void Invite(PassengerProfile guest, bool rides)
+        {
+            bool done = Cast.Set(guest.Id, rides);
+            refused = done ? -9f : Time.unscaledTime;
+            Play(done ? click : latch, .6f);
         }
 
         static string Percent(float value) => Mathf.RoundToInt(value * 100f) + "%";
 
         static Row Button(int digit, string label, string note, System.Action pressed) =>
+            Button(digit, label, note == null ? (System.Func<string>)null : () => note, pressed);
+
+        static Row Button(int digit, string label, System.Func<string> note, System.Action pressed) =>
             new Row { kind = Kind.Button, digit = digit, label = label, note = note, pressed = pressed };
+
+        Row Back() => Button(0, "Wróć", (string)null, Return);
 
         static Row Slider(string label, System.Func<float> read, System.Action<float> write, System.Func<string> value) =>
             new Row { kind = Kind.Slider, label = label, read = read, write = write, value = value };
@@ -111,7 +150,7 @@ namespace Winda
         static Row Switch(string label, string note, System.Func<bool> read, System.Action<bool> write) =>
             new Row
             {
-                kind = Kind.Switch, label = label, note = note, read = () => read() ? 1f : 0f,
+                kind = Kind.Switch, label = label, note = note == null ? (System.Func<string>)null : () => note, read = () => read() ? 1f : 0f,
                 write = v => write(v > .5f), value = () => read() ? "tak" : "nie"
             };
 
@@ -123,8 +162,10 @@ namespace Winda
             Show(Page.Main);
         }
 
-        public void OpenPause()
+        public void OpenPause(NightShift shift, NightLog log)
         {
+            this.shift = shift;
+            this.log = log;
             previousScale = Time.timeScale;
             previousAudio = AudioListener.pause;
             Time.timeScale = 0f;
@@ -139,6 +180,9 @@ namespace Winda
         {
             Restore();
             Open = Front = false;
+            shift = null;
+            Shade = 0f;
+            Speech = null;
             dragged = -1;
             GameSettings.Save();
         }
@@ -181,17 +225,16 @@ namespace Winda
         }
 
         // ---- input, once per frame ----------------------------------------------
-        static float Scale => Mathf.Max(.2f, Screen.height / Height);
-
         void Layout()
         {
             var rows = pages[page];
-            bool narrow = page == Page.Options;
-            float step = narrow ? 92f : 118f, y = page == Page.Controls ? PanelHeight - 118f : narrow ? 6f : 16f;
+            bool main = page == Page.Main || page == Page.Pause;
+            float step = main ? 118f : page == Page.Guests ? 102f : 70f, y = main ? 12f : 0f;
             foreach (var row in rows)
             {
-                if (page == Page.Options && row.kind == Kind.Button) y = PanelHeight - 108f;
-                row.area = new Rect(0f, y, PanelWidth, step - 8f);
+                // The way back is always in the same place.
+                bool back = !main && row.kind == Kind.Button;
+                row.area = new Rect(0f, back ? PanelHeight - 108f : y, PanelWidth, back ? 90f : step - 8f);
                 y += step;
             }
         }
@@ -210,7 +253,8 @@ namespace Winda
                 if (page != next && t >= ShutTime)
                 {
                     page = next;
-                    selected = page == Page.Main || page == Page.Pause ? opener : 0;
+                    selected = page == Page.Main || page == Page.Pause ? opener :
+                        Mathf.Max(0, pages[page].FindIndex(r => r.guest != null && r.guest == chosen));
                     Layout();
                 }
                 if (t >= ShutTime + OpenTime) shut = -1f;
@@ -219,7 +263,7 @@ namespace Winda
 
             var rows = pages[page];
             Vector2 mouse = Input.mousePosition;
-            float scale = Scale;
+            float scale = Ui.Scale;
             var point = new Vector2(mouse.x / scale - Left, (Screen.height - mouse.y) / scale - PanelTop);
             int over = rows.FindIndex(r => r.area.Contains(point));
             int before = selected;
@@ -228,13 +272,14 @@ namespace Winda
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) selected = (selected + rows.Count - 1) % rows.Count;
             if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) selected = (selected + 1) % rows.Count;
             if (selected != before && dragged < 0) Play(latch, .10f);
+            if (rows[selected].guest != null) chosen = rows[selected].guest;
             for (int i = 0; i < rows.Count; ++i)
                 rows[i].lit = Mathf.MoveTowards(rows[i].lit, i == selected ? 1f : 0f, dt / (i == selected ? .10f : .28f));
 
             if (Input.GetKeyDown(KeyCode.Escape))
             {
                 Play(click, .5f);
-                if (page == Page.Options || page == Page.Controls) Return();
+                if (page != Page.Main && page != Page.Pause) Return();
                 else if (!Front) pending = Action.Resume;
                 return Action.None;
             }
@@ -244,14 +289,16 @@ namespace Winda
                          (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) ? 1f : 0f);
             bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space);
             bool down = Input.GetMouseButtonDown(0) && over == selected;
-            if (page == Page.Main || page == Page.Pause)
-                for (int i = 0; i < rows.Count; ++i)
-                    if (Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + rows[i].digit)) || Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + rows[i].digit)))
-                    {
-                        selected = i;
-                        row = rows[i];
-                        enter = true;
-                    }
+            for (int i = 0; i < rows.Count; ++i)
+            {
+                if (rows[i].kind != Kind.Button && rows[i].kind != Kind.Guest) continue;
+                if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + rows[i].digit)) && !Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + rows[i].digit))) continue;
+                selected = i;
+                row = rows[i];
+                // The number of a guest only calls him to the lift.
+                if (row.guest != null) chosen = row.guest;
+                else enter = true;
+            }
 
             if (row.kind == Kind.Button)
             {
@@ -268,6 +315,11 @@ namespace Winda
                     Play(click, .6f);
                     row.write(row.read() > .5f ? 0f : 1f);
                 }
+            }
+            else if (row.kind == Kind.Guest)
+            {
+                bool rides = side != 0f ? side > 0f : row.read() < .5f;
+                if ((enter || down || side != 0f) && rides != row.read() > .5f) row.write(rides ? 1f : 0f);
             }
             else
             {
@@ -302,71 +354,54 @@ namespace Winda
         // ---- drawing --------------------------------------------------------------
         void Prepare()
         {
+            prepared = true;
             title = Resources.Load<Texture2D>("Menu/Tytul");
             titleLight = Resources.Load<Texture2D>("Menu/Tytul_Swiatlo");
-            buttons = Resources.Load<Texture2D>("Menu/Przyciski");
             door = Resources.Load<Texture2D>("Menu/Skrzydlo");
-            text = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleLeft, padding = new RectOffset(), wordWrap = false };
-            var font = Resources.Load<Font>("Menu/Jost");
-            if (font) text.font = font;
-            // Darkness that lets the lift show on the right.
-            veil = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
-            for (int x = 0; x < 128; ++x)
-            {
-                float u = x / 127f;
-                veil.SetPixel(x, 0, new Color(1f, 1f, 1f, 1f - Mathf.SmoothStep(0f, 1f, u)));
-            }
-            veil.Apply(false, true);
         }
 
-        static void Fill(Rect area, Color color, Texture texture = null)
-        {
-            GUI.color = color;
-            GUI.DrawTexture(area, texture ? texture : Texture2D.whiteTexture);
-        }
+        string Heading => page == Page.Guests ? "Pasażerowie nocnej zmiany" : page == Page.Options ? "Opcje" :
+            page == Page.Controls ? "Sterowanie" : Front ? "Hotel Polonez, nocna zmiana" : "Pauza";
 
-        void Write(Rect area, string content, int size, Color color, TextAnchor anchor = TextAnchor.MiddleLeft)
-        {
-            GUI.color = Color.white;
-            text.fontSize = size;
-            text.alignment = anchor;
-            text.normal.textColor = new Color(0f, 0f, 0f, color.a * .55f);
-            GUI.Label(new Rect(area.x + 1.5f, area.y + 2f, area.width, area.height), content, text);
-            text.normal.textColor = color;
-            GUI.Label(area, content, text);
-        }
-
-        static Color Fade(Color color, float alpha) => new Color(color.r, color.g, color.b, color.a * alpha);
-
-        static float Ease(float t)
-        {
-            t = Mathf.Clamp01(t);
-            return 1f - (1f - t) * (1f - t) * (1f - t);
-        }
+        string Hint => page == Page.Guests ? "Strzałki wybierają gościa, Enter wpuszcza go do windy albo zostawia w pokoju" :
+            "Strzałki lub mysz wybierają, Enter zatwierdza";
 
         public void Draw()
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (text == null) Prepare();
-            var matrix = GUI.matrix;
+            if (!prepared) Prepare();
             var color = GUI.color;
             int depth = GUI.depth;
             GUI.depth = -50;
-            float scale = Scale, width = Screen.width / scale;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            Ui.Space();
+            var window = new Rect(0f, 0f, Ui.Width, Height);
             if (Open)
             {
                 float age = Time.unscaledTime - opened;
-                Fill(new Rect(0f, 0f, width, Height), new Color(0f, 0f, 0f, Front ? .16f : .46f * Ease(age / .25f)));
-                Fill(new Rect(0f, 0f, Mathf.Min(width, 1240f), Height), new Color(.018f, .012f, .010f, .95f * Ease(age / .4f)), veil);
+                if (Shade > 0f) Ui.Fill(window, new Color(0f, 0f, 0f, Shade));
+                Ui.Fill(window, new Color(0f, 0f, 0f, Front ? .16f : .46f * Ui.Ease(age / .25f)));
+                // The passenger page has more to read, so its darkness reaches further.
+                Ui.Fill(new Rect(0f, 0f, Mathf.Min(Ui.Width, page == Page.Guests ? 1420f : 1240f), Height), Ui.Fade(Ui.Night, .95f * Ui.Ease(age / .4f)), Ui.Veil);
+                if (!Front) sheet.Draw(shift, log, StageCentre * Ui.Width, Ui.Width - Left - PanelWidth, age);
+                if (page == Page.Guests && Shade < .1f) DrawSpeech();
                 DrawTitle(age);
                 DrawPanel(age);
-                Write(new Rect(Left, 1000f, 900f, 40f), "Strzałki lub mysz wybierają, Enter zatwierdza", 21, Fade(Muted, .75f * Ease((age - .9f) / .5f)));
+                bool sorry = page == Page.Guests && Time.unscaledTime - refused < RefusalTime;
+                Ui.Write(new Rect(Left, 1000f, 1100f, 40f), sorry ? "Ktoś musi dziś jeździć. Najpierw wpuść inną osobę." : Hint, 21,
+                    Ui.Fade(sorry ? Ui.Alarm : Ui.Muted, sorry ? 1f : .75f * Ui.Ease((age - .9f) / .5f)));
             }
-            if (fade > 0f) Fill(new Rect(0f, 0f, width, Height), new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, fade)));
-            GUI.matrix = matrix;
+            if (fade > 0f) Ui.Fill(window, new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, fade)));
             GUI.color = color;
             GUI.depth = depth;
+        }
+
+        void DrawSpeech()
+        {
+            if (string.IsNullOrEmpty(Speech)) return;
+            float centre = StageCentre * Ui.Width, width = Ui.Width - Left - PanelWidth;
+            Ui.Fill(new Rect(centre - .5f * width, 884f, width, 86f), Ui.Fade(Ui.Night, .72f), Ui.Band);
+            Ui.Write(new Rect(centre - .5f * width, 888f, width, 30f), chosen.Name, 20, Ui.Gold, TextAnchor.MiddleCenter);
+            Ui.Write(new Rect(centre - .5f * width, 916f, width, 44f), $"„{Speech}”", 29, Ui.Ink, TextAnchor.MiddleCenter);
         }
 
         // Every letter is a lamp. They start one by one and one of them never quite works.
@@ -374,7 +409,7 @@ namespace Winda
         {
             float t = age - .15f - .11f * letter;
             if (t < 0f) return 0f;
-            if (GameSettings.CalmFlicker) return Ease(t / .8f);
+            if (GameSettings.CalmFlicker) return Ui.Ease(t / .8f);
             if (t < .32f) return Mathf.PerlinNoise(letter * 7.3f, t * 34f) > .47f ? .9f : .12f;
             float hum = .94f + .06f * Mathf.PerlinNoise(letter * 3.1f, age * 5f);
             if (letter != WeakLetter) return hum;
@@ -389,33 +424,27 @@ namespace Winda
             if (title && titleLight)
             {
                 float x = Left - TitleMargin * width, cell = LetterCell * width;
-                GUI.color = new Color(1f, 1f, 1f, Ease(age / .3f));
-                GUI.DrawTexture(new Rect(x, top, width, height), title);
+                Ui.Fill(new Rect(x, top, width, height), new Color(1f, 1f, 1f, Ui.Ease(age / .3f)), title);
+                // Eight letters with their own glow, four in a row.
                 for (int i = 0; i < Title.Length; ++i)
-                {
-                    float lit = Lamp(i, age);
-                    if (lit <= 0f) continue;
-                    // Eight letters with their own glow, four in a row.
-                    GUI.color = new Color(1f, 1f, 1f, lit);
-                    GUI.DrawTextureWithTexCoords(new Rect(x + Letters[i] * width - .5f * cell, top + .5f * (height - cell), cell, cell),
-                        titleLight, new Rect(i % 4 * .25f, i < 4 ? .5f : 0f, .25f, .5f));
-                }
+                    Ui.Part(new Rect(x + Letters[i] * width - .5f * cell, top + .5f * (height - cell), cell, cell),
+                        titleLight, new Rect(i % 4 * .25f, i < 4 ? .5f : 0f, .25f, .5f), Lamp(i, age));
             }
-            else Write(new Rect(Left, top, width, height), Title, 130, Gold);
-            float line = Ease((age - .5f) / .7f);
-            Fill(new Rect(Left, 292f, 640f * line, 2f), Fade(Brass, .9f));
-            Write(new Rect(Left, 302f, 640f, 40f), Front ? "Hotel Polonez, nocna zmiana" : "Pauza", 27, Fade(Muted, line));
+            else Ui.Write(new Rect(Left, top, width, height), Title, 130, Ui.Gold);
+            float line = Ui.Ease((age - .5f) / .7f);
+            Ui.Fill(new Rect(Left, 292f, 640f * line, 2f), Ui.Fade(Ui.Brass, .9f));
+            Ui.Write(new Rect(Left, 302f, 640f, 40f), Heading, 27, Ui.Fade(Ui.Muted, line));
         }
 
         void DrawPanel(float age)
         {
-            var panel = new Rect(Left, PanelTop, PanelWidth, PanelHeight);
-            GUI.BeginGroup(panel);
+            GUI.BeginGroup(Ui.Px(new Rect(Left, PanelTop, PanelWidth, PanelHeight)));
             var rows = pages[page];
             if (page == Page.Controls) DrawKeys();
+            if (page == Page.Guests) DrawGuest(chosen);
             for (int i = 0; i < rows.Count; ++i)
             {
-                float enter = shut >= 0f || page != Page.Main && page != Page.Pause ? 1f : Ease((age - .35f - .09f * i) / .45f);
+                float enter = shut >= 0f || page != Page.Main && page != Page.Pause ? 1f : Ui.Ease((age - .35f - .09f * i) / .45f);
                 DrawRow(rows[i], enter);
             }
             if (shut >= 0f)
@@ -435,17 +464,16 @@ namespace Winda
             var right = new Rect(half + x, 0f, half, PanelHeight);
             if (door)
             {
-                GUI.color = tint;
-                GUI.DrawTextureWithTexCoords(left, door, new Rect(0f, 0f, 1f, 1f));
-                GUI.DrawTextureWithTexCoords(right, door, new Rect(1f, 0f, -1f, 1f));
+                Ui.Part(left, door, new Rect(0f, 0f, 1f, 1f), tint);
+                Ui.Part(right, door, new Rect(1f, 0f, -1f, 1f), tint);
             }
             else
             {
-                Fill(left, new Color(.22f, .17f, .13f));
-                Fill(right, new Color(.22f, .17f, .13f));
+                Ui.Fill(left, new Color(.22f, .17f, .13f));
+                Ui.Fill(right, new Color(.22f, .17f, .13f));
             }
-            Fill(new Rect(left.xMax - 4f, 0f, 4f, PanelHeight), new Color(.03f, .025f, .02f));
-            Fill(new Rect(right.x, 0f, 4f, PanelHeight), new Color(.03f, .025f, .02f));
+            Ui.Fill(new Rect(left.xMax - 4f, 0f, 4f, PanelHeight), new Color(.03f, .025f, .02f));
+            Ui.Fill(new Rect(right.x, 0f, 4f, PanelHeight), new Color(.03f, .025f, .02f));
         }
 
         void DrawRow(Row row, float enter)
@@ -453,50 +481,67 @@ namespace Winda
             if (enter <= 0f) return;
             float slide = (1f - enter) * -70f;
             var a = row.area;
-            var ink = Fade(Color.Lerp(Ink, Gold, row.lit), enter);
+            var ink = Ui.Fade(Color.Lerp(Ui.Ink, Ui.Gold, row.lit), enter);
+            string note = row.note?.Invoke();
             // Light from the chosen button on the wall behind it.
-            Fill(new Rect(a.x + slide, a.y, a.width * .9f, a.height), new Color(1f, .62f, .25f, .12f * row.lit * enter), veil);
-            if (row.kind == Kind.Button)
+            Ui.Fill(new Rect(a.x + slide, a.y, a.width * .9f, a.height), new Color(1f, .62f, .25f, .12f * row.lit * enter), Ui.Veil);
+            if (row.kind == Kind.Button || row.kind == Kind.Guest)
             {
-                float size = a.height * .94f, x = a.x + slide + 4f, y = a.y + (a.height - size) * .5f;
-                if (buttons)
-                {
-                    // Four buttons, dark in the upper row and lit in the lower one.
-                    var cell = new Rect(row.digit * .25f, .5f, .25f, .5f);
-                    GUI.color = new Color(1f, 1f, 1f, enter);
-                    GUI.DrawTextureWithTexCoords(new Rect(x, y, size, size), buttons, cell);
-                    cell.y = 0f;
-                    GUI.color = new Color(1f, 1f, 1f, enter * row.lit);
-                    GUI.DrawTextureWithTexCoords(new Rect(x, y, size, size), buttons, cell);
-                }
-                else Write(new Rect(x, y, size, size), row.digit.ToString(), 44, ink, TextAnchor.MiddleCenter);
+                bool guest = row.kind == Kind.Guest;
+                float size = a.height * (guest ? .92f : .94f), x = a.x + slide + (guest ? 9f : 4f), y = a.y + (a.height - size) * .5f;
+                Ui.Button(new Rect(x, y, size, size), row.digit, row.lit, enter);
                 float left = x + size + 26f + 10f * row.lit;
-                bool noted = row.note != null;
-                Write(new Rect(left, a.y + (noted ? -10f : 0f), 600f, a.height), row.label, 40, ink);
-                if (noted) Write(new Rect(left + 1f, a.y + a.height * .5f + 10f, 600f, 30f), row.note, 20, Fade(Muted, enter * (.55f + .45f * row.lit)));
+                Ui.Write(new Rect(left, a.y + (note != null ? -10f : 0f), 600f, a.height), row.label, guest ? 37 : 40, ink);
+                if (note != null) Ui.Write(new Rect(left + 1f, a.y + a.height * .5f + (guest ? 8f : 10f), 600f, 30f), note, 20, Ui.Fade(Ui.Muted, enter * (.55f + .45f * row.lit)));
+                if (guest)
+                {
+                    float on = row.read();
+                    DrawToggle(new Rect(a.xMax - 252f, a.center.y - 17f, 78f, 34f), on, row.lit);
+                    Ui.Write(new Rect(a.xMax - 156f, a.y, 156f, a.height), row.value(), 25, Color.Lerp(Ui.Fade(Ui.Muted, .8f), Ui.Gold, on));
+                }
                 return;
             }
 
-            Write(new Rect(a.x + 12f, a.y + (row.note != null ? -9f : 0f), 330f, a.height), row.label, 32, ink);
-            if (row.note != null) Write(new Rect(a.x + 13f, a.y + a.height * .5f + 11f, 520f, 26f), row.note, 18, Fade(Muted, .75f));
+            Ui.Write(new Rect(a.x + 12f, a.y + (note != null ? -11f : 0f), 330f, a.height), row.label, 30, ink);
+            if (note != null) Ui.Write(new Rect(a.x + 13f, a.y + a.height * .5f + 6f, 520f, 24f), note, 17, Ui.Fade(Ui.Muted, .75f));
             var track = Track(a);
             float value = row.read();
-            if (row.kind == Kind.Switch)
-            {
-                // A small toggle with a brass knob.
-                var box = new Rect(track.xMax - 78f, track.center.y - 17f, 78f, 34f);
-                Fill(box, new Color(.05f, .04f, .035f, .95f));
-                Fill(new Rect(box.x + 2f, box.y + 2f, box.width - 4f, box.height - 4f), Color.Lerp(new Color(.16f, .13f, .11f), new Color(.62f, .38f, .13f), value));
-                Fill(new Rect(box.x + 5f + 38f * value, box.y + 5f, 30f, 24f), Color.Lerp(Brass, Gold, row.lit));
-            }
+            if (row.kind == Kind.Switch) DrawToggle(new Rect(track.xMax - 78f, track.center.y - 17f, 78f, 34f), value, row.lit);
             else
             {
-                Fill(new Rect(track.x - 2f, track.y - 2f, track.width + 4f, track.height + 4f), new Color(.05f, .04f, .035f, .95f));
-                Fill(track, new Color(.20f, .16f, .13f));
-                Fill(new Rect(track.x, track.y, track.width * value, track.height), Color.Lerp(Brass, Gold, row.lit));
-                Fill(new Rect(track.x + track.width * value - 7f, track.center.y - 17f, 14f, 34f), Color.Lerp(new Color(.80f, .62f, .36f), new Color(1f, .86f, .56f), row.lit));
+                Ui.Fill(new Rect(track.x - 2f, track.y - 2f, track.width + 4f, track.height + 4f), new Color(.05f, .04f, .035f, .95f));
+                Ui.Fill(track, new Color(.20f, .16f, .13f));
+                Ui.Fill(new Rect(track.x, track.y, track.width * value, track.height), Color.Lerp(Ui.Brass, Ui.Gold, row.lit));
+                Ui.Fill(new Rect(track.x + track.width * value - 7f, track.center.y - 17f, 14f, 34f), Color.Lerp(new Color(.80f, .62f, .36f), new Color(1f, .86f, .56f), row.lit));
             }
-            Write(new Rect(track.xMax + 22f, a.y, 100f, a.height), row.value(), 26, Fade(Muted, .6f + .4f * row.lit));
+            Ui.Write(new Rect(track.xMax + 22f, a.y, 100f, a.height), row.value(), 26, Ui.Fade(Ui.Muted, .6f + .4f * row.lit));
+        }
+
+        // A small toggle with a brass knob.
+        static void DrawToggle(Rect box, float value, float lit)
+        {
+            Ui.Fill(box, new Color(.05f, .04f, .035f, .95f));
+            Ui.Fill(new Rect(box.x + 2f, box.y + 2f, box.width - 4f, box.height - 4f), Color.Lerp(new Color(.16f, .13f, .11f), new Color(.62f, .38f, .13f), value));
+            Ui.Fill(new Rect(box.x + 5f + 38f * value, box.y + 5f, 30f, 24f), Color.Lerp(Ui.Brass, Ui.Gold, lit));
+        }
+
+        // What the operator knows about the guest who stands in the lift.
+        void DrawGuest(PassengerProfile guest)
+        {
+            float y = 102f * PassengerRoster.Sorted.Count;
+            Ui.Fill(new Rect(12f, y, PanelWidth - 40f, 1f), Ui.Fade(Ui.Brass, .45f));
+            y = Fact(y + 13f, "W kabinie", guest.Habit);
+            y = Fact(y, "Trasy", guest.Routine);
+            Fact(y, "Tej nocy", Cast.Tonight(guest));
+        }
+
+        static float Fact(float y, string name, string line)
+        {
+            const float left = 138f, width = PanelWidth - left - 16f;
+            float height = Ui.Tall(line, 21, width);
+            Ui.Write(new Rect(13f, y, left, 28f), name, 20, Ui.Gold, TextAnchor.UpperLeft);
+            Ui.Write(new Rect(left, y - 1f, width, height), line, 21, Ui.Ink, TextAnchor.UpperLeft, true);
+            return y + height + 6f;
         }
 
         void DrawKeys()
@@ -504,16 +549,15 @@ namespace Winda
             for (int i = 0; i < Keys.GetLength(0); ++i)
             {
                 float y = 53f * i;
-                Write(new Rect(12f, y, 230f, 48f), Keys[i, 0], 25, Gold);
-                Write(new Rect(256f, y, 520f, 48f), Keys[i, 1], 25, Ink);
-                Fill(new Rect(12f, y + 50f, PanelWidth - 40f, 1f), Fade(Brass, .35f));
+                Ui.Write(new Rect(12f, y, 230f, 48f), Keys[i, 0], 25, Ui.Gold);
+                Ui.Write(new Rect(256f, y, 520f, 48f), Keys[i, 1], 25, Ui.Ink);
+                Ui.Fill(new Rect(12f, y + 50f, PanelWidth - 40f, 1f), Ui.Fade(Ui.Brass, .35f));
             }
         }
 
         public void Dispose()
         {
             Restore();
-            if (veil) Object.Destroy(veil);
             if (speaker) Object.Destroy(speaker);
         }
     }

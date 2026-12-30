@@ -65,8 +65,20 @@ namespace Winda
             return list.ToArray();
         }
 
-        static readonly Entry[] entries = BuildEntries();
-        static int IndexOf(TestEvent id) => System.Array.FindIndex(entries, entry => entry.id == id);
+        Entry[] entries = BuildEntries();
+        int riding = Cast.Riding;
+        int IndexOf(TestEvent id) => System.Array.FindIndex(entries, entry => entry.id == id);
+
+        // The list follows the choice of passengers in the menu.
+        void Refresh()
+        {
+            if (riding == Cast.Riding) return;
+            riding = Cast.Riding;
+            TestEvent chosen = entries[selected].id, repeated = active < 0 ? TestEvent.None : entries[active].id;
+            entries = BuildEntries();
+            selected = Mathf.Max(0, IndexOf(chosen));
+            active = repeated == TestEvent.None ? -1 : IndexOf(repeated);
+        }
         static readonly Color Ink = new Color(.93f,.90f,.82f);
         static readonly Color Gold = new Color(.90f,.72f,.42f);
         static readonly Color Muted = new Color(.65f,.73f,.71f);
@@ -74,7 +86,7 @@ namespace Winda
         const int PerPage = 12;
         const float Width = 720f, Height = 754f;
         const float PerformanceWidth = 654f, PerformanceHeight = 550f;
-        static readonly int Pages = (entries.Length + PerPage - 1) / PerPage;
+        int Pages => (entries.Length + PerPage - 1) / PerPage;
         public readonly SpiderLab Spider = new SpiderLab();
         public readonly PerformanceHUD Performance = new PerformanceHUD();
         bool performanceOpen, fromMarian, fromSpider, labFromMarian, queuedPreview;
@@ -82,8 +94,9 @@ namespace Winda
         public bool MarianOpen { get; private set; }
         float previousScale;
         bool previousAudio;
-        static readonly int Usual = TestPlan.MarianOnly ? IndexOf(TestEvent.MarianRide) : -1;
-        int selected, active = Usual;
+        // Backspace repeats this entry. An ordinary shift also has one, but no label on the screen.
+        int selected, active = -1;
+        bool announced;
         int pending = -1;
         GUIStyle large, normal, caption, instructions;
         Vector2 cursor;
@@ -92,8 +105,10 @@ namespace Winda
         // A shift started from the menu is not a repeated test.
         public void Default()
         {
-            active = Usual;
+            Refresh();
+            active = TestPlan.MarianOnly ? IndexOf(TestEvent.MarianRide) : -1;
             selected = System.Math.Max(active,0);
+            announced = false;
             Spider.Commit(false);
         }
 
@@ -116,6 +131,7 @@ namespace Winda
                 if (Open) Close();
                 else
                 {
+                    Refresh();
                     previousScale = Time.timeScale;
                     previousAudio = AudioListener.pause;
                     Time.timeScale = 0f;
@@ -167,6 +183,7 @@ namespace Winda
                 selected = pending;
                 chosen = entries[selected].id;
                 active = chosen == TestEvent.None ? -1 : selected;
+                announced = true;
                 Spider.Commit(queuedPreview);
                 Close();
             }
@@ -219,7 +236,7 @@ namespace Winda
             if (!Open)
             {
                 Performance.DrawOverlay(caption, instructions);
-                if (active < 0) return;
+                if (active < 0 || !announced) return;
             }
             float width = performanceOpen ? PerformanceWidth : Spider.Open ? SpiderLab.Width : Width;
             float height = performanceOpen ? PerformanceHeight : Spider.Open ? SpiderLab.Height : Height;

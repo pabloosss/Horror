@@ -104,8 +104,8 @@ def buttons():
     yy, xx = np.mgrid[0:n, 0:n]; r = np.hypot(xx - n / 2 + .5, yy - n / 2 + .5) / (size / 2)
     base = cv2.resize(base, (n, n), interpolation=cv2.INTER_AREA)
     shade = np.clip(1.06 - r, 0, 1)[..., None]
-    sheet = np.zeros((2 * n, 4 * n, 4), np.float32)
-    for k in range(4):
+    sheet = np.zeros((2 * n, 8 * n, 4), np.float32)
+    for k in range(8):
         cell = digits[k // 4 * 256:k // 4 * 256 + 256, k % 4 * 256:k % 4 * 256 + 256]
         cell = cv2.resize(cell, (size, size), interpolation=cv2.INTER_AREA)
         mark = np.zeros((n, n, 3), np.float32); o = (n - size) // 2; mark[o:o + size, o:o + size] = cell

@@ -32,6 +32,8 @@ namespace Winda
             Descending ? -1 : Math.Sign(Target - StartFloor);
         // Current always indexes a real landing. Only the display can show -1.
         public int DisplayFloor => Height < -.5 * spacing ? -1 : Current;
+        // The same height counted in floors, for the arrow on the ride card.
+        internal float Storey => (float)(Height / spacing);
 
         public int Count => count;
         public int Current { get; private set; }

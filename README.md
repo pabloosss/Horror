@@ -20,10 +20,10 @@ git sparse-checkout set Horror
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.2.5f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game** i wybierz **3 Rozpocznij zmianę**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
+3. Kliknij okno **Game** i wybierz **4 Rozpocznij zmianę**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
 4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi.
 
-**Tylko Marian** · Trasa **0 → 2 → 7 → 2 → 0** powtarza się od uruchomienia gry. **G** otwiera [kartę Mariana](Horror/README.md#księga-gości) z nastrojem i zmęczeniem. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
+**[Menu → 3 Pasażerowie](Horror/README.md#menu)** · Obejrzyj gości w windzie i zdecyduj, kto dziś jeździ. Na początku jeździ tylko Marian na trasie **0 → 2 → 7 → 2 → 0**. W czasie zmiany pasażera, cel i wezwania pokazuje [karta kursu](Horror/README.md#karta-kursu), a **G** otwiera [księgę gości z zapiskami](Horror/README.md#księga-gości). [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
 **[Pająk · Naśladowca](Horror/Pajak.md)** · Wybierz **K → Pająk → Zdarzenia**. W **48** odwróć wzrok przez **F** i wróć przez **R**. W **58** porównaj gesty Mariana i Pająka. W **74** wybierz **2** i obserwuj próg przy wysiadaniu. Wszystkie 32 spotkania znajdziesz też w **K → Wszystkie próby**.
 
@@ -35,7 +35,7 @@ git sparse-checkout set Horror
 
 **[Żywe obrazy](Horror/README.md#28-żywe-obrazy) i [gasnący korytarz](Horror/README.md#29-gasnący-korytarz)** · **K → Wszystkie próby → 28** lub **29**. Oba zdarzenia działają na każdym piętrze, a w zwykłej grze pojawiają się losowo.
 
-**[Test Mariana V3](Horror/MarianV3.md)** · Po prośbie o piętro otwórz panel klawiszem **K**. Porównaj twarz w kabinie (**R**) i w lustrze (**F**). Użyj **Sprawdź głos**, żeby obejrzeć mimikę podczas tej samej wypowiedzi. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. Pozostali goście są [tymczasowo wyłączeni](Horror/README.md#nocna-zmiana).
+**[Test Mariana V3](Horror/MarianV3.md)** · Po prośbie o piętro otwórz panel klawiszem **K**. Porównaj twarz w kabinie (**R**) i w lustrze (**F**). Użyj **Sprawdź głos**, żeby obejrzeć mimikę podczas tej samej wypowiedzi. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. Pozostałych gości włączysz w [menu](Horror/README.md#nocna-zmiana).
 
 ## Gdzie co jest
 

@@ -23,6 +23,10 @@ namespace Winda
         bool requesting;
         float askedAt, movingAt;
         int contacts;
+        bool presented;
+        // The passenger page of the menu: next to the panel, turned towards the player.
+        static readonly Vector3 Stage = new Vector3(.84f, 0f, .18f);
+        const float StageTurn = 116f;
         public Transform VoiceAnchor => real.Eye;
 
         static AnimationClip Clip(string path, string name, float duration)
@@ -78,7 +82,11 @@ namespace Winda
                 phase == Phase.Reserved ? 0f : cue.Time;
             var clip = leaving ? exit : riding ? idle : boarding;
             real.Sample(clip, riding ? Mathf.Repeat(t, clip.length) : Mathf.Min(t, clip.length));
-            if (riding) Ride(ride, t, shift.Line, changed, shift.Requesting);
+            if (riding)
+            {
+                Ride(ride, t, shift.Line, changed, shift.Requesting);
+                if (presented) real.Gesture(mirror.Viewer.transform.position, .78f + .12f * Mathf.Sin(.43f * t), 0f, 0f);
+            }
             else if (leaving && t < .52f)
             {
                 float thanks = Pulse(t, 0f, .16f, .21f, .52f);
@@ -139,8 +147,17 @@ namespace Winda
             contacts = count;
         }
 
+        // On the passenger page of the menu she stands where the others do and looks at the player.
+        public void Present()
+        {
+            presented = true;
+            real.Place(Stage, StageTurn);
+        }
+
         public void Hide()
         {
+            if (presented) real.Place(Mark, 0f);
+            presented = false;
             real.Hide();
             shadow.Hide();
             sound.Stop();
@@ -277,6 +294,12 @@ namespace Winda
                     side = Vector3.Cross(up.position - Eye.position, axis.position - Eye.position);
                     head.rotation = Quaternion.AngleAxis(nod, side) * head.rotation;
                 }
+            }
+
+            public void Place(Vector3 mark, float turn)
+            {
+                root.localPosition = mark;
+                root.localRotation = Quaternion.Euler(0f, turn, 0f);
             }
 
             public void Hide() => root.gameObject.SetActive(false);

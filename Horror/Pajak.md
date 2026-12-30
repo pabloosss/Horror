@@ -45,9 +45,11 @@ Poczekaj na prośbę Mariana. Na postoju wstrzymaj się z wyborem piętra do ko�
 
 ## Zwykła zmiana
 
-Marian pozostaje jedynym stałym pasażerem. Przy jego prośbie o piętro gra losuje spotkanie z domyślną szansą **26%** na dostępnym kursie. Po spotkaniu następują dwa kursy przerwy. Wyjątkiem jest zaplanowana seria czterech postojów Obserwatora. Pole **Spider Chance** w komponencie `LiftStation` zmienia szansę losowania. Wartość **0** zostawia dostęp do prób ręcznych.
+Pająk pojawia się przy kursach Mariana, także gdy w [menu](README.md#menu) włączysz innych gości. Przy jego prośbie o piętro gra losuje spotkanie z domyślną szansą **26%** na dostępnym kursie. Po spotkaniu następują dwa kursy przerwy. Wyjątkiem jest zaplanowana seria czterech postojów Obserwatora. Pole **Spider Chance** w komponencie `LiftStation` zmienia szansę losowania. Wartość **0** zostawia dostęp do prób ręcznych.
 
 Pająk zapamiętuje, czy operator go obserwuje, jak często zerka w lustro, jak szybko wybiera piętro i czy odjeżdża w połowie spotkania. Wpływa to na dobór kolejnych scen, tempo i reakcje. Kolejne losowania pomijają dwa ostatnie zdarzenia. Mocniejsze ataki i wspólny kurs stają się dostępne po wcześniejszych spotkaniach. Rozpoczęcie zmiany lub próby od nowa zeruje pamięć. Ręczne ustawienia cech pozostają do przywrócenia **Auto**.
+
+Po każdym spotkaniu operator dopisuje je do [księgi](README.md#księga-gości), o ile coś zobaczył lub usłyszał. Teksty są w [SpiderNotes](Assets/Code/SpiderNotes.cs).
 
 W próbach **61, 65 i 66** Pająka słychać poza kabiną. W próbach lustrzanych **45, 68 i 71** wymuszenie zdarzenia włącza lustro także po wyłączeniu go w panelu wydajności. Przy zwykłym losowaniu wyłączone lustro pomija te trzy sceny.
 

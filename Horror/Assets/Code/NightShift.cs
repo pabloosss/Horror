@@ -29,6 +29,8 @@ namespace Winda
         public RideScares Scare { get; } = new RideScares(new Random());
         public int Destination { get; private set; }
         public int Completed { get; private set; }
+        // Stops at a floor nobody asked for.
+        public int Mistakes { get; private set; }
         public PassengerProfile Passenger => roster.Current.Profile;
         public BusinessCue Marian { get; }
         public MarianState MarianState { get; }
@@ -60,6 +62,13 @@ namespace Winda
         public bool WrongStop => Requesting && wrong;
         public bool CanSelect => Requesting;
         public bool AnsweringCall => stage == Stage.Pickup;
+        public bool Boarding => stage == Stage.Boarding;
+        public bool Aboard => stage == Stage.Riding;
+        public bool Leaving => stage == Stage.Exiting;
+        public bool Drives(GuestId id) => roster.Find(id) != null;
+        // The lamp of this floor on the ride card.
+        public bool Called(int floor) => !(rehearsal && Completed > 0) &&
+            roster.Calls(floor, stage != Stage.Pickup && stage != Stage.Pause);
         public bool SayingThanks => stage == Stage.Exiting && age < 1.8f;
         bool Photographer => Passenger.Id == GuestId.Marian;
         public bool WaitingReminder => Photographer && Requesting && !wrong &&
@@ -80,7 +89,7 @@ namespace Winda
         public string Note(GuestId id)
         {
             var guest = roster.Find(id);
-            if (guest == null) return "Poza zmianą";
+            if (guest == null) return "Dziś nie jeździ windą";
             string at = guest.Landing == 0 ? "Parter" : $"Piętro {guest.Landing}";
             if (guest != roster.Current || stage == Stage.Pause)
             {
@@ -154,7 +163,8 @@ namespace Winda
             wrong = floor != Destination;
             Spider.Selected(this,floor,requestTime);
             if (Spider.Reserved) flickerChance = scareChance = 0;
-            if (!wrong)
+            if (wrong) ++Mistakes;
+            else
                 Scare.Plan(lift, Flicker, trial, Completed, flickerChance, Photographer ? scareChance : 0, mirror);
             if (Photographer)
             {

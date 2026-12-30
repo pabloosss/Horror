@@ -6,13 +6,17 @@ namespace Winda
     static class GameSettings
     {
         const string Prefix = "Zmiennik.";
-        public const float MinSensitivity = .3f, MaxSensitivity = 2.2f, MinBrightness = .75f, MaxBrightness = 1.45f;
+        public const float MinSensitivity = .3f, MaxSensitivity = 2.2f, MinBrightness = .75f, MaxBrightness = 1.45f,
+            MinSubtitles = .8f, MaxSubtitles = 1.6f;
 
         public static float Volume { get; private set; } = 1f;
         public static float Sensitivity { get; private set; } = 1f;
         public static float Brightness { get; private set; } = 1f;
         // Slow changes instead of flashes, for people sensitive to light.
         public static bool CalmFlicker { get; private set; }
+        // The card with the passenger, the floors and the clock during a ride.
+        public static bool RideCard { get; private set; } = true;
+        public static float Subtitles { get; private set; } = 1f;
 
         public static void Load(Camera eyes)
         {
@@ -20,6 +24,8 @@ namespace Winda
             Sensitivity = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Czulosc", 1f), MinSensitivity, MaxSensitivity);
             Brightness = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Jasnosc", 1f), MinBrightness, MaxBrightness);
             CalmFlicker = PlayerPrefs.GetInt(Prefix + "SpokojneSwiatlo", 0) != 0;
+            RideCard = PlayerPrefs.GetInt(Prefix + "KartaKursu", 1) != 0;
+            Subtitles = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Napisy", 1f), MinSubtitles, MaxSubtitles);
             AudioListener.volume = Volume;
             ScreenBrightness.Set(eyes, Brightness);
         }
@@ -48,6 +54,18 @@ namespace Winda
         {
             CalmFlicker = value;
             PlayerPrefs.SetInt(Prefix + "SpokojneSwiatlo", value ? 1 : 0);
+        }
+
+        public static void SetRideCard(bool value)
+        {
+            RideCard = value;
+            PlayerPrefs.SetInt(Prefix + "KartaKursu", value ? 1 : 0);
+        }
+
+        public static void SetSubtitles(float value)
+        {
+            Subtitles = Mathf.Clamp(value, MinSubtitles, MaxSubtitles);
+            PlayerPrefs.SetFloat(Prefix + "Napisy", Subtitles);
         }
 
         public static bool Fullscreen

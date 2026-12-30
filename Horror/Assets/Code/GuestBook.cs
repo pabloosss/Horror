@@ -4,24 +4,19 @@ namespace Winda
 {
     // A reference book, not a second source of passenger or schedule data.
     // The operator may consult it without advancing the ride, sound or gaze.
+    // The last bookmark opens the notes he has made tonight.
     sealed class GuestBook
     {
-        const int W = 1140, H = 668;
-        const string FontPath = "Ksiega/Cormorant";
-        static readonly Color Ink = new Color(.15f,.13f,.10f);
-        static readonly Color Red = new Color(.48f,.16f,.12f);
-        static readonly Color Blue = new Color(.13f,.24f,.27f);
+        const int W = 1140, H = 668, PerPage = 3;
         static readonly Color Rule = new Color(.28f,.22f,.13f,.40f);
-        static readonly Color White = new Color(.98f,.95f,.84f);
         static readonly Color Shade = new Color(0,0,0,.24f);
-        static string Portrait(PassengerProfile profile) => "Ksiega/" + profile.Name;
         public bool Open { get; private set; }
         bool previousAudio, closing;
         float previousScale;
-        int selected;
+        // After the guests comes one more row, the notes.
+        int selected, page, notes;
         Texture2D paper;
         Texture2D[] photos;
-        GUIStyle heading, name, number, print, tab, notes, small, hint;
 
         public void Close()
         {
@@ -31,12 +26,15 @@ namespace Winda
             AudioListener.pause = previousAudio;
         }
 
-        public bool Handle()
+        public bool Handle(NightLog log)
         {
             bool g = Input.GetKeyDown(KeyCode.G);
             if (!Open)
             {
                 if (!g || Input.GetKeyDown(KeyCode.K)) return false;
+                // Open at the new notes. The first line only opens the shift.
+                if (log.Count < notes) notes = 0;
+                if (log.Count > Mathf.Max(1, notes)) selected = PassengerRoster.Sorted.Count;
                 previousScale = Time.timeScale;
                 previousAudio = AudioListener.pause;
                 Time.timeScale = 0f;
@@ -46,12 +44,18 @@ namespace Winda
             // Let the console take over only after restoring the old pause state.
             if (Input.GetKeyDown(KeyCode.K)) { Close(); return false; }
             if (g || closing || Input.GetKeyDown(KeyCode.Escape)) { Close(); return true; }
-            int count = TestPlan.Guests.Count;
+            int count = PassengerRoster.Sorted.Count + 1;
             if (Input.GetKeyDown(KeyCode.RightArrow) || Input.GetKeyDown(KeyCode.DownArrow))
-                selected = (selected + 1) % count;
+                Choose((selected + 1) % count);
             if (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.UpArrow))
-                selected = (selected + count - 1) % count;
+                Choose((selected + count - 1) % count);
             return true;
+        }
+
+        void Choose(int index)
+        {
+            selected = index;
+            if (index < PassengerRoster.Sorted.Count) page = index / PerPage;
         }
 
         public void Dispose()
@@ -60,43 +64,11 @@ namespace Winda
             if (paper) Object.Destroy(paper);
         }
 
-        public void Hint(NightShift shift)
-        {
-            if (Event.current.type != EventType.Repaint || !shift.Requesting && shift.Completed > 0) return;
-            if (hint == null) hint = Text(16, White, TextAnchor.MiddleCenter);
-            float scale = Mathf.Clamp(Screen.height / 900f, .8f, 1.8f);
-            hint.fontSize = Mathf.RoundToInt(16*scale);
-            Rect r = new Rect(Screen.width - 191*scale, 20*scale, 171*scale, 34*scale);
-            Fill(r, new Color(.04f,.035f,.023f,.74f));
-            GUI.Label(r,"[ G ]   Księga gości",hint);
-        }
-
-        static GUIStyle Text(int size, Color ink, TextAnchor anchor = TextAnchor.MiddleLeft, Font font = null)
-        {
-            var s = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = size, alignment = anchor, wordWrap = false, padding = new RectOffset()
-            };
-            if (font) s.font = font;
-            s.normal.textColor = ink;
-            return s;
-        }
-
         void Prepare()
         {
-            var serif = Resources.Load<Font>(FontPath);
-            heading = Text(58, Ink, TextAnchor.MiddleLeft, serif);
-            name = Text(36, Ink, TextAnchor.MiddleLeft, serif);
-            number = Text(38, Red, TextAnchor.MiddleCenter, serif);
-            print = Text(20, Ink, TextAnchor.UpperLeft);
-            print.wordWrap = true;
-            tab = Text(15, Red);
-            tab.fontStyle = FontStyle.Bold;
-            notes = Text(17, Blue);
-            small = Text(17, White, TextAnchor.MiddleCenter);
-            photos = new Texture2D[TestPlan.Guests.Count];
-            for (int i = 0; i < photos.Length; ++i)
-                photos[i] = Resources.Load<Texture2D>(Portrait(TestPlan.Guests[i]));
+            var profiles = PassengerRoster.Sorted;
+            photos = new Texture2D[profiles.Count];
+            for (int i = 0; i < photos.Length; ++i) photos[i] = Ui.Portrait(profiles[i].Name);
             paper = Pages();
         }
 
@@ -129,118 +101,136 @@ namespace Winda
             return texture;
         }
 
-        static void Fill(Rect area, Color color)
-        {
-            var old = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(area,Texture2D.whiteTexture);
-            GUI.color = old;
-        }
+        static void Head(Rect area, string line, TextAnchor anchor = TextAnchor.MiddleLeft) => Ui.Label(area,line,15,Ui.Red,anchor);
 
-        static void Photo(Texture2D photo, Rect frame)
-        {
-            Fill(new Rect(frame.x+2,frame.y+4,frame.width,frame.height), Shade);
-            Fill(frame, White);
-            if (photo) GUI.DrawTexture(new Rect(frame.x+4,frame.y+4,frame.width-8,frame.height-8),
-                photo,ScaleMode.ScaleAndCrop);
-        }
-
-        public void Draw(NightShift shift)
+        public void Draw(NightShift shift, NightLog log)
         {
             if (paper == null) Prepare();
-            var matrix = GUI.matrix;
             int depth = GUI.depth;
             GUI.depth = -110;
-            Fill(new Rect(0,0,Screen.width,Screen.height), new Color(.012f,.008f,.006f,.77f));
+            Ui.Space();
+            Ui.Fill(new Rect(0,0,Ui.Width,Ui.Height), new Color(.012f,.008f,.006f,.77f));
             float scale = Mathf.Min(Screen.width/(W+94f),Screen.height/(H+130f));
-            var pos = new Vector3((Screen.width-W*scale)/2f, (Screen.height-(H+42)*scale)/2f,0f);
-            GUI.matrix = Matrix4x4.TRS(pos,Quaternion.identity,new Vector3(scale,scale,1));
-            Fill(new Rect(-16,-9,W+40,H+44),Shade);
-            Fill(new Rect(-18,-16,W+36,H+40),new Color(.23f,.077f,.065f));
-            Fill(new Rect(-11,-9,W+22,H+25),new Color(.61f,.42f,.24f));
-            Fill(new Rect(-9,-7,W+18,H+21),new Color(.27f,.10f,.076f));
+            Ui.Space(new Vector2((Screen.width-W*scale)/2f, (Screen.height-(H+42)*scale)/2f), scale);
+            Ui.Fill(new Rect(-16,-9,W+40,H+44),Shade);
+            Ui.Fill(new Rect(-18,-16,W+36,H+40),new Color(.23f,.077f,.065f));
+            Ui.Fill(new Rect(-11,-9,W+22,H+25),new Color(.61f,.42f,.24f));
+            Ui.Fill(new Rect(-9,-7,W+18,H+21),new Color(.27f,.10f,.076f));
             for (int j=4;j>0;--j)
-                Fill(new Rect(-j,-1,W+2*j,H+1+j*2), j%2==1 ? Rule : new Color(.76f,.67f,.50f));
-            GUI.DrawTexture(new Rect(0,0,W,H),paper);
-            Fill(new Rect(482,-12,32,89),Shade);
-            Fill(new Rect(480,-14,31,86),Red);
-            Fill(new Rect(484,-14,1,86),new Color(.86f,.55f,.34f,.65f));
+                Ui.Fill(new Rect(-j,-1,W+2*j,H+1+j*2), j%2==1 ? Rule : new Color(.76f,.67f,.50f));
+            Ui.Fill(new Rect(0,0,W,H),Color.white,paper);
+            Ui.Fill(new Rect(482,-12,32,89),Shade);
+            Ui.Fill(new Rect(480,-14,31,86),Ui.Red);
+            Ui.Fill(new Rect(484,-14,1,86),new Color(.86f,.55f,.34f,.65f));
 
-            GUI.Label(new Rect(50,40,418,26),"RECEPCJA     /     NOCNA ZMIANA",tab);
-            GUI.Label(new Rect(48,70,460,80),"Księga gości",heading);
-            GUI.Label(new Rect(53,166,320,22),"SPIS MIESZKAŃCÓW",tab);
-            GUI.Label(new Rect(452,166,76,22),"PIĘTRO",tab);
-            Fill(new Rect(50,195,469,2),Red);
-            var profiles = TestPlan.Guests;
-            const int perPage = 3;
-            int first = selected / perPage * perPage;
-            for (int i=first;i<Mathf.Min(first+perPage,profiles.Count);++i)
+            Head(new Rect(50,40,418,26),"RECEPCJA     /     NOCNA ZMIANA");
+            Ui.Label(new Rect(48,66,460,80),"Księga gości",58,Ui.Print,TextAnchor.MiddleLeft,Ui.Serif);
+            Head(new Rect(53,158,320,22),"SPIS MIESZKAŃCÓW");
+            Head(new Rect(419,158,98,22),"POKÓJ",TextAnchor.MiddleRight);
+            Ui.Fill(new Rect(50,185,469,2),Ui.Red);
+            List(shift);
+            Notebook(log);
+            Head(new Rect(51,565,193,39),"GODZINA ZMIANY");
+            Ui.Label(new Rect(367,553,150,58),NightShift.Clock(shift.Minute),29,Ui.Print,TextAnchor.MiddleRight);
+            Ui.Fill(new Rect(50,611,469,1),Rule);
+            if (selected < PassengerRoster.Sorted.Count) Profile(PassengerRoster.Sorted[selected], shift);
+            else Notes(shift, log);
+
+            Ui.Label(new Rect(0,H+33,640,40),"Wybierz osobę z listy albo użyj strzałek.",17,Ui.Paper);
+            var close = new Rect(W-320,H+33,310,40);
+            Ui.Fill(close, close.Contains(Ui.Mouse) ? Ui.Red : Shade);
+            Ui.Label(close,"Zamknij księgę    [ G / Esc ]",17,Ui.Paper,TextAnchor.MiddleCenter);
+            if (Ui.Click(close)) closing = true;
+            Ui.Space();
+            GUI.depth = depth;
+        }
+
+        bool Row(Rect row, int index)
+        {
+            bool active = index == selected;
+            if (active || row.Contains(Ui.Mouse))
+                Ui.Fill(row, new Color(.45f,.23f,.13f,active ? .13f : .07f));
+            if (active) Ui.Fill(new Rect(row.x,row.y+1,4,row.height-2),Ui.Red);
+            Ui.Fill(new Rect(row.x,row.yMax,row.width,1),Rule);
+            return Ui.Click(row);
+        }
+
+        void List(NightShift shift)
+        {
+            var profiles = PassengerRoster.Sorted;
+            int first = page * PerPage;
+            for (int i=first;i<Mathf.Min(first+PerPage,profiles.Count);++i)
             {
                 var guest = profiles[i];
-                float y = 200 + (i-first)*111;
-                var row = new Rect(50,y,469,109);
-                bool active = i == selected;
-                if (active || row.Contains(Event.current.mousePosition))
-                    Fill(row, new Color(.45f,.23f,.13f,active ? .13f : .07f));
-                if (active) Fill(new Rect(50,y+1,4,107),Red);
-                Photo(photos[i],new Rect(66,y+15,66,79));
-                GUI.Label(new Rect(149,y+8,302,51),guest.Name,name);
-                GUI.Label(new Rect(150,y+58,307,31),shift.Note(guest.Id),notes);
-                GUI.Label(new Rect(450,y+20,66,62),guest.Home.ToString("00"),number);
-                Fill(new Rect(50,y+109,469,1),Rule);
-                if (GUI.Button(row,GUIContent.none,GUIStyle.none)) selected=i;
+                float y = 189 + (i-first)*101;
+                if (Row(new Rect(50,y,469,99),i)) selected = i;
+                float ink = shift.Drives(guest.Id) ? 1f : .5f;
+                Ui.Photo(new Rect(66,y+12,60,75),photos[i],ink);
+                Ui.Label(new Rect(145,y+8,302,46),guest.Name,35,Ui.Fade(Ui.Print,ink),TextAnchor.MiddleLeft,Ui.Serif);
+                Ui.Label(new Rect(146,y+53,307,31),shift.Note(guest.Id),17,Ui.Fade(Ui.Pen,shift.Drives(guest.Id) ? 1f : .65f));
+                Ui.Label(new Rect(417,y+18,98,62),guest.Room.ToString(),29,Ui.Fade(Ui.Red,ink),TextAnchor.MiddleRight);
             }
-            GUI.Label(new Rect(51,565,193,39),"GODZINA ZMIANY",tab);
-            GUI.Label(new Rect(407,550,110,62),NightShift.Clock(shift.Minute),name);
-            Fill(new Rect(50,611,469,1),Rule);
-            Profile(profiles[selected], shift);
+        }
 
-            if (profiles.Count > 1)
-                GUI.Label(new Rect(0,H+33,640,40),"Wybierz osobę z listy albo użyj strzałek.",small);
-            var close = new Rect(W-320,H+33,310,40);
-            Fill(close, close.Contains(Event.current.mousePosition) ? Red : Shade);
-            GUI.Label(close,"Zamknij księgę    [ G / Esc ]",small);
-            if (GUI.Button(close,GUIContent.none,GUIStyle.none)) closing = true;
-            GUI.matrix = matrix;
-            GUI.depth = depth;
+        void Notebook(NightLog log)
+        {
+            if (Row(new Rect(50,493,469,60),PassengerRoster.Sorted.Count)) selected = PassengerRoster.Sorted.Count;
+            Ui.Label(new Rect(68,493,330,60),"Zapiski z tej nocy",30,Ui.Pen,TextAnchor.MiddleLeft,Ui.Hand);
+            // A red number until the new lines are read.
+            int fresh = log.Count - notes;
+            Ui.Label(new Rect(367,493,148,60),fresh > 0 && notes > 0 ? "+" + fresh : log.Count.ToString(),32,
+                fresh > 0 && notes > 0 ? Ui.Red : Ui.Pen,TextAnchor.MiddleRight,Ui.Hand);
+        }
+
+        void Notes(NightShift shift, NightLog log)
+        {
+            notes = log.Count;
+            Head(new Rect(622,40,462,26),"OPERATOR WINDY     /     NOTATKI");
+            Ui.Fill(new Rect(622,78,462,1),Rule);
+            log.Draw(new Rect(626,98,458,506),27);
+            Ui.Fill(new Rect(622,611,462,1),Rule);
+            Ui.Label(new Rect(622,619,462,26),$"Kursy  ·  {shift.Completed}          Pomyłki  ·  {shift.Mistakes}",17,Ui.Pen);
         }
 
         void Profile(PassengerProfile profile, NightShift shift)
         {
-            GUI.Label(new Rect(622,40,420,26),$"KARTA GOŚCIA     /     {(selected+1):00}",tab);
-            Fill(new Rect(622,78,462,1),Rule);
-            var matrix = GUI.matrix;
-            GUIUtility.RotateAroundPivot(-2.2f,new Vector2(711,220));
-            Photo(photos[selected],new Rect(624,108,177,218));
+            Head(new Rect(622,40,420,26),$"KARTA GOŚCIA     /     {(selected+1):00}");
+            Ui.Fill(new Rect(622,78,462,1),Rule);
+            var matrix = Ui.Tilt(-2.2f,new Vector2(711,220));
+            Ui.Photo(new Rect(624,108,177,218),photos[selected]);
             GUI.matrix = matrix;
-            GUI.Label(new Rect(824,102,267,59),profile.Name,name);
-            GUI.Label(new Rect(826,164,258,23),$"MIESZKA NA PIĘTRZE  {profile.Home}",tab);
+            Ui.Label(new Rect(824,102,267,59),profile.Name,36,Ui.Print,TextAnchor.MiddleLeft,Ui.Serif);
+            Head(new Rect(826,164,258,23),$"POKÓJ {profile.Room}, PIĘTRO {profile.Home}");
             if (profile.Id == GuestId.Marian && shift.Marian != null)
             {
                 var state = shift.MarianState;
-                GUI.Label(new Rect(825,199,262,67),"72 lata, emerytowany fotograf.",print);
-                GUI.Label(new Rect(825,255,262,27),"Nastrój  ·  " + state.MoodText,notes);
-                GUI.Label(new Rect(825,284,262,27),"Zmęczenie  ·  " + state.FatigueText,notes);
-                GUI.Label(new Rect(825,313,262,27),"Wspólne kursy  ·  " + state.Trips,notes);
+                Paragraph(new Rect(825,197,262,60),"72 lata, emerytowany fotograf.");
+                Ui.Label(new Rect(825,255,262,27),"Nastrój  ·  " + state.MoodText,17,Ui.Pen);
+                Ui.Label(new Rect(825,284,262,27),"Zmęczenie  ·  " + state.FatigueText,17,Ui.Pen);
+                Ui.Label(new Rect(825,313,262,27),"Wspólne kursy  ·  " + state.Trips,17,Ui.Pen);
             }
-            else GUI.Label(new Rect(825,203,262,134),profile.Description,print);
-            Fill(new Rect(622,355,462,1),Rule);
-            GUI.Label(new Rect(622,373,462,26),"W KABINIE",tab);
-            GUI.Label(new Rect(622,411,462,83),profile.Habit,print);
-            GUI.Label(new Rect(622,507,462,26),"ZWYKŁE TRASY",tab);
-            GUI.Label(new Rect(622,545,462,80),profile.Routine,print);
+            else Paragraph(new Rect(825,201,262,134),profile.Description);
+            Ui.Fill(new Rect(622,355,462,1),Rule);
+            Head(new Rect(622,373,462,26),"W KABINIE");
+            Paragraph(new Rect(622,407,462,83),profile.Habit);
+            Head(new Rect(622,507,462,26),"ZWYKŁE TRASY");
+            Paragraph(new Rect(622,541,462,80),profile.Routine);
         }
+
+        static void Paragraph(Rect area, string line) => Ui.Label(area,line,20,Ui.Print,TextAnchor.UpperLeft,null,true);
 
 #if UNITY_EDITOR
         public static void CheckResources()
         {
-            if (!Resources.Load<Font>(FontPath)) throw new System.InvalidOperationException("Brak kroju pisma księgi.");
-            foreach (var guest in PassengerRoster.Sorted)
+            Ui.CheckResources();
+            foreach (string name in new[] { "Marian", "Helena", "Biznesmen", "Nieznany", "Kartka" })
             {
-                var photo = Resources.Load<Texture2D>(Portrait(guest));
+                var photo = Resources.Load<Texture2D>("Ksiega/" + name);
                 if (!photo || photo.width < 240 || photo.height < 300)
-                    throw new System.InvalidOperationException("Brak portretu gościa w księdze — " + guest.Name);
+                    throw new System.InvalidOperationException("Brak obrazu w Resources/Ksiega/" + name + ".");
             }
+            foreach (var guest in PassengerRoster.Sorted)
+                if (!Ui.Portrait(guest.Name)) throw new System.InvalidOperationException("Brak portretu gościa w księdze — " + guest.Name);
         }
 #endif
     }

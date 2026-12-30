@@ -86,7 +86,7 @@ namespace Winda
 
         void LateUpdate()
         {
-            if (station.AdminOpen) return;
+            if (station.Frozen) return;
             var cue = station.Business;
             // Hold the first step until the doors finish opening.
             bool waiting = station.Shift?.WaitingMan == true;

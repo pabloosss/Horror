@@ -126,6 +126,7 @@ namespace Winda
                 }
                 LiftChecks.CheckShift();
                 LiftChecks.CheckTestPlans();
+                LiftChecks.CheckCast();
                 LiftChecks.CheckHallEvents();
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckAvatar();

@@ -5,27 +5,41 @@
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.2.5f1) i wbudowanego renderera.
-2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play**, kliknij w okno **Game** i wybierz w menu **3 Rozpocznij zmianę**.
-3. Na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
+2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play**, kliknij w okno **Game** i wybierz w menu **4 Rozpocznij zmianę**.
+3. Na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**. Kto jedzie i na które piętro, przypomina [karta kursu](#karta-kursu) w lewym dolnym rogu.
 4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Marian wróci na kolejne kursy. Trasa **0 → 2 → 7 → 2 → 0** powtarza się.
 
 ## Menu
 
-Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętrach. Pozycje mają numery jak przyciski w kabinie. Wybierasz je myszą, strzałkami i **Enter** albo cyframi **0–3**. **K** z menu otwiera konsolę i od razu uruchamia wybraną próbę.
+Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętrach. Pozycje mają numery jak przyciski w kabinie. Wybierasz je myszą, strzałkami i **Enter** albo cyframi **0–4**. **K** z menu otwiera konsolę i od razu uruchamia wybraną próbę.
 
-**Opcje** · Głośność, czułość myszy, jasność i pełny ekran. **Ogranicz migotanie** wyłącza błysk aparatu Mariana i łagodzi zmiany światła w próbach 27, 29, 30 i 34. W próbie 34 ekran nadal dwukrotnie ciemnieje. Unity zapamiętuje ustawienia.
+**Pasażerowie** · Wybrany gość stoi w otwartej windzie na swoim piętrze, odzywa się jednym zdaniem i dalej zachowuje się jak w czasie zmiany. Obok widać, jak jeździ i co robi tej nocy. Przełącznik **dziś jeździ / w pokoju** (**Enter**, klik lub strzałki w bok) decyduje, kto wejdzie do windy. Przynajmniej jedna osoba musi jeździć. Cyfry **2**, **3** i **4** wołają gościa z tego piętra. Unity zapamiętuje wybór.
 
-**Pauza** · **Esc** w trakcie zmiany zatrzymuje grę i dźwięk. Stąd wrócisz do windy, opcji lub menu głównego.
+**Opcje** · Głośność, wielkość napisów, czułość myszy, jasność, [karta kursu](#karta-kursu) i pełny ekran. **Ogranicz migotanie** wyłącza błysk aparatu Mariana i łagodzi zmiany światła w próbach 27, 29, 30 i 34. W próbie 34 ekran nadal dwukrotnie ciemnieje. Unity zapamiętuje ustawienia.
+
+**Pauza** · **Esc** w trakcie zmiany zatrzymuje grę i dźwięk. Stąd wrócisz do windy, opcji lub menu głównego. Obok leży raport zmiany: godzina, kursy, pomyłki, miejsce pobytu każdego gościa i ostatnie zapiski.
 
 Żeby Play od razu zaczynał zmianę, w Inspektorze komponentu `LiftStation` wyłącz **Start With Menu**.
 
 ## Nocna zmiana
 
-**Marian jest jedynym stałym pasażerem.** Gra uruchamia próbę 24. W trakcie zmiany można też spotkać [Pająka](Pajak.md). Aby wrócić do pełnej obsady, w [TestEvent.cs](Assets/Code/TestEvent.cs) ustaw `MarianOnly = false` i ponownie uruchom Play.
+**Na początku jeździ tylko Marian.** Gra uruchamia wtedy próbę 24. Helenę i biznesmena włączysz w **menu → Pasażerowie**. Dowolny inny skład to zwykła nocna zmiana. Przy kursach Mariana można też spotkać [Pająka](Pajak.md).
 
-Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
+Zmiana zaczyna się o **22:00**. Na parterze czeka biznesmen, a jeśli dziś nie jeździ, pierwsza osoba z księgi. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a cel zostaje na karcie kursu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
 Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła) lub jedno z [ośmiu zdarzeń w kabinie](#zdarzenia-w-kabinie). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
+
+## Karta kursu
+
+Lewy dolny róg ekranu przypomina to, co operator i tak wie.
+
+- **Zdjęcie, imię i cel** · Karta podaje, o jakie piętro prosi pasażer, dokąd jedzie winda i czy przystanek był pomyłką. Przy wezwaniu zdjęcie jest niewywołane, bo do otwarcia drzwi nie wiadomo, kto czeka.
+- **Przyciski 0–7** · Świeci piętro, które trzeba wybrać, a potem cel jazdy. Strzałka pod spodem pokazuje położenie windy, czerwona lampka nad przyciskiem wezwanie.
+- **Zegar zmiany** · Minuta trwa dwie sekundy gry.
+
+W spokojnej jeździe karta przygasa. Przy lustrze znika, w czasie zdarzeń prawie jej nie widać. Przy otwartych drzwiach cel zostaje czytelny, żeby dało się szybko odjechać. W próbie 32 strzałka zjeżdża poza skalę, w 37 przyciski na karcie zapalają się razem z prawdziwymi, a w 72 zza zdjęcia Mariana wysuwa się drugie, niewywołane. Kartę wyłączysz w opcjach. Wtedy piętro przypomina krótki napis na dole.
+
+Napisy podają imię mówiącego. Podpowiedzi z klawiszami znikają po pierwszym kursie.
 
 ## Marian V3
 
@@ -35,15 +49,17 @@ Marian zapamiętuje wspólne kursy i pomyłki. Po 10 sekundach czekania raz przy
 
 ## Księga gości
 
-Wciśnij **G**, aby otworzyć kartę Mariana. Przy pełnej obsadzie możesz wybrać inny portret myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
+Wciśnij **G**, aby otworzyć księgę. Gościa lub **Zapiski z tej nocy** wybierzesz myszą albo strzałkami. **G** lub **Esc** zamyka księgę. Czytanie zatrzymuje ruch, zegar zmiany i dźwięk. **K** przechodzi wprost do konsoli.
 
-Lewa strona zawiera spis według piętra zamieszkania. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy. **G → Marian** pokazuje też nastrój, zmęczenie i liczbę zakończonych wspólnych kursów tej nocy.
+Lewa strona zawiera spis według piętra zamieszkania i numery pokoi. Przy nazwisku lub określeniu gościa widać aktualne miejsce pobytu i termin wezwania albo stan kursu. Kto dziś nie jeździ, jest wyblakły. Na prawej stronie znajdziesz portret, opis zachowania i zwykłe trasy. **G → Marian** pokazuje też nastrój, zmęczenie i liczbę zakończonych wspólnych kursów tej nocy.
 
-| Gość | Mieszka na piętrze | Jeździ też na | Powód wyjazdu |
+**Zapiski** · Operator zapisuje odręcznie, co go zaskoczyło i co opowiedział pasażer. Wiersz pojawia się dopiero, gdy naprawdę to zobaczył lub usłyszał: przy zdarzeniach w lustrze trzeba stać przy tafli, przy obrazach, lampach i spotkaniach z [Pająkiem](Pajak.md) patrzeć w ich stronę. Drapanie, kroki i pukanie słychać zawsze. Kto odjechał w połowie sceny, zapisze tylko jej początek. O nowym wpisie przypomina nad kartą kursu **Nowy zapisek w księdze**, a **G** otwiera wtedy od razu tę stronę. Zapiski dotyczą jednej zmiany.
+
+| Gość | Pokój i piętro | Jeździ też na | Powód wyjazdu |
 | --- | --- | --- | --- |
-| Marian | 2 | 0 i 7 | Odbiera klucze w recepcji, z góry fotografuje miasto. |
-| Helena | 3 | 0 i 5 | Pyta w recepcji o listy i odwiedza siostrę. |
-| Biznesmen | 4 | 0 i 6 | Dzwoni z recepcji i jeździ na spotkania. |
+| Marian | 212, piętro 2 | 0 i 7 | Odbiera klucze w recepcji, z góry fotografuje miasto. |
+| Helena | 302, piętro 3 | 0 i 5 | Pyta w recepcji o listy i odwiedza siostrę. |
+| Biznesmen | 404, piętro 4 | 0 i 6 | Dzwoni z recepcji i jeździ na spotkania. |
 
 Każdy gość wraca po wizycie na swoje piętro. Kolejny termin liczy się od chwili, gdy wysiądzie i zamkną się drzwi. Pobyt w recepcji trwa 10 minut czasu gry. Marian spędza w pokoju 31 minut i na górze 16, Helena odpowiednio 38 i 22, a biznesmen 27 i 19. Minuta na zegarze to dwie sekundy gry. Pusta winda skraca przerwę do kolejnego wezwania.
 
@@ -53,7 +69,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 **[K → Pająk](Pajak.md)** otwiera 32 spotkania, 54 animacje, 16 efektów dźwiękowych i podgląd zachowania. Wejście do tego panelu znajdziesz u Mariana oraz w widoku wszystkich prób.
 
-**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
+**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Lista pokazuje próby 24–26 tych gości, którzy dziś jeżdżą, a **00** przy każdym składzie poza samym Marianem. Zmienisz go w **menu → Pasażerowie**. Opis próby w lewym górnym rogu widać tylko po wybraniu jej z konsoli. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
 | --- | --- |
@@ -65,7 +81,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 40, 44–74 Pająk | [Lista spotkań z instrukcjami](Pajak.md). W 48 sprawdź reakcję na spojrzenie, w 58 naśladowanie Mariana, a w 74 chwyt przy wyjściu. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
-| 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |
+| 00 Nowa nocna zmiana | Zwykła zmiana z gośćmi wybranymi w menu. |
 
 ### 24 Marian · panel ręczny
 
@@ -141,14 +157,14 @@ Licznik pokazuje średnią liczbę FPS, średni czas klatki i P95 za ostatnią p
 | Prawy przycisk myszy i ruch myszy | Rozejrzyj się po kabinie. |
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi. |
 | T | Sprawdź gest z zegarkiem w trakcie kursu biznesmena. |
-| G | Otwórz księgę gości. |
+| G | Otwórz księgę gości i zapiski. |
 | Esc | Zatrzymaj grę i otwórz pauzę. |
 
 ## Głosy gości
 
 **Pierwszy kurs próby 24** · Marian odtwarza [nagranie ElevenLabs](Assets/Resources/Audio/Marian/marian_01.mp3) z ręcznie dopasowaną mimiką. Działa również bez głosu systemowego. To jedyne nagranie Mariana. V3 dodaje 18 tekstów z numerami **13–30**.
 
-**Pierwszy kurs biznesmena przy pełnej obsadzie** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
+**Pierwszy kurs biznesmena** · Po wejściu na parterze pasażer mówi „Dobry wieczór. Na czwarte, proszę”. Gra odtwarza [biz_01.mp3](Assets/Resources/Audio/biz_01.mp3) z oryginalną pauzą. Ta kwestia działa również bez zainstalowanego głosu Windows. Aby jej posłuchać, włącz go w **menu → Pasażerowie**, wybierz **K → 26 Biznesmen** i poczekaj, aż pasażer zajmie miejsce. **Backspace** powtarza próbę.
 
 **Kwestie bez własnych nagrań** · Po wejściu usłyszysz prośbę o piętro. Po błędnym przystanku biznesmen powtórzy cel, a przy wyjściu pożegna się. Gra czyta ten sam tekst, który widzisz w napisach. Głos pochodzi od pasażera w kabinie. Otwarcie konsoli zatrzymuje dźwięk.
 

@@ -72,11 +72,19 @@ namespace Winda
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
         readonly GuestBook book = new GuestBook();
+        readonly RideCard card = new RideCard();
+        readonly NightLog log = new NightLog();
         readonly System.Collections.Generic.List<MirrorActor> actors = new System.Collections.Generic.List<MirrorActor>();
         GameMenu menu;
         TitleRide title;
+        readonly GuestStage stage = new GuestStage();
+        readonly System.Collections.Generic.HashSet<GuestId> greeted = new System.Collections.Generic.HashSet<GuestId>();
+        bool silent;
         HallEvents halls;
         public bool AdminOpen => console.Open || book.Open || menu != null && menu.Open;
+        // On the passenger page of the menu a guest stands in the lift and lives on.
+        bool Presenting => menu != null && menu.Front && Shift != null;
+        internal bool Frozen => AdminOpen && !Presenting;
         MarianPassenger marian;
         CabinMirror mirror;
         CabinFlicker fixture;
@@ -114,6 +122,7 @@ namespace Winda
         bool businessReady;
         HelenaCue cue;
         HelenaPassenger helenaPassenger;
+        bool helenaMissing;
         PassengerVoice helenaVoice;
         public bool HelenaActive => cue != null && cue.Active;
         bool AtStop => motion.State == LiftMotion.Phase.Open || motion.State == LiftMotion.Phase.Closed;
@@ -139,12 +148,9 @@ namespace Winda
                 enabled = false;
                 return;
             }
-            if (TestPlan.MarianOnly)
-            {
-                // This child normally builds the businessman's rig and audio in its later Awake.
-                var passenger = cabin.GetComponentInChildren<BusinessPassenger>();
-                if (passenger) passenger.gameObject.SetActive(false);
-            }
+            // The businessman builds his rig and audio in his own Awake. It waits until he is invited.
+            guest = cabin.GetComponentInChildren<BusinessPassenger>(true);
+            if (guest) guest.gameObject.SetActive(false);
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             initialPosition = cabin.localPosition;
             initialRotation = eyes.transform.localRotation;
@@ -166,21 +172,7 @@ namespace Winda
         {
             mirror = mirrorGlass.GetComponent<CabinMirror>();
             fixture = new CabinFlicker(cabin);
-            if (!TestPlan.MarianOnly)
-            {
-                guest = cabin.GetComponentInChildren<BusinessPassenger>();
-                businessReady = guest && guest.isActiveAndEnabled;
-                if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i model.", this);
-
-                if (!mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready())
-                    Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
-                else
-                {
-                    helenaPassenger = new HelenaPassenger(cabin, mirror);
-                    helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
-                    cue = new HelenaCue();
-                }
-            }
+            Cast.Load();
             if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
                 marian = new MarianPassenger(cabin, mirror, this);
             else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, FBX, klipy i teksturę.", this);
@@ -192,7 +184,39 @@ namespace Winda
             GameSettings.Load(eyes);
             menu = new GameMenu(eyes);
             if (startWithMenu) OpenTitle();
-            else StartShift();
+            else
+            {
+                console.Default();
+                StartShift();
+            }
+        }
+
+        // Models other than Marian are built the first time somebody needs them.
+        bool Invite(GuestId id)
+        {
+            if (id == GuestId.Marian) return marian != null;
+            if (id == GuestId.Helena)
+            {
+                if (helenaPassenger == null && !helenaMissing)
+                {
+                    helenaMissing = !mirror || !mirror.isActiveAndEnabled || mirror.Viewer != eyes || !HelenaPassenger.Ready();
+                    if (helenaMissing) Debug.LogWarning("Sprawdź lustro, modele i animacje Heleny. Winda działa bez pasażerki.", this);
+                    else
+                    {
+                        helenaPassenger = new HelenaPassenger(cabin, mirror);
+                        helenaVoice = new PassengerVoice(helenaPassenger.VoiceAnchor, true);
+                    }
+                }
+                if (helenaPassenger != null && cue == null) cue = new HelenaCue();
+                return helenaPassenger != null;
+            }
+            if (!businessReady && guest && !guest.gameObject.activeSelf)
+            {
+                guest.gameObject.SetActive(true);
+                businessReady = guest.isActiveAndEnabled;
+            }
+            if (!businessReady) Debug.LogWarning("Winda działa bez biznesmena. Sprawdź komponent i model.", this);
+            return businessReady;
         }
 
         public bool CorridorsReady()
@@ -206,14 +230,35 @@ namespace Winda
         // The empty lift keeps riding behind the main menu.
         void OpenTitle()
         {
+            MarianPanel.Begin(false);
+            stage.Clear();
+            Present(null);
+            TestEvent = TestEvent.None;
+            menu.OpenFront();
+        }
+
+        // Puts one guest into the lift behind the menu. Without a guest the empty lift rides on.
+        void Present(PassengerProfile who)
+        {
             Rewind();
             fixture.Reset();
             marian?.Hide();
-            TestEvent = TestEvent.None;
-            Shift = null;
-            MarianPanel.Begin(false);
-            title = new TitleRide(motion);
-            menu.OpenFront();
+            if (who == null || !Invite(who.Id))
+            {
+                title = new TitleRide(motion);
+                return;
+            }
+            Shift = GuestStage.Ahead(motion, who.Id, Business, cue);
+            if (who.Id == GuestId.Helena) helenaPassenger.Present();
+            // Everybody introduces himself once. Later he only waits.
+            silent = !greeted.Add(who.Id);
+            if (silent)
+            {
+                Shift.Marian?.TakeLine(Shift);
+                Business.TakeLine(Shift);
+            }
+            ApplyPose();
+            Panel(-1, true);
         }
 
         void Quit()
@@ -232,14 +277,22 @@ namespace Winda
             fixture.Reset();
             marian?.Hide();
             TestEvent = TestPlan.ForStation(requested);
-            Shift = TestPlan.Begin(TestEvent, motion, Business, cue, businessReady, marian != null);
-            if (Shift == null && !TestPlan.MarianOnly && (businessReady || cue != null || marian != null))
+            bool man = Comes(GuestId.Businessman), woman = Comes(GuestId.Helena);
+            Shift = TestPlan.Begin(TestEvent, motion, Business, woman ? cue : null, man, marian != null);
+            if (Shift == null)
             {
                 if (TestEvent != TestEvent.None)
+                {
                     Debug.LogWarning("Brak pasażera do próby. Uruchamiam zwykłą zmianę.", this);
-                TestEvent = TestEvent.None;
-                Shift = new NightShift(motion, businessReady ? Business : null, cue,
-                    new System.Random(), hasMarian: marian != null);
+                    TestEvent = TestEvent.None;
+                    man = Comes(GuestId.Businessman);
+                    woman = Comes(GuestId.Helena);
+                }
+                // Marian also takes over when the chosen guests have no model.
+                bool photographer = marian != null && (Cast.Rides(GuestId.Marian) || !man && !woman);
+                if (man || woman || photographer)
+                    Shift = new NightShift(motion, man ? Business : null, woman ? cue : null,
+                        new System.Random(), hasMarian: photographer);
             }
             console.Spider.Director = Shift?.Spider;
             MarianPanel.Begin(TestEvent == TestEvent.MarianRide && Shift != null);
@@ -250,6 +303,15 @@ namespace Winda
                 ApplyPose();
                 spider.Warm(TestEvent);
             }
+            card.Clear();
+            log.Begin(Shift);
+        }
+
+        // Does this test or tonight's shift need the guest?
+        bool Comes(GuestId id)
+        {
+            bool own = TestEvent == (id == GuestId.Helena ? TestEvent.HelenaRide : TestEvent.SuitRide);
+            return (own || TestEvent == TestEvent.None && Cast.Rides(id)) && Invite(id);
         }
 
         public bool Ready()
@@ -300,6 +362,7 @@ namespace Winda
 
         void BeginTest(TestEvent id)
         {
+            stage.Clear();
             Rewind();
             StartShift(id);
         }
@@ -349,7 +412,15 @@ namespace Winda
                 }
                 return true;
             }
-            switch (menu.Handle())
+            var action = menu.Handle();
+            if (menu.Front && stage.Tick(menu.Guest, Time.unscaledDeltaTime))
+            {
+                Present(stage.Guest);
+                fixture.Apply(1f, true);
+            }
+            menu.Shade = stage.Dark;
+            menu.Speech = Presenting && !silent && stage.Dark == 0f && stage.Guest == menu.Guest && Shift.Speaking ? Shift.Request(false) : null;
+            switch (action)
             {
                 case GameMenu.Action.Start:
                     menu.Close();
@@ -366,7 +437,15 @@ namespace Winda
                     Quit();
                     return true;
             }
-            if (title == null) return true;
+            if (Presenting)
+            {
+                // The guest starts to speak when the lamp is back.
+                if (stage.Dark < .5f) Shift.Tick(Time.deltaTime, previewGesture: true);
+                Panel(-1);
+                FrameGuest();
+                return true;
+            }
+            if (title == null || !menu.Front) return true;
             title.Tick(Time.deltaTime);
             halls?.Tick(Time.deltaTime, title.Waiting, motion, false, TestEvent.None, paintingChance, 0);
             yaw = title.Yaw;
@@ -381,7 +460,7 @@ namespace Winda
         {
             spider?.Audition();
             if (MenuOpen()) return;
-            if (!console.Open && (book.Open || Shift != null) && book.Handle()) return;
+            if (!console.Open && (book.Open || Shift != null) && book.Handle(log)) return;
             if (console.Handle(out var selected))
             {
                 if (selected.HasValue) BeginTest(selected.Value);
@@ -389,7 +468,7 @@ namespace Winda
             }
             if (Input.GetKeyDown(KeyCode.Escape))
             {
-                menu.OpenPause();
+                menu.OpenPause(Shift, log);
                 return;
             }
             if (marian != null && marian.PreviewingVoice) return;
@@ -437,6 +516,11 @@ namespace Winda
                 if (limit != spider.DoorLimit) ApplyPose();
                 var hallTest = Shift.Spider.Reserved ? Shift.Spider.Kind : TestEvent;
                 halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, hallTest, paintingChance, darkChance);
+                float light = fixture.Level * (1f - Mathf.Max(effects.Shade, spider.Shade));
+                card.Tick(Shift, log, lookingAtMirror, light, Time.deltaTime);
+                var omen = Omen;
+                bool watching = lookingAtMirror || Vector3.Dot(eyes.transform.forward, (omen.Point - eyes.transform.position).normalized) > .8f;
+                log.Tick(Shift, omen, MirrorFocused, watching, console.Spider.Seen, Time.deltaTime);
             }
             else Look(clickGlass);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
@@ -463,10 +547,10 @@ namespace Winda
                 previewing = false;
                 ApplyView();
             }
-            if (AdminOpen) return;
+            if (Frozen) return;
             marian?.Pose(Shift);
             if (HelenaActive) helenaPassenger.Pose(cue, motion, Shift);
-            helenaVoice?.Tick(cue, Shift);
+            if (!Presenting || !silent) helenaVoice?.Tick(cue, Shift);
         }
 
         void OnGUI()
@@ -479,7 +563,7 @@ namespace Winda
             }
             if (book.Open)
             {
-                book.Draw(Shift);
+                book.Draw(Shift, log);
                 return;
             }
             if (!AdminOpen && Event.current.type == EventType.Repaint)
@@ -499,9 +583,8 @@ namespace Winda
             {
                 if (Shift != null)
                 {
-                    prompt.Draw(Shift, motion, MirrorFocused, marian?.SpiderLine);
-                    if (!console.Performance.Overlay && !lookingAtMirror && (TestEvent == TestEvent.None || TestPlan.MarianOnly))
-                        book.Hint(Shift);
+                    card.Draw(Shift);
+                    prompt.Draw(Shift, motion, MirrorFocused, card.Visible, marian?.SpiderLine);
                 }
             }
             console.Draw(Shift?.Requesting == true);
@@ -546,6 +629,7 @@ namespace Winda
             book.Dispose();
             marian?.Dispose();
             helenaPassenger?.Dispose();
+            Ui.Dispose();
         }
 
         public void FaceDoors()
@@ -593,6 +677,21 @@ namespace Winda
             eyes.transform.localPosition = player ? player.AlignView(origin, aim) : origin;
             eyes.transform.localRotation = aim;
             eyes.fieldOfView = fov;
+        }
+
+        // Every guest on the passenger page stands in the same place, so the camera never moves.
+        // The doors of his floor stay open between the page and him.
+        static readonly Vector3 StageEye = new Vector3(.55f, 1.5f, -1.2f), StageAim = new Vector3(.85f, 1.13f, .2f);
+        const float StageFov = 57f;
+
+        void FrameGuest()
+        {
+            viewReady = false;
+            float side = Mathf.Atan((2f * GameMenu.StageCentre - 1f) * Mathf.Tan(.5f * StageFov * Mathf.Deg2Rad) * eyes.aspect) * Mathf.Rad2Deg;
+            var aim = Quaternion.LookRotation(StageAim - StageEye) * Quaternion.Euler(0f, -side, 0f);
+            eyes.transform.localPosition = player ? player.AlignView(StageEye, aim) : StageEye;
+            eyes.transform.localRotation = aim;
+            eyes.fieldOfView = StageFov;
         }
 
         void ApplyView()

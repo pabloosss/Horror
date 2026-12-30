@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using System.Linq;
 
 namespace Winda
 {
@@ -21,11 +20,9 @@ namespace Winda
 
     public static class TestPlan
     {
-        // Set to false to restore the normal shift, all console entries and guest cards.
-        public static readonly bool MarianOnly = true;
-        public static readonly IReadOnlyList<PassengerProfile> Guests = MarianOnly
-            ? new[] { PassengerRoster.Sorted.Single(p => p.Id == GuestId.Marian) }
-            : PassengerRoster.Sorted;
+        // The night with Marian alone runs as test 24. The menu can add the other guests, see Cast.
+        public static bool MarianOnly => Cast.Riding == Cast.MarianAlone;
+        public static IReadOnlyList<PassengerProfile> Guests => Cast.Guests;
 
         public static TestEvent ForStation(TestEvent requested) =>
             MarianOnly && !WithMarian(requested) ? TestEvent.MarianRide : requested;

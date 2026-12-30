@@ -19,6 +19,8 @@ namespace Winda
         Color emission, diffuse;
         float intensity, level = 1f;
         internal AudioClip Arc => arc;
+        // Light of the lamp, 1 when it burns steadily.
+        internal float Level => level;
 
         public CabinFlicker(Transform cabin)
         {

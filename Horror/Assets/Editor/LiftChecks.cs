@@ -337,15 +337,6 @@ namespace Winda
                 (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
-            if (TestPlan.MarianOnly
-                ? TestPlan.Guests.Count != 1 || TestPlan.Guests[0].Id != GuestId.Marian
-                : TestPlan.Guests != PassengerRoster.Sorted)
-                throw new InvalidOperationException("Nieprawidłowa obsada w konsoli lub księdze gości.");
-            foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
-                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly && id < TestEvent.MirrorFlicker
-                    ? TestEvent.MarianRide : id))
-                    throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
-
             CheckSpider();
             CheckPacing();
             // Keep validating every route, even when the station only offers Marian.
@@ -534,6 +525,10 @@ namespace Winda
             if (id == TestEvent.SpiderPry) Check(caught && reopened);
             if (id == TestEvent.SpiderPassenger) Check(yielding >= 1.29f && yielding < 1.31f + dt && settle == 1f);
         }
+
+        // Uses internal classes of the game, so the code lives in CastChecks.
+        [MenuItem("Hotel/Sprawdź pasażerów i zapiski")]
+        public static void CheckCast() => CastChecks.Run();
 
         static void CheckPacing()
         {
