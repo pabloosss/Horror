@@ -28,6 +28,8 @@ Pokaz gestu z panelu ustawia szerszy kadr. Jeżeli trwa wypowiedź, wybrany gest
 
 Kolejność przycisków w [MarianPanel.cs](Assets/Code/MarianPanel.cs) odpowiada numerom gestów 1–15. Wspólny zegar steruje obiema postaciami przy rozdzieleniu odbicia. Ręczne suwaki twarzy zachowują pierwszeństwo. Podczas zwykłego postoju przerwa od końca gestu do kolejnego losowanego ruchu trwa 12,4–18,4 s. Reakcja na operatora, wybór piętra i hamowanie mają pierwszeństwo.
 
+Głowa zatrzymuje się kilka stopni przed rozmówcą, a resztę kąta przejmują oczy. Ruszają pierwsze i trzymają cel, kiedy głowa się kołysze (`Toward` w MarianPassenger, `hold` w MarianFace). Sąsiednie głoski łączą się w jeden ruch żuchwy na sylabę, a wargi stykają się dokładnie na „b”, „p” i „m” (`Articulate` w MarianSpeech).
+
 Kwestia 01 ma ręcznie ustawione czasy ruchu ust. Wysokość i natężenie głosu zmieniają wyraz twarzy i ruch głowy. Pozostałe teksty korzystają z lokalnego głosu Windows lub napisów do czasu dodania kolejnych plików. Gesty kaszlu, chrząknięcia i westchnienia pozostają bez osobnych nagrań.
 
 ## Kontrola po imporcie w Unity

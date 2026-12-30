@@ -18,20 +18,6 @@ namespace Winda
                 Close = close; Open = open; Round = round; Wide = wide;
                 Teeth = teeth; Tongue = tongue; Strength = 1f;
             }
-
-            public static Mouth Blend(Mouth a, Mouth b, float t, float gain)
-            {
-                float v = gain * t, u = gain - v;
-                return new Mouth
-                {
-                    // Quiet pressure build-up before p/b still needs a full lip seal.
-                    Close = Mathf.Min(1f, 1.65f * gain) * Mathf.Lerp(a.Close, b.Close, t),
-                    Open = u * a.Open + v * b.Open,
-                    Round = u * a.Round + v * b.Round, Wide = u * a.Wide + v * b.Wide,
-                    Teeth = u * a.Teeth + v * b.Teeth, Tongue = u * a.Tongue + v * b.Tongue,
-                    Strength = u * a.Strength + v * b.Strength
-                };
-            }
         }
 
         // Times in seconds, measured on the first ElevenLabs take. Lip contacts
@@ -57,17 +43,72 @@ namespace Winda
                 case ' ': return default;
                 case 'm': case 'b': case 'p': return new Mouth(close: 1f);
                 case 'w': case 'f': return new Mouth(teeth: .9f);
-                case 'o': case 'ą': return new Mouth(round: .84f);
+                case 'o': case 'ą': return new Mouth(open: .12f, round: .84f);
                 case 'u': case 'ó': case 'ł': return new Mouth(round: .66f);
-                case 'a': return new Mouth(open: .78f);
-                case 'ę': case 'e': return new Mouth(open: .38f, wide: .44f);
-                case 'y': case 'i': case 'j': return new Mouth(open: .13f, wide: .74f);
+                case 'a': return new Mouth(open: .96f);
+                case 'ę': case 'e': return new Mouth(open: .52f, wide: .44f);
+                case 'y': case 'i': case 'j': return new Mouth(open: .2f, wide: .74f);
                 case 'ś': case 'ć': case 'ż': case 'ź': return new Mouth(round: .32f, teeth: .22f);
                 case 's': case 'z': case 'c': return new Mouth(wide: .27f, teeth: .37f);
                 case 'd': case 't': case 'r': case 'l': case 'n': case 'ń':
                     return new Mouth(open: .17f, tongue: .56f);
-                default: return new Mouth(open: .21f);
+                default: return new Mouth(open: .26f);
             }
+        }
+
+        // How strongly a sound shapes the jaw, and for how long. Vowels carry the
+        // syllable. The tongue does most of the work of d, t, r, l and n.
+        static (float pull, float spread) Reach(char sound)
+        {
+            if ("aąeęiouóyjł".IndexOf(sound) >= 0) return (1f, .074f);
+            if (sound == ' ') return (.85f, .062f);
+            return "sśzźżcć".IndexOf(sound) >= 0 ? (.55f, .052f) : (.34f, .046f);
+        }
+
+        // Neighbouring sounds share the mouth. The next vowel already forms
+        // during the consonant before it, so the jaw swings once per syllable
+        // instead of snapping shut between letters. Lip and tooth contacts keep
+        // their exact moments.
+        static Mouth Articulate(float t, float gain)
+        {
+            const float window = .24f;
+            float open = 0f, round = 0f, wide = 0f, teeth = 0f, total = .30f, voiced = 0f;
+            float seal = 0f, bite = 0f, tongue = 0f;
+            foreach (var key in keys)
+            {
+                float d = key.time - t;
+                if (d < -window) continue;
+                if (d > window) break;
+                var shape = Shape(key.sound);
+                var (pull, spread) = Reach(key.sound);
+                // Lips and jaw prepare earlier than they let go.
+                float x = d / (spread * (d > 0f ? 1.24f : .92f));
+                float weight = pull * Mathf.Exp(-x * x);
+                total += weight;
+                if (key.sound != ' ') voiced += weight;
+                open += weight * shape.Open;
+                round += weight * shape.Round;
+                wide += weight * shape.Wide;
+                float touch = Mathf.Max(0f, Mathf.Abs(d) - .012f) / .036f;
+                touch = Mathf.Exp(-touch * touch);
+                seal = Mathf.Max(seal, shape.Close * touch);
+                if (shape.Teeth > .5f) bite = Mathf.Max(bite, shape.Teeth * touch);
+                else teeth += weight * shape.Teeth;
+                float tip = d / .047f;
+                tongue = Mathf.Max(tongue, shape.Tongue * Mathf.Exp(-tip * tip));
+            }
+            float scale = 1.14f * gain / total, free = 1f - seal;
+            return new Mouth
+            {
+                // Quiet pressure build-up before p/b still needs a full lip seal.
+                Close = Mathf.Min(1f, 1.65f * gain) * seal,
+                Open = scale * open * free * (1f - .7f * bite),
+                Round = scale * round * (1f - .45f * seal),
+                Wide = scale * wide * (1f - .6f * seal),
+                Teeth = Mathf.Max(gain * bite, scale * teeth) * free,
+                Tongue = gain * tongue * free,
+                Strength = gain * Mathf.Clamp01(1.3f * voiced)
+            };
         }
 
         // Placeholder timing in seconds, also used to distribute the letters of
@@ -322,11 +363,11 @@ namespace Winda
             if (t >= keys[keys.Length-1].time) { Stop(); return; }
             int next = 1;
             while (next < keys.Length - 1 && keys[next].time < t) ++next;
-            var a = keys[next - 1];
-            var b = keys[next];
-            float mix = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a.time, b.time, t));
-            if (a.sound == ' ' && b.sound == ' ') Pitch = Intensity = 0f;
-            Current = Mouth.Blend(Shape(a.sound), Shape(b.sound), mix, gain);
+            bool pause = keys[next - 1].sound == ' ' && keys[next].sound == ' ';
+            if (pause) Pitch = Intensity = 0f;
+            // The last sound fades out before the keys end.
+            gain *= Mathf.SmoothStep(0f, 1f, (keys[keys.Length - 1].time - t) / .09f);
+            Current = Articulate(t, gain);
         }
 
 #if UNITY_EDITOR

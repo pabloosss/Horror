@@ -12,7 +12,7 @@ Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma w�
 
 **V2 używana w grze** · [Projekt Blendera](Meshy/MarianV2/MarianV2.blend) · [Podgląd](Meshy/MarianV2/Podglad.jpg) · [Źródłowy FBX](Meshy/MarianV2/Zrodlo.fbx) · [Sylwetka](Meshy/MarianV2/Sylwetka.png) · [Portret](Meshy/MarianV2/Portret.png) · [Edycja, eksport i testy](../Horror/MarianV2.md)
 
-Model i szkielet pobrano raz. Łącznie 21 kredytów Meshy. Geometria twarzy, mimika, przemiana i ruchy obu wersji powstają lokalnie.
+Model i szkielet pobrano raz. Łącznie 21 kredytów Meshy. Geometria twarzy, mimika, przemiana i ruchy obu wersji powstają lokalnie. Głowę V2 buduje z portretu [marian_glowa](Animacje/marian_glowa), a [marian_v2.py](Animacje/marian_v2.py) łączy ją z ciałem ze skanu.
 
 | Etap w Meshy | Identyfikator zadania V2 |
 | --- | --- |

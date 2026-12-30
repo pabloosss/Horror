@@ -9,8 +9,8 @@ def portable(path, texture):
     def clone(n):
         node=encode_bin.FBXElem(n.id)
         for t,v in zip(n.props_type,n.props):
-            if chr(t)=='S' and v.replace(b'\\',b'/').endswith(b'/'+texture):
-                v=texture
+            if chr(t)=='S' and v.replace(b'\\',b'/').endswith((b'/'+texture,b'.blend')):
+                v=v.replace(b'\\',b'/').rsplit(b'/',1)[-1]
             getattr(node,'add_'+kinds[chr(t)])(v)
         node.elems.extend(clone(e) for e in n.elems)
         return node

@@ -17,7 +17,7 @@ ModelImporter:
   meshes:
     globalScale: 1
     importBlendShapes: 1
-    weldVertices: 0
+    weldVertices: 1
     useFileUnits: 1
     useFileScale: 1
     maxBonesPerVertex: 4

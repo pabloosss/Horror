@@ -53,7 +53,7 @@ namespace Winda
             this.station = station;
             this.mirror = mirror;
             this.cabin = cabin;
-            material = new Material(Resources.Load<Shader>(ShaderPath));
+            material = MarianFace.Dress(Resources.Load<Shader>(ShaderPath), Human);
             real = new Figure(cabin, Human, material);
             voice = new PassengerVoice(real.Head, marian: true);
             shadow = new ContactShadow(cabin);
@@ -391,7 +391,7 @@ namespace Winda
         {
             readonly GameObject model;
             readonly AnimationClip enter, idle, exit;
-            readonly Transform eyes, axis, neck, cabin, chest;
+            readonly Transform eyes, axis, crown, neck, cabin, chest;
             readonly Transform leftShoulder, rightShoulder, arm, hand;
             readonly MarianFace face;
             readonly MarianCameraV2 camera;
@@ -429,8 +429,7 @@ namespace Winda
             public static bool Valid(string path)
             {
                 var source = Resources.Load<GameObject>(path);
-                if (!source || !Resources.Load<Texture2D>(path + "_Kolor") ||
-                    !Resources.Load<Texture2D>(path + "_Twarz")) return false;
+                if (!source || !MarianFace.Valid(path)) return false;
                 var skin = source.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (!skin || !skin.sharedMesh || skin.bones.Length < 20 || !MarianFace.Valid(skin.sharedMesh)) return false;
                 foreach (string mark in new[] { "Sole", "Forward", "Vertical", "LeftFoot", "RightFoot",
@@ -473,6 +472,7 @@ namespace Winda
                 Head = Joint(model, "Head");
                 eyes = Joint(model, "EyeCentre");
                 axis = Joint(model, "EyeAxis");
+                crown = Joint(model, "EyeUp");
                 var clips = Resources.LoadAll<AnimationClip>(path);
                 enter = Clip(clips, "Wejscie", NightShift.MarianDuration);
                 idle = Clip(clips, "Postoj", 6f);
@@ -494,7 +494,7 @@ namespace Winda
                     rest[i] = joints[i].localPosition;
                     rotations[i] = joints[i].localRotation;
                 }
-                face = new MarianFace(skin, path, joints, reflection);
+                face = new MarianFace(skin, joints, reflection);
                 neckPosition = neck.localPosition;
                 gestures = new MarianIdle(body);
                 posture = new MarianBody(joints, Left, Right);
@@ -536,6 +536,18 @@ namespace Winda
                 Head.rotation = Quaternion.AngleAxis(angle, side) * Head.rotation;
             }
 
+            // How far the pupils must travel to meet a point, as a share of
+            // their range: 25° to a side, 17.5° up and 19° down.
+            Vector2 Toward(Vector3 point)
+            {
+                var ahead = (axis.position - eyes.position).normalized;
+                var up = (crown.position - eyes.position).normalized;
+                var way = (point - eyes.position).normalized;
+                float side = Mathf.Atan2(Vector3.Dot(way, Vector3.Cross(ahead, up)), Vector3.Dot(way, ahead));
+                float rise = Mathf.Asin(Mathf.Clamp(Vector3.Dot(way, up), -1f, 1f));
+                return new Vector2(side / 25f, rise / (rise > 0f ? 17.5f : 19f)) * Mathf.Rad2Deg;
+            }
+
             public void Sample(Phase phase, float t, float settle, Vector3 target, Gesture pose,
                                float shot = -1f, int trip = 0)
             {
@@ -557,8 +569,14 @@ namespace Winda
                 gestures.Sample(pose.id, pose.age, target, fade);
                 hands.Sample(pose.id, pose.age, fade, pose.number, target, pose.key);
                 hands.Rest(t, pose.nerves, pose.rest * (1f - settle), cabin.up);
+                // The eyes arrive before the head and leave with it.
+                float person = Mathf.Clamp01(Mathf.Max(2.4f * pose.turn, gestures.Contact));
+                float glass = Mathf.Clamp01(2.4f * pose.mirrorLook);
+                float hold = riding && shot < 0f ? Mathf.Max(person, glass) * (1f - settle) : 0f;
+                var contact = hold > 0f ? Toward(glass > person ? pose.glass : target) : Vector2.zero;
                 face.Sample(t, trip, camera.Squint, pose.lookDown, pose.turn, pose.concern, gestures,
-                    pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY, pose.stare);
+                    pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY, pose.stare,
+                    contact, hold);
                 posture.Swallow(cabin.up, face.Swallow);
                 if (pose.stare)
                     MirrorActor.FaceViewer(neck, Head, eyes, axis, pose.glass);
@@ -623,7 +641,7 @@ namespace Winda
         public static void Check(Transform stage)
         {
             if (!Ready()) throw new System.InvalidOperationException("Sprawdź modele, tekstury i klipy Mariana.");
-            var preview = new Material(Resources.Load<Shader>(ShaderPath));
+            var preview = MarianFace.Dress(Resources.Load<Shader>(ShaderPath), Human);
             Figure guest = null, reflection = null;
             try
             {

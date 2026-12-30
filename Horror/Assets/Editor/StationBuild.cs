@@ -72,11 +72,17 @@ namespace Winda
                 if (found != 1) throw new InvalidOperationException("W scenie powinna być jedna winda.");
                 if (passengers != 1) throw new InvalidOperationException("Dodaj jednego biznesmena do kabiny.");
                 if (mirrors != 1) throw new InvalidOperationException("W kabinie powinno być jedno lustro.");
-                var portrait = Resources.Load<Texture2D>("Marian/MarianV2_Twarz");
-                if (!portrait || portrait.width < 1024 || portrait.height < 1024 ||
-                    portrait.mipmapCount < 2 || !portrait.ignoreMipmapLimit ||
-                    portrait.filterMode != FilterMode.Trilinear || portrait.anisoLevel < 8)
-                    throw new InvalidOperationException("Sprawdź rozdzielczość, mipmapy i filtrację portretu Mariana.");
+                foreach (var (name, width, height) in new[] { ("Kolor", 2048, 2048), ("Twarz", 2048, 2048),
+                    ("Relief", 2048, 2048), ("Negatyw", 1024, 1024), ("Wstawki", 1024, 512), ("Wlosy", 2048, 1024) })
+                {
+                    var texture = Resources.Load<Texture2D>("Marian/MarianV2_" + name);
+                    if (!texture || texture.width < width || texture.height < height ||
+                        texture.mipmapCount < 2 || texture.filterMode != FilterMode.Trilinear || texture.anisoLevel < 4)
+                        throw new InvalidOperationException("Sprawdź rozdzielczość, mipmapy i filtrację tekstury MarianV2_" + name + ".");
+                }
+                var relief = AssetImporter.GetAtPath("Assets/Resources/Marian/MarianV2_Relief.png") as TextureImporter;
+                if (!relief || relief.textureType != TextureImporterType.NormalMap)
+                    throw new InvalidOperationException("W imporcie MarianV2_Relief.png ustaw Texture Type: Normal map.");
                 // Unity below 6000.5 mixes imported and calculated normals here.
                 // Every expression then shows the bare triangles of the skin.
                 var face = AssetImporter.GetAtPath("Assets/Resources/Marian/MarianV2.fbx") as ModelImporter;

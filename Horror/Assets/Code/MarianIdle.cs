@@ -12,7 +12,8 @@ namespace Winda
         readonly Transform[,] fingers = new Transform[4, 3];
         Motion motion;
 
-        public float Smile, Blink, Open, BrowUp, Frown, GazeY, GazeX;
+        // Contact is the share of the look that belongs to the operator's eyes.
+        public float Smile, Blink, Open, BrowUp, Frown, GazeY, GazeX, Contact;
 
         public MarianIdle(Transform model)
         {
@@ -47,7 +48,7 @@ namespace Winda
             little = fingers[3, 0];
         }
 
-        void Neutral() => Smile = Blink = Open = BrowUp = Frown = GazeX = GazeY = 0f;
+        void Neutral() => Smile = Blink = Open = BrowUp = Frown = GazeX = GazeY = Contact = 0f;
 
         public void Sample(int id, float u, Vector3 viewer, float weight)
         {
@@ -134,8 +135,7 @@ namespace Winda
                     aim = Quaternion.RotateTowards(Quaternion.identity, aim, 42f);
                     neck.rotation = Quaternion.Slerp(Quaternion.identity, aim, .4f * look) * neck.rotation;
                     head.rotation = Quaternion.Slerp(Quaternion.identity, aim, .6f * look) * head.rotation;
-                    GazeX = Mathf.Clamp(2f * Vector3.Dot(side, toPlayer.normalized), -1f, 1f)
-                          * Pulse(u, 0f, .13f, .23f, .71f);
+                    Contact = Pulse(u, 0f, .13f, 1.52f, 1.98f);
                     GazeY = (.21f * look - .67f * Pulse(u, 1.45f, 1.67f, 1.98f, 2.5f));
                     BrowUp = .48f * Pulse(u, .08f, .45f, .66f, 1.35f);
                     Smile = .43f * Pulse(u, .45f, 1.04f, 1.49f, 2.26f);
@@ -143,7 +143,7 @@ namespace Winda
                     break;
             }
             Smile *= weight; Blink *= weight; Open *= weight;
-            BrowUp *= weight; Frown *= weight; GazeY *= weight; GazeX *= weight;
+            BrowUp *= weight; Frown *= weight; GazeY *= weight; GazeX *= weight; Contact *= weight;
         }
 
         static float Ease(float t, float length) => Mathf.SmoothStep(0f, 1f, t / length);

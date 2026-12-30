@@ -6,7 +6,7 @@
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 15 gestów i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki i intonację nagrania.
 
-**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 47 994 trójkąty i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
 
 [Wzór głowy dla nowych postaci](Horror/MarianV2.md#wzór-dla-kolejnej-postaci) pozwala przenieść samą głowę z kompletem ruchów do innego pliku Blendera. W próbie 24 porównaj **K → Twarz → Neutralna twarz** i **Przywróć mimikę** przy tej samej pozycji kamery.
 
@@ -16,7 +16,7 @@
 
 Aby podłączyć kolejnego pasażera z parą gotowych modeli, dodaj [MirrorActor](Horror/Assets/Code/MirrorActor.cs) na wspólnym rodzicu obu modeli pod kabiną. Włącz **Flicker Only**, wybierz **Passenger** i przypisz **In Cabin** oraz **In Mirror**. Oba modele muszą mieć zgodny szkielet, skalę i unikalne nazwy kości, w tym `Neck`, `Head`, `EyeCentre` i `EyeAxis`. Model odbicia powinien zawierać tylko elementy wizualne. Komponent kopiuje pozę po animacji gościa, przed renderowaniem lustra.
 
-![Marian V2 w Blenderze](Modele/Meshy/MarianV2/Podglad.jpg)
+![Marian V2 w świetle windy](Modele/Meshy/MarianV2/Podglad.jpg)
 
 [MarianPassenger](Horror/Assets/Code/MarianPassenger.cs) próbkuje postoje i przejścia z FBX. Podczas postoju zostają oddech i zmiany podparcia. Kod nakłada na szkielet sprawdzanie aparatu prawą ręką, ruch barków i spojrzenie w stronę drzwi. Kolejność i odstępy zależą od kursu. Prośba, pomyłka, ruszenie i długie czekanie mają własne reakcje. Otwarcie drzwi na właściwym piętrze płynnie sprowadza szkielet do pierwszej klatki wyjścia.
 

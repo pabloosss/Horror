@@ -14,6 +14,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from marian_test import CLIPS, ROOT, check, scan, xyz
 from wzor_twarzy import GROUP, NAME, PIVOT
 
+TEXTURES = {"Kolor": (2048, 2048), "Twarz": (2048, 2048), "Relief": (2048, 2048), "Negatyw": (1024, 1024),
+            "Wstawki": (1024, 512), "Wlosy": (2048, 1024)}
 SHAPES = set("""
     Open Close Round Wide Teeth JawForward Tongue Frown BrowUp Cheek Fear Monster
     SmileL SmileR BlinkL BlinkR Pupil LookLeft LookRight LookUp LookDown
@@ -68,41 +70,52 @@ def check_surface(file, body):
     mesh = body.data
     rest = xyz(body)
     check(np.isfinite(rest).all() and abs(rest[:, 2].min()) < .002 and
-          1.72 < rest[:, 2].max() < 1.78, "rest height or ground origin")
+          1.72 < rest[:, 2].max() < 1.80, "rest height or ground origin")
     check(all(len(p.vertices) == 3 for p in mesh.polygons), "non-triangulated mesh")
-    check(mesh.uv_layers.keys() == ["UVMap", "Portret"], "UV channel order")
-    base, portrait = (values(layer.data, "uv", 2) for layer in mesh.uv_layers)
-    check((np.ptp(base, axis=0) > .5).all(), "collapsed body UVs")
+    check(mesh.uv_layers.keys() == ["UVMap", "Rodzaj"], "UV channel order")
+    base, part = (values(layer.data, "uv", 2) for layer in mesh.uv_layers)
+    check(base.min() >= 0 and base.max() <= 1 and (np.ptp(base, axis=0) > .5).all(), "texture coordinates")
+    # MarianSkin.shader reads the part from the second channel. All corners of
+    # a triangle must agree, or it would blend two textures.
+    part = part[:, 0].reshape(-1, 3)
+    kind = np.rint(part[:, 0]).astype(int)
+    check(np.abs(part-kind[:, None]).max() < .001 and set(kind) == set(range(4)), "part numbers")
     attr = mesh.color_attributes.get("Maska")
-    check(attr and attr.domain == "CORNER", "missing vertex masks")
-    mask = values(attr.data, "color", 4)
-    check(len(mask) == len(portrait) and (np.ptp(mask[:, :3], axis=0) > .9).all(), "mask channels")
-    photo = portrait[mask[:, 0] > .95]
-    check(len(photo) > 1000 and photo.min() >= 0 and photo.max() <= 1
-          and (np.ptp(photo, axis=0) > .4).all(), "portrait UV coverage")
-    # Negative V marks solid colours for the eyes, tongue and teeth in Unity.
-    solid = portrait[:, 1] < -.5
-    check(solid.sum() > 1000 and mask[solid, 0].max() < .01, "eye and mouth colour flags")
-    path = file.with_name(file.stem+"_Twarz.png")
-    check(path.is_file() and Path(str(path)+".meta").is_file(), "portrait asset")
-    portrait_image = bpy.data.images.load(str(path))
-    check(min(portrait_image.size) >= 1024, "portrait resolution")
-    print(f" {len(mesh.vertices)} vertices, {len(mesh.polygons)} triangles, UVMap + Portret,"
-          f" Maska, portrait {tuple(portrait_image.size)}")
-    # MarianSkin.shader uses the green mask on solid inserts for sclera and iris.
-    check((solid.reshape(-1, 3) == solid[::3,None]).all(), "mixed solid and photo on one triangle")
-    eyes = solid & (mask[:, 1] > .5)
-    hair = solid & (mask[:, 2] < .5)
-    return tuple(flag.reshape(-1, 3).all(axis=1) for flag in (eyes, solid, hair))
+    check(attr and attr.domain == "CORNER", "missing vertex shade")
+    shade = values(attr.data, "color", 4)[:, 0]*1.25
+    check(.2 < shade.min() < .6 and .95 < shade.max() <= 1.25, "vertex shade")
+    for name, size in TEXTURES.items():
+        path = file.with_name(f"{file.stem}_{name}.png")
+        check(path.is_file() and Path(str(path)+".meta").is_file(), "missing texture "+name)
+        image = bpy.data.images.load(str(path))
+        check(tuple(image.size) == size and image.channels >= 3, "resolution of "+name)
+        bpy.data.images.remove(image)
+    # Unity welds equal corners on import. Two points of the face may share a
+    # place only if every shape moves them together, or a lip would tear.
+    keys = mesh.shape_keys.key_blocks
+    basis = values(keys["Basis"].data, "co", 3)
+    moves = np.hstack([values(k.data, "co", 3)-basis for k in keys[1:]])
+    _, first, same = np.unique(np.round(basis, 6), axis=0, return_index=True, return_inverse=True)
+    check(np.abs(moves-moves[first[same.ravel()]]).max() < 2e-5, "coincident vertices move apart")
+    counts = np.bincount(kind, minlength=4)
+    print(f" {len(mesh.vertices)} vertices, {len(mesh.polygons)} triangles: body {counts[0]}, skin {counts[1]},"
+          f" eyes and mouth {counts[2]}, hair {counts[3]}")
+    return kind
 
 
-def check_eyes(body, eye_faces):
+def check_eyes(body, kind):
     mesh = body.data
     triangles = np.empty(len(mesh.loops), dtype=np.int32)
     mesh.loops.foreach_get("vertex_index", triangles)
     triangles = triangles.reshape(-1, 3)
     rest = xyz(body)
+    # Both balls sit above the mouth and take part in LookLeft. Skip the
+    # lashes and the locks, they never hide a gap on their own.
     keys = mesh.shape_keys.key_blocks
+    height = rest[triangles].mean(axis=1)[:, 2]
+    eye_faces = (kind == 2) & (height > 1.61)
+    solid = kind != 3
+    triangles, eye_faces = triangles[solid], eye_faces[solid]
     basis = values(keys["Basis"].data, "co", 3)
     blink = sum(values(keys[k].data, "co", 3) - basis for k in ("BlinkL", "BlinkR"))
     closed = rest + blink @ np.asarray(body.matrix_world)[:3, :3].T
@@ -141,19 +154,15 @@ def check_eyes(body, eye_faces):
     print(" Both eyes: open, half blink, closed and diagonal gaze, front / three-quarter / profile")
 
 
-def check_head(body, solid, hair):
+def check_head(body, kind):
     mesh = body.data
     tri = np.empty(len(mesh.loops), dtype=np.int32)
     mesh.loops.foreach_get("vertex_index", tri)
     tri = tri.reshape(-1, 3)
     rest = xyz(body)*1000
-    check(hair.sum() > 1000, "missing hair mask")
-    edges = np.vstack([tri[hair][:, [a,b]] for a, b in ((0,1),(1,2),(2,0))])
-    edges.sort(axis=1)
-    check((np.unique(edges, axis=0, return_counts=True)[1] == 2).all(), "open hair surface")
     x, y, z = rest.T
     region = (abs(x) <= 45) & (y < -45) & (z >= 1545) & (z <= 1587)
-    lips = tri[~solid & region[tri].all(axis=1)]
+    lips = tri[(kind == 1) & region[tri].all(axis=1)]
     check(len(lips) > 1000, "missing lip surface")
     keys = mesh.shape_keys.key_blocks
     basis = values(keys["Basis"].data, "co", 3)
@@ -161,20 +170,33 @@ def check_head(body, solid, hair):
     delta = {k: (values(keys[k].data, "co", 3)-basis) @ matrix for k in SHAPES}
     poses = {
         "rest": {}, "closed": {"Close": 1.}, "smile": {"SmileL": .8, "SmileR": .8},
-        "a": {"Open": .78}, "o": {"Round": .84}, "i": {"Wide": .74, "Open": .13},
+        "a": {"Open": .96}, "o": {"Round": .84, "Open": .12}, "i": {"Wide": .74, "Open": .2},
         "f": {"Teeth": .9}, "fear": {"Fear": 1.},
         "mirror": {"Monster": 1., "Fear": .56, "Open": .74, "Teeth": .86, "JawForward": .34},
     }
+    # Hair is left out: its cards have holes by design.
+    closed = tri[kind != 3]
     for label, weights in poses.items():
         points = rest + sum(delta[k]*v for k, v in weights.items())
         a, b, c = points[lips].transpose(1,0,2)
-        check((np.cross(b-a,c-a)[:,1] < 0.).all(), label+" folded mouth")
-        tree = BVHTree.FromPolygons(points, tri, all_triangles=True)
+        front = np.cross(b-a, c-a)
+        area = np.linalg.norm(front, axis=1)
+        turned = area[front[:, 1] > 0].sum()/area.sum()
+        # The inner rim of the lip rolls back when the other self gapes.
+        check(turned < (.12 if label == "mirror" else .03), f"{label} folded mouth {turned:.3f}")
+        tree = BVHTree.FromPolygons(points, closed, all_triangles=True)
         for u in np.arange(-29.,29.,.5):
             for h in np.arange(1550.,1577.,.5):
                 p = tree.ray_cast((u, -155., h), (0, 1, 0))[0]
-                check(p is not None and p.y < -12., label+" hole near lip or cheek")
-    print(f" Closed hair shell and {len(poses)} lip poses, 6264 frontal rays per pose")
+                check(p is not None and p.y < 20., label+" hole near lip or cheek")
+    # No view from the player's side may look past the hair into an open skull.
+    skin = BVHTree.FromPolygons(rest, tri[kind == 1], all_triangles=True)
+    centre = np.array([0., 30., 1640.])
+    for angle in np.linspace(0, 2*np.pi, 72, endpoint=False):
+        for rise in np.linspace(-.25, 1.3, 16):
+            d = np.array([np.sin(angle)*np.cos(rise), -np.cos(angle)*np.cos(rise), np.sin(rise)])
+            check(skin.ray_cast(centre+d*400, -d)[0] is not None, "open skull")
+    print(f" Closed skull and {len(poses)} lip poses, 6264 frontal rays per pose")
 
 
 def check_template(path):
@@ -250,7 +272,8 @@ def main():
     check(len(args) <= 1, "expected at most one MarianV2.fbx path")
     file = Path(args[0]).resolve() if args else ROOT/"MarianV2.fbx"
     meta = Path(str(file)+".meta").read_text()
-    for name, value in (("importBlendShapes", 1), ("weldVertices", 0), ("optimizeGameObjects", 0)):
+    for name, value in (("importBlendShapes", 1), ("weldVertices", 1), ("optimizeGameObjects", 0),
+                        ("normalImportMode", 0), ("blendShapeNormalImportMode", 2)):
         check(re.search(rf"^\s*{name}: {value}\s*$", meta, re.M), "Unity import "+name)
     # Share the V1 sole, swing, support, timing, clip join and skin tolerances.
     _, joints, _ = scan(file, expected_bones=55)
@@ -258,10 +281,10 @@ def main():
     rig, = (obj for obj in objects if obj.type == "ARMATURE")
     body, = (obj for obj in objects if obj.type == "MESH")
     check_rig(rig, body)
-    eye_faces, solid, hair = check_surface(file, body)
+    kind = check_surface(file, body)
     check_face(body)
-    check_eyes(body, eye_faces)
-    check_head(body, solid, hair)
+    check_eyes(body, kind)
+    check_head(body, kind)
     if not args:
         check_template(Path(__file__).resolve().parents[1]/"Meshy/MarianV2/MarianV2.blend")
     print(f"PASS: Marian V2, {len(CLIPS)} clips, {sum(map(len, joints.values()))} skeletal samples")

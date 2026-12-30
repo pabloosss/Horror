@@ -27,7 +27,8 @@ def scan(file, expected_bones=59):
     for key in ["animationType","importAnimation"]:
         check(re.search(r"^\s*"+key+r": 1\s*$",t,re.M),f"{file}: missing Legacy animation import")
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.ops.import_scene.fbx(filepath=str(file),use_anim=True,anim_offset=0.0,use_image_search=False)
+    bpy.ops.import_scene.fbx(filepath=str(file),use_anim=True,anim_offset=0.0,use_image_search=False,
+                             colors_type='LINEAR')  # raw values, like Unity
     sc=bpy.context.scene
     fps=sc.render.fps/sc.render.fps_base
     check(abs(fps-30)<.001,f"{file} {fps} fps")

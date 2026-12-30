@@ -12,6 +12,29 @@ namespace Winda
             PassengerFaceRig.Valid(mesh) && mesh.HasVertexAttribute(VertexAttribute.Color) &&
             mesh.HasVertexAttribute(VertexAttribute.TexCoord1);
 
+        // One material dresses the whole figure. TexCoord1.x of the mesh tells
+        // the shader which part it draws: clothes, skin, eyes with mouth, or hair.
+        static readonly (string slot, string file)[] Textures =
+        {
+            ("_MainTex", "_Kolor"), ("_Skin", "_Twarz"), ("_SkinDark", "_Negatyw"),
+            ("_Relief", "_Relief"), ("_Inserts", "_Wstawki"), ("_Hair", "_Wlosy")
+        };
+
+        public static bool Valid(string path)
+        {
+            foreach (var texture in Textures)
+                if (!Resources.Load<Texture2D>(path + texture.file)) return false;
+            return true;
+        }
+
+        public static Material Dress(Shader shader, string path)
+        {
+            var material = new Material(shader);
+            foreach (var texture in Textures)
+                material.SetTexture(texture.slot, Resources.Load<Texture2D>(path + texture.file));
+            return material;
+        }
+
         readonly PassengerFaceRig rig;
         readonly SkinnedMeshRenderer skin;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
@@ -22,14 +45,11 @@ namespace Winda
         bool revealed, neutral;
         static readonly int Amount = Shader.PropertyToID("_Monster");
 
-        public MarianFace(SkinnedMeshRenderer skin, string path, Transform[] bones, bool reflection)
+        public MarianFace(SkinnedMeshRenderer skin, Transform[] bones, bool reflection)
         {
             this.skin = skin;
             this.reflection = reflection;
             rig = new PassengerFaceRig(skin);
-            block.SetTexture("_MainTex", Resources.Load<Texture2D>(path + "_Kolor"));
-            block.SetTexture("_Portrait", Resources.Load<Texture2D>(path + "_Twarz"));
-            skin.SetPropertyBlock(block);
             foreach (var bone in bones)
             {
                 string name = bone.name;
@@ -88,12 +108,22 @@ namespace Winda
             return Mathf.Max(Mathf.Max(a, b), Mathf.Max(c, extra));
         }
 
+        // Even a steady look jumps by about a degree, roughly once a second.
+        static float Flick(float t, float seed)
+        {
+            float Mark(float n) => Mathf.Repeat(Mathf.Sin(12.9898f * n + seed) * 437.585f, 2f) - 1f;
+            float beat = t / .94f + .3f * Mathf.Sin(1.7f * t + seed);
+            float index = Mathf.Floor(beat);
+            return Mathf.Lerp(Mark(index - 1f), Mark(index), Mathf.SmoothStep(0f, 1f, 22f * (beat - index)));
+        }
+
         // All timing is absolute so the expression can be resampled on a frozen
         // frame or applied to two renderers with independent manual overrides.
         public void Sample(float t, int trip, float squint, float downward, float attention,
                            float concern, MarianIdle idle, MarianMood mood = MarianMood.Thoughtful,
                            float fatigue = 0f, float inhale = 0f, float rest = 0f,
-                           float gazeX = 0f, float gazeY = 0f, bool stare = false)
+                           float gazeX = 0f, float gazeY = 0f, bool stare = false,
+                           Vector2 target = default, float hold = 0f)
         {
             if (neutral)
             {
@@ -128,18 +158,30 @@ namespace Winda
                 + .10f * energy - .17f * pitch + .085f * downward + .12f * Swallow);
             float left = Mathf.Max(lid, Lids(time, tired, nervous));
             float right = Mathf.Max(lid, Lids(time - .011f, tired, nervous));
-            Drive("BlinkL", stare ? 0f : Mathf.Max(squint, Mathf.Max(left * human, idle.Blink)));
-            Drive("BlinkR", stare ? 0f : Mathf.Max(right * human, idle.Blink));
+            left = Mathf.Max(left * human, idle.Blink);
+            right = Mathf.Max(right * human, idle.Blink);
 
             float follow = 1f - .8f * Mathf.Max(attention, squint);
             float glance = Pulse(Mathf.Repeat(time, 11.6f), 2.1f, 2.22f, 2.93f, 3.04f);
             float back = Pulse(Mathf.Repeat(time, 11.6f), 5.86f, 5.97f, 6.42f, 6.58f);
             float side = gazeX + idle.GazeX + follow * (.42f * glance - .26f * back);
             float height = gazeY + idle.GazeY - .86f * downward + follow * (.09f * glance - .13f * back);
+            // The head stops a few degrees short of the person it turns to. The
+            // eyes cover the rest and stay on the target while the head sways.
+            side = Mathf.Lerp(side, target.x + .05f * Flick(t, 1.3f), hold);
+            height = Mathf.Lerp(height, target.y + .04f * Flick(t, 4.1f), hold);
             // Keep automatic diagonal glances inside the eye's useful range.
             // Panel sliders may still test the full travel on either axis.
             float scale = Mathf.Max(1f, Mathf.Sqrt(side * side + height * height));
-            rig.Gaze(Get("GazeX", stare ? 0f : side / scale), Get("GazeY", stare ? 0f : height / scale));
+            side = Get("GazeX", stare ? 0f : side / scale);
+            height = Get("GazeY", stare ? 0f : height / scale);
+            if (height > 0f) height *= 1f - Mathf.Min(left, right);
+            rig.Gaze(side, height);
+            // A downward look already lowers the upper lid. Subtract that part
+            // of the way, or a blink would push the lid below the lower one.
+            float way = 1f - .27f * Mathf.Clamp01(-height);
+            rig.Set("BlinkL", way * Get("BlinkL", stare ? 0f : Mathf.Max(squint, left)));
+            rig.Set("BlinkR", way * Get("BlinkR", stare ? 0f : right));
             float pupil = .25f + .035f * Mathf.Sin(time * (12f * Mathf.PI / 23.2f)) + .065f * energy;
             Drive("Pupil", stare ? .92f : pupil + .56f * monster);
 
