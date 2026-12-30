@@ -12,6 +12,14 @@ namespace Winda
         double elapsed, distance, ramp, travelSeconds;
         double hold, downSeconds, downRamp, turn;
         const double BasementPause = 1.48;
+        bool snag;
+        internal const float PryDuration = 2.6f;
+        internal void StartAt(int floor)
+        {
+            if (State != Phase.Open || floor < 0 || floor >= count) throw new ArgumentOutOfRangeException(nameof(floor));
+            origin = Target = Current = floor;
+            Height = (float)(floor * spacing);
+        }
         internal float DepartureSeconds => (float)elapsed;
         double RideTime => elapsed - hold - doorSeconds;
         bool Descending => downSeconds > 0 && RideTime < downSeconds;
@@ -84,6 +92,7 @@ namespace Winda
         public bool Select(int floor)
         {
             if ((State != Phase.Open && State != Phase.Closed) || floor < 0 || floor >= count) return false;
+            snag = false;
             turn = downSeconds = hold = 0;
             if (floor == Current)
             {
@@ -121,9 +130,18 @@ namespace Winda
 
         internal void HoldDoors(float seconds) => hold = seconds;
 
+        // Both cabin and shaft leaves meet the hands, spring back and close.
+        // The extra time belongs to Closing, never to the motion of the car.
+        internal void CatchDoors()
+        {
+            snag = true;
+            hold = Math.Max(0, PryDuration - doorSeconds);
+        }
+
         public bool CloseAtStop()
         {
             if (State != Phase.Open) return false;
+            snag = false;
             origin = Target = Current;
             elapsed = travelSeconds = turn = downSeconds = hold = 0;
             State = Phase.Closing;
@@ -137,6 +155,14 @@ namespace Winda
             if (State == Phase.Open || State == Phase.Closed || !(dt > 0)) return;
             // One clock for the whole trip preserves time across phase boundaries.
             elapsed += dt;
+            if (snag && elapsed < hold + doorSeconds)
+            {
+                double p = elapsed / (hold + doorSeconds);
+                DoorOpen = p < .33 ? 1f - .84f * Ease(p / .33) :
+                    p < .63 ? .16f + .32f * Ease((p - .33) / .30) :
+                    p < .74 ? .48f : .48f * Ease((1 - p) / .26);
+                return;
+            }
             if (elapsed < hold) return;
             if (elapsed < hold + doorSeconds)
             {

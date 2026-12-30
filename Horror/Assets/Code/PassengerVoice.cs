@@ -16,6 +16,7 @@ namespace Winda
         readonly AudioClip greeting;
         readonly bool marian;
         bool interrupted;
+        string warning;
 #if WINDOWS_SPEECH
         readonly bool female;
         readonly string speaker;
@@ -76,7 +77,7 @@ namespace Winda
             else { Stop(); MarianSpeech.Begin(line); }
         }
 
-        public void Tick(BusinessCue cue, NightShift shift)
+        public void Tick(BusinessCue cue, NightShift shift, string spiderLine = null)
         {
             if (!cue.Active || shift == null) { Stop(); return; }
             if (marian && shift.Scare.Is(TestEvent.BehindYou) && shift.Scare.Progress >= RideScares.SilenceAt)
@@ -88,6 +89,15 @@ namespace Winda
             interrupted = false;
             if (marian) MarianSpeech.Tick();
             var line = cue.TakeLine(shift) ?? (marian ? cue.TakeSmallTalk(shift) : null);
+            // Consume a reminder falling inside the warning, so it cannot
+            // arrive late. Stop also invalidates a pending Windows worker.
+            if (marian && warning != spiderLine)
+            {
+                Stop();
+                warning = spiderLine;
+                line = spiderLine ?? line;
+            }
+            else if (warning != null) line = null;
             var recording = Recording(line);
             if (recording)
             {
@@ -108,7 +118,7 @@ namespace Winda
                 if (Recording(request)) prepared = request;
                 else Prepare(request);
             }
-            Speak(line, shift.Speaking || shift.WaitingReminder || shift.SayingThanks ||
+            Speak(line, warning != null || shift.Speaking || shift.WaitingReminder || shift.SayingThanks ||
                 (marian && shift.SmallTalk != null));
 #else
             if (marian && line != null) MarianSpeech.Begin(line);
@@ -205,6 +215,7 @@ namespace Winda
 
         public void Stop()
         {
+            warning = null;
             if (marian) MarianSpeech.Stop();
 #if WINDOWS_SPEECH
             spoke = false;

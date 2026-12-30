@@ -21,7 +21,7 @@ Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętra
 
 ## Nocna zmiana
 
-**Teraz jeździ tylko Marian.** Gra uruchamia próbę 24. Księga i konsola pokazują tylko jego. Aby wrócić do pełnej obsady, w [TestEvent.cs](Assets/Code/TestEvent.cs) ustaw `MarianOnly = false` i ponownie uruchom Play.
+**Marian jest jedynym stałym pasażerem.** Gra uruchamia próbę 24. W trakcie zmiany można też spotkać [Pająka](Pajak.md). Aby wrócić do pełnej obsady, w [TestEvent.cs](Assets/Code/TestEvent.cs) ustaw `MarianOnly = false` i ponownie uruchom Play.
 
 Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
@@ -51,6 +51,8 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
+**[K → Pająk](Pajak.md)** otwiera 32 spotkania, 54 animacje, 16 efektów dźwiękowych i podgląd zachowania. Wejście do tego panelu znajdziesz u Mariana oraz w widoku wszystkich prób.
+
 **K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
@@ -60,6 +62,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 28 Żywe obrazy | Kursy Mariana. Na każdym postoju obraz zmienia się i rusza. |
 | 29 Gasnący korytarz | Kursy Mariana. Na każdym postoju gasną lampy i ktoś podchodzi do windy. |
 | 30–37 Zdarzenia w kabinie | [Osiem osobnych prób](#zdarzenia-w-kabinie) z Marianem na trasie 0 → 2. |
+| 40, 44–74 Pająk | [Lista spotkań z instrukcjami](Pajak.md). W 48 sprawdź reakcję na spojrzenie, w 58 naśladowanie Mariana, a w 74 chwyt przy wyjściu. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |

@@ -333,7 +333,7 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
-            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count ||
+            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count + SpiderDirector.Count ||
                 (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
@@ -346,6 +346,7 @@ namespace Winda
                     ? TestEvent.MarianRide : id))
                     throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
 
+            CheckSpider();
             CheckPacing();
             // Keep validating every route, even when the station only offers Marian.
             foreach (int fps in new[] { 24, 60, 144 })
@@ -443,6 +444,95 @@ namespace Winda
                 }
             }
             Debug.Log("Sprawdzono kursy trojga gości, przypomnienie Mariana, pomyłki, migotanie oraz próby 30–37.");
+        }
+
+        [MenuItem("Hotel/Sprawdź spotkania z Pająkiem")]
+        public static void CheckSpider()
+        {
+            if (SpiderCatalog.Count != 32) throw new InvalidOperationException("Sprawdź liczbę prób Pająka.");
+            for (int i = 0; i < SpiderCatalog.Count; ++i)
+            {
+                var id = SpiderCatalog.Event(i);
+                if (!Enum.IsDefined(typeof(TestEvent),id) || SpiderCatalog.Index(id) != i ||
+                    TestPlan.ForStation(id) != id || string.IsNullOrEmpty(SpiderCatalog.Hint(id)))
+                    throw new InvalidOperationException($"Brak próby Pająka {(int)id} w konsoli.");
+                foreach (int fps in new[] { 24, 60, 144 })
+                {
+                    SpiderTrip(id,fps,false);
+                    SpiderTrip(id,fps,true);
+                }
+            }
+            Debug.Log("Sprawdzono 32 próby Pająka, pomyłki i powrót do jazdy przy 24, 60 i 144 FPS.");
+        }
+
+        static void SpiderTrip(TestEvent id, int fps, bool mistake)
+        {
+            var lift = new LiftMotion(Count,Spacing,1f,2f);
+            var night = TestPlan.Begin(id,lift,null,null,false);
+            var brain = night.Spider;
+            int trips = id == TestEvent.SpiderCloser ? 4 : 1;
+            float dt = 1f/fps, wait = 0, yielding = 0, settle = 0;
+            int seen = 0;
+            bool missed = false, caught = false, reopened = false, frozen = false, released = false;
+            void Check(bool ok)
+            {
+                if (!ok) throw new InvalidOperationException(
+                    $"Pająk {(int)id}, {fps} FPS, pomyłka {mistake}, piętro {lift.Current}, faza {lift.State}, czas {brain.Time:F2}.");
+            }
+            Check(night.Destination == (SpiderDirector.Rooms(id) ? 0 : 2));
+            for (int i = 0; i < fps * 200 && night.Completed < trips; ++i)
+            {
+                lift.Tick(dt);
+                night.Tick(dt);
+                wait = night.Requesting ? wait + dt : 0f;
+                bool glass = wait > 2.4f;
+                float previous = brain.Time;
+                brain.Tick(dt,night,id,100,true,false,!glass,glass,true,0f,0f,null);
+                Check(!night.Flicker.Planned && !night.Scare.Active && lift.Current >= 0 && lift.Current < Count);
+                if (lift.State == Phase.Moving) Check(lift.DoorOpen == 0f && !night.CanSelect);
+                if (brain.Active)
+                {
+                    Check(brain.Kind == id && brain.Progress >= 0f && brain.Progress <= 1f);
+                    if (brain.Progress > .85f) seen |= 1 << night.Completed;
+                    if (brain.Frozen) { Check(previous == brain.Time); frozen = true; }
+                    else if (frozen && brain.Time > previous) released = true;
+                    if (id == TestEvent.SpiderTake) Check(night.Marian.State == Business.Exiting);
+                    if (id == TestEvent.SpiderPassenger && brain.Departed)
+                    {
+                        if (lift.State == Phase.Moving) Check(brain.Boarding == 1f);
+                        if (lift.Current == night.Destination && night.Marian.State == Business.Riding)
+                        {
+                            Check(!night.CanSelect && night.ExitBlend >= settle);
+                            settle = night.ExitBlend;
+                            if (lift.State == Phase.Open) { Check(brain.Leaving > 0f); yielding += dt; }
+                        }
+                    }
+                    if (id == TestEvent.SpiderPry)
+                    {
+                        Check(lift.State == Phase.Closing);
+                        if (lift.DoorOpen < .18f) caught = true;
+                        if (caught && lift.DoorOpen > .43f) reopened = true;
+                    }
+                    if (id == TestEvent.SpiderCloser) Check(brain.Pass == night.Completed);
+                    if (SpiderDirector.Ride(id)) Check(lift.State == Phase.Moving);
+                    float before = brain.Time;
+                    brain.Tick(0,night,id,100,true,false,false,false,false,0,0,null);
+                    Check(brain.Time == before);
+                }
+                if (!night.Requesting) continue;
+                if (mistake && !missed && wait > 1f)
+                {
+                    missed = true;
+                    Check(night.Select(1,100,100) && !brain.Active);
+                }
+                else if (wait >= 13f || id == TestEvent.SpiderPassenger && !mistake)
+                    Check(night.Select(night.Destination,100,100));
+            }
+            Check(night.Completed == trips && seen == (1 << trips)-1 && lift.State == Phase.Closed);
+            Check(!brain.Active && !brain.Frozen && !night.Marian.Active && missed == mistake);
+            if (id == TestEvent.SpiderFreeze) Check(frozen && released);
+            if (id == TestEvent.SpiderPry) Check(caught && reopened);
+            if (id == TestEvent.SpiderPassenger) Check(yielding >= 1.29f && yielding < 1.31f + dt && settle == 1f);
         }
 
         static void CheckPacing()

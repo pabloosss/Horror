@@ -25,6 +25,7 @@ namespace Winda
 
         public LiftMotion Lift => lift;
         public MirrorFlicker Flicker { get; } = new MirrorFlicker();
+        public SpiderDirector Spider { get; } = new SpiderDirector(new Random());
         public RideScares Scare { get; } = new RideScares(new Random());
         public int Destination { get; private set; }
         public int Completed { get; private set; }
@@ -36,8 +37,17 @@ namespace Winda
         bool Opening => stage == Stage.Pickup && lift.State == Door.Opening;
         public bool WaitingMan => Opening && Passenger.Id == GuestId.Businessman;
         public bool WaitingMarian => Opening && Passenger.Id == GuestId.Marian;
-        public float ExitBlend => lift.State == Door.Opening && lift.Current == Destination ? lift.DoorOpen : 0f;
-        public bool Requesting => stage == Stage.Riding && lift.State == Door.Open;
+        const float HeadStart = 1.3f;
+        bool YieldsToSpider => Spider.Kind == TestEvent.SpiderPassenger && Spider.Departed &&
+            Spider.Active && stage == Stage.Riding && lift.Current == Destination;
+        // Settle into the exit clip only once. The shared ride holds his
+        // reaction through the opening, then blends as the spider steps out.
+        public float ExitBlend => YieldsToSpider ? SpiderHeadStart / HeadStart :
+            lift.State == Door.Opening && lift.Current == Destination ? lift.DoorOpen : 0f;
+        // In the shared ride Marian refuses to cross the threshold until
+        // the other passenger starts to leave. Never unlock another selection.
+        internal float SpiderHeadStart { get; private set; }
+        public bool Requesting => stage == Stage.Riding && lift.State == Door.Open && lift.Current != Destination;
         public float WaitingSeconds => Requesting ? requestTime : 0f;
         public string SmallTalk => Scare.Is(TestEvent.BehindYou)
             ? (Scare.Progress < RideScares.SilenceAt ? PassengerLines.Interrupted : null)
@@ -118,7 +128,7 @@ namespace Winda
                 Destination = lift.Current == 0 ? Math.Min(lift.Count - 1, Passenger.Home) : 0;
             roster.Current.Line = Completed == 0 ? 0 : roster.NewLine(random);
             wrong = false;
-            requestTime = 0;
+            requestTime = SpiderHeadStart = 0;
             requestSeconds = DefaultRequestSeconds;
             delay = .24f + .38f * (float)(firstDelay ?? random.NextDouble());
             conversation = null;
@@ -142,6 +152,8 @@ namespace Winda
         {
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
+            Spider.Selected(this,floor,requestTime);
+            if (Spider.Reserved) flickerChance = scareChance = 0;
             if (!wrong)
                 Scare.Plan(lift, Flicker, trial, Completed, flickerChance, Photographer ? scareChance : 0, mirror);
             if (Photographer)
@@ -153,7 +165,7 @@ namespace Winda
                 }
                 travelTime = 0f;
                 // Leave room for a longer replacement recording before any aside.
-                conversation = wrong || Scare.Kind != TestEvent.None || requestSeconds - requestTime > 3.8f
+                conversation = wrong || Spider.Reserved || Scare.Kind != TestEvent.None || requestSeconds - requestTime > 3.8f
                     ? null : MarianState.Conversation(lift.Current, floor);
                 marianThanks = PassengerLines.MarianThanks(MarianState);
             }
@@ -180,7 +192,9 @@ namespace Winda
             if (!rehearsal || Completed == 0) roster.Tick(dt);
             age += dt;
             if (woman != null && woman.Active) woman.Tick(dt, lift);
-            if (!IsHelena && Male.Active) Male.Tick(dt, lift);
+            if (YieldsToSpider && lift.State == Door.Open && SpiderHeadStart < HeadStart)
+                SpiderHeadStart = Math.Min(HeadStart,SpiderHeadStart + dt);
+            else if (!IsHelena && Male.Active) Male.Tick(dt, lift);
 
             switch (stage)
             {
@@ -195,7 +209,7 @@ namespace Winda
                 case Stage.Riding:
                     // A manually requested rehearsal should not trigger a late
                     // reminder while the hands are busy. Let any current line finish.
-                    if (Requesting && (!previewGesture || !Photographer || Speaking || WaitingReminder))
+                    if (Requesting && (!Spider.Active || Speaking) && (!previewGesture || !Photographer || Speaking || WaitingReminder))
                         requestTime += dt;
                     if (conversation != null && lift.State == Door.Moving) travelTime += dt;
                     if (IsHelena ? woman.State == Woman.Exiting : Male.State == Man.Exiting) Enter(Stage.Exiting);

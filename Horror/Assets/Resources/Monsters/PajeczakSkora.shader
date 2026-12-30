@@ -1,0 +1,109 @@
+Shader "Hotel/PajeczakSkora"
+{
+    Properties
+    {
+        _MainTex ("Skóra", 2D) = "white" {}
+        [HideInInspector] _Opacity ("Obecność", Range(0,1)) = 1
+        [HideInInspector] _Jaw ("Szczęka", Range(0,1)) = 0
+        [HideInInspector] _HandsOnly ("Same palce", Float) = 0
+    }
+    SubShader
+    {
+        Tags { "Queue"="Geometry" "RenderType"="Opaque" "DisableBatching"="True" }
+        Pass
+        {
+            Tags { "LightMode"="ForwardBase" }
+            CGPROGRAM
+            #pragma target 3.0
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile_fwdbase nolightmap nodirlightmap nodynlightmap
+            #include "UnityCG.cginc"
+            #include "Lighting.cginc"
+
+            sampler2D _MainTex;
+            float4 _Skull, _Across, _Forehead, _Face, _WristL, _WristR;
+            float _Opacity, _Jaw, _HandsOnly, _CabinDim;
+
+            struct Varyings
+            {
+                float4 vertex : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 n : TEXCOORD1;
+                float3 world : TEXCOORD2;
+                float3 face : TEXCOORD3;
+                float3 lamps : TEXCOORD4;
+            };
+
+            Varyings vert(appdata_base input)
+            {
+                Varyings o;
+                float3 world = mul(unity_ObjectToWorld,input.vertex).xyz;
+                float3 d = world - _Skull.xyz;
+                // The imported rig has no jaw joint. Rotate the chin around
+                // the hinge just below the ears, retaining a soft cheek edge.
+                float3 p = float3(dot(d,_Across.xyz), dot(d,_Forehead.xyz), dot(d,_Face.xyz));
+                float chin = (1 - smoothstep(.042,.083,abs(p.x))) * smoothstep(.015,.083,p.z)
+                           * (1 - smoothstep(.12,.165,p.z)) * smoothstep(-.138,-.10,p.y)
+                           * (1 - smoothstep(-.076,-.049,p.y));
+                float angle = _Jaw * chin * .29;
+                float2 arm = p.yz - float2(-.042,.002);
+                float2 delta = float2(-arm.y,arm.x)*angle - arm*.5*angle*angle;
+                world += delta.x*_Forehead.xyz + delta.y*_Face.xyz;
+                o.n = UnityObjectToWorldNormal(input.normal);
+                o.world = world;
+                o.uv = input.texcoord.xy;
+                o.face = p;
+                o.vertex = UnityWorldToClipPos(world);
+                // One draw for both the lit corridors and the lift. The
+                // material also has a subdued response without direct lights.
+                o.lamps = ShadeSH9(float4(o.n,1));
+                #ifdef VERTEXLIGHT_ON
+                o.lamps += Shade4PointLights(unity_4LightPosX0,unity_4LightPosY0,unity_4LightPosZ0,
+                    unity_LightColor[0].rgb,unity_LightColor[1].rgb,unity_LightColor[2].rgb,
+                    unity_LightColor[3].rgb,unity_4LightAtten0,world,o.n);
+                #endif
+                return o;
+            }
+
+            float4 frag(Varyings i) : SV_Target
+            {
+                UNITY_BRANCH if (_Opacity < 1)
+                {
+                    float dither = frac(52.9829189*frac(dot(floor(i.vertex.xy),float2(.06711056,.00583715))));
+                    clip(_Opacity - max(.0001,dither));
+                }
+                UNITY_BRANCH if (_HandsOnly > .5)
+                {
+                    float3 l = i.world - _WristL.xyz, r = i.world - _WristR.xyz;
+                    float3 nearest = dot(l,l) < dot(r,r) ? l : r;
+                    clip(.262 - length(nearest));
+                    clip(dot(nearest,_Face.xyz) + .11);
+                }
+                float3 tex = tex2D(_MainTex,i.uv).rgb;
+                float3 n = normalize(i.n);
+                float3 view = normalize(_WorldSpaceCameraPos-i.world);
+                float ndv = saturate(dot(n,view));
+                float rim = (1-ndv)*(1-ndv);
+                float3 light = normalize(UnityWorldSpaceLightDir(i.world));
+                float3 lit = max(i.lamps,0) + _LightColor0.rgb * saturate(dot(n,light));
+                float3 p = i.face;
+                float mask = smoothstep(.033,.077,p.z)*(1-smoothstep(.125,.157,p.z)) *
+                    (1-smoothstep(.075,.106,abs(p.x))) * (1-smoothstep(.10,.145,abs(p.y)));
+                // Eyes follow the head even when it turns upside down.
+                float2 eye = float2(abs(p.x),p.y);
+                float dist = min(length(eye-float2(.038,.011)), min(length(eye-float2(.041,.038)),
+                             length(eye-float2(.026,.061))));
+                float eyeMask = mask*(1-smoothstep(.006,.013,dist));
+                float shine = pow(saturate(dot(n,normalize(view+float3(-.2,.7,.54)))),26);
+                float3 skin = tex * float3(.90,.91,.86);
+                skin *= 1 - .22*eyeMask;
+                float3 rgb = skin * (.16 + lit*.78 + .20*saturate(n.y));
+                rgb += float3(.57,.69,.75)*(.115*rim + shine*(.035 + .19*mask + .44*eyeMask));
+                rgb += float3(.68,.75,.66)*eyeMask*(1-smoothstep(.0012,.0038,dist))*.57;
+                return float4(rgb*(1 - .67*_CabinDim),1);
+            }
+            ENDCG
+        }
+    }
+}

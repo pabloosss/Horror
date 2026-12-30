@@ -54,6 +54,11 @@ namespace Winda
                 "Po wybraniu 2 naciśnij F.\nSprawdź, kiedy odbicie powtórzy gest Mariana.", ride));
             list.Add(new Entry(TestEvent.RoguePanel, "Nieproszone piętro",
                 "Wybierz 2 i obserwuj przyciski przed zamknięciem drzwi.\nWinda powinna dojechać na wybrane piętro.", ride));
+            for (int i = 0; i < SpiderCatalog.Count; ++i)
+            {
+                TestEvent id = SpiderCatalog.Event(i);
+                list.Add(new Entry(id, SpiderCatalog.Title(id), SpiderCatalog.Hint(id), "PAJĄK"));
+            }
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
@@ -66,11 +71,13 @@ namespace Winda
         static readonly Color Gold = new Color(.90f,.72f,.42f);
         static readonly Color Muted = new Color(.65f,.73f,.71f);
         static readonly Color Dark = new Color(.043f,.075f,.079f,.985f);
-        const float Width = 654;
-        static readonly float Height = 226 + 40 * entries.Length;
-        const float PerformanceHeight = 550f;
+        const int PerPage = 12;
+        const float Width = 720f, Height = 754f;
+        const float PerformanceWidth = 654f, PerformanceHeight = 550f;
+        static readonly int Pages = (entries.Length + PerPage - 1) / PerPage;
+        public readonly SpiderLab Spider = new SpiderLab();
         public readonly PerformanceHUD Performance = new PerformanceHUD();
-        bool performanceOpen, fromMarian;
+        bool performanceOpen, fromMarian, fromSpider, labFromMarian, queuedPreview;
         public bool Open { get; private set; }
         public bool MarianOpen { get; private set; }
         float previousScale;
@@ -83,11 +90,18 @@ namespace Winda
         bool mouseMoved;
 
         // A shift started from the menu is not a repeated test.
-        public void Default() => active = Usual;
+        public void Default()
+        {
+            active = Usual;
+            selected = System.Math.Max(active,0);
+            Spider.Commit(false);
+        }
 
         public void Close()
         {
             pending = -1;
+            queuedPreview = false;
+            Spider.Open = false;
             if (!Open) return;
             Time.timeScale = previousScale;
             AudioListener.pause = previousAudio;
@@ -109,6 +123,8 @@ namespace Winda
                     Open = true;
                     MarianOpen = MarianPanel.Enabled;
                     cursor = Input.mousePosition;
+                    mouseMoved = false;
+                    if (Spider.Preview) OpenSpider();
                 }
                 return true;
             }
@@ -123,28 +139,41 @@ namespace Winda
             if (!Open)
             {
                 if (!Input.GetKeyDown(KeyCode.Backspace)) return false;
-                pending = active;
+                // Replay the committed pose and position, not an unconfirmed draft.
+                chosen = entries[active].id;
+                selected = active;
+                return true;
             }
             else if (pending < 0)
             {
                 Vector2 now = Input.mousePosition;
                 mouseMoved = now != cursor;
                 cursor = now;
-                if (Input.GetKeyDown(KeyCode.UpArrow)) selected = (selected + entries.Length - 1) % entries.Length;
-                if (Input.GetKeyDown(KeyCode.DownArrow)) selected = (selected + 1) % entries.Length;
-                if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) pending = selected;
+                if (Spider.Open)
+                {
+                    if (Spider.Handle(mouseMoved,out var requested)) pending = IndexOf(requested.Value);
+                }
+                else
+                {
+                    if (Input.GetKeyDown(KeyCode.UpArrow)) selected = (selected + entries.Length - 1) % entries.Length;
+                    if (Input.GetKeyDown(KeyCode.DownArrow)) selected = (selected + 1) % entries.Length;
+                    if (Input.GetKeyDown(KeyCode.LeftArrow)) ChangePage(-1);
+                    if (Input.GetKeyDown(KeyCode.RightArrow)) ChangePage(1);
+                    if (Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter)) pending = selected;
+                }
             }
             if (pending >= 0)
             {
                 selected = pending;
                 chosen = entries[selected].id;
                 active = chosen == TestEvent.None ? -1 : selected;
+                Spider.Commit(queuedPreview);
                 Close();
             }
             return true;
         }
 
-        static void Fill(Rect area, Color color)
+        internal static void Fill(Rect area, Color color)
         {
             var old = GUI.color;
             GUI.color = color;
@@ -170,6 +199,7 @@ namespace Winda
                 switch (MarianPanel.Draw(canPose, out var requested))
                 {
                     case MarianPanel.Action.Performance: OpenPerformance(); break;
+                    case MarianPanel.Action.Spider: OpenSpider(); break;
                     case MarianPanel.Action.Menu: MarianOpen = false; break;
                     case MarianPanel.Action.Resume: Close(); break;
                 }
@@ -191,24 +221,44 @@ namespace Winda
                 Performance.DrawOverlay(caption, instructions);
                 if (active < 0) return;
             }
-            float height = performanceOpen ? PerformanceHeight : Height;
+            float width = performanceOpen ? PerformanceWidth : Spider.Open ? SpiderLab.Width : Width;
+            float height = performanceOpen ? PerformanceHeight : Spider.Open ? SpiderLab.Height : Height;
             var matrix = GUI.matrix;
             int depth = GUI.depth;
             GUI.depth = -100;
-            float scale = Mathf.Min(Screen.width / (Width+32), Screen.height / (height+32));
+            float scale = Mathf.Min(Screen.width / (width+32), Screen.height / (height+32));
             if (Open) Fill(new Rect(0,0,Screen.width,Screen.height), new Color(0,0,0,.68f));
             else scale = Mathf.Min(scale, Mathf.Max(1f, Screen.height / 900f));
-            var origin = Open ? new Vector3((Screen.width-Width*scale)*.5f,(Screen.height-height*scale)*.5f,0)
+            var origin = Open ? new Vector3((Screen.width-width*scale)*.5f,(Screen.height-height*scale)*.5f,0)
                               : new Vector3(12,12,0);
             GUI.matrix = Matrix4x4.TRS(origin, Quaternion.identity, new Vector3(scale,scale,1));
+            if (Open)
+            {
+                Fill(new Rect(0,0,width,height), Dark);
+                Fill(new Rect(0,0,width,3), Gold);
+            }
             if (performanceOpen)
             {
-                Fill(new Rect(0,0,Width,height), Dark);
-                Fill(new Rect(0,0,Width,3), Gold);
                 if (Performance.DrawMenu(large,normal,instructions,caption))
                 {
                     performanceOpen = false;
                     MarianOpen = fromMarian;
+                    Spider.Open = fromSpider;
+                }
+            }
+            else if (Spider.Open)
+            {
+                switch (Spider.Draw(large,normal,instructions,caption,out var requested))
+                {
+                    case SpiderLab.Action.Back: Spider.Open = false; MarianOpen = labFromMarian; break;
+                    case SpiderLab.Action.Resume: Close(); break;
+                    case SpiderLab.Action.Menu: Spider.Open = false; break;
+                    case SpiderLab.Action.Performance: OpenPerformance(); break;
+                    case SpiderLab.Action.Preview:
+                        pending = IndexOf(SpiderCatalog.Event(0));
+                        queuedPreview = true;
+                        break;
+                    case SpiderLab.Action.Test: pending = IndexOf(requested.Value); break;
                 }
             }
             else if (Open) DrawMenu();
@@ -216,8 +266,8 @@ namespace Winda
             {
                 Fill(new Rect(0,0,465,78), new Color(.02f,.034f,.036f,.87f));
                 var entry = entries[active];
-                GUI.Label(new Rect(12,3,452,23), entry.heading, caption);
-                GUI.Label(new Rect(12,24,444,49), entry.hint, instructions);
+                GUI.Label(new Rect(12,3,452,23), Spider.Preview ? Spider.Heading : entry.heading, caption);
+                GUI.Label(new Rect(12,24,444,49), Spider.Preview ? Spider.Hint : entry.hint, instructions);
             }
             GUI.matrix = matrix;
             GUI.depth = depth;
@@ -226,47 +276,65 @@ namespace Winda
         void OpenPerformance()
         {
             fromMarian = MarianOpen;
-            MarianOpen = false;
+            fromSpider = Spider.Open;
+            MarianOpen = Spider.Open = false;
             performanceOpen = true;
+        }
+
+        void OpenSpider()
+        {
+            labFromMarian = MarianOpen;
+            MarianOpen = false;
+            Spider.Begin(active < 0 ? TestEvent.None : entries[active].id);
+        }
+
+        void ChangePage(int step)
+        {
+            int page = (selected / PerPage + step + Pages) % Pages;
+            selected = System.Math.Min(page * PerPage + selected % PerPage,entries.Length - 1);
+            mouseMoved = false;
+        }
+
+        bool Button(float x, float y, float w, float h, string label)
+        {
+            var box = new Rect(x,y,w,h);
+            Fill(box,box.Contains(Event.current.mousePosition) ? new Color(.22f,.33f,.31f) : new Color(.12f,.20f,.20f));
+            GUI.Label(new Rect(x+14,y,w-14,h),label,caption);
+            return GUI.Button(box,GUIContent.none,GUIStyle.none);
         }
 
         void DrawMenu()
         {
-            Fill(new Rect(0,0,Width,Height), Dark);
-            Fill(new Rect(0,0,Width,3), Gold);
-            GUI.Label(new Rect(32,19,425,40),"Wszystkie próby",large);
-            GUI.Label(new Rect(34,61,Width-68,30),"Kliknij próbę lub użyj strzałek i klawisza Enter.",instructions);
-            if (GUI.Button(new Rect(321,24,142,40),"Wydajność")) OpenPerformance();
-            if (MarianPanel.Enabled)
-            {
-                var panel = new Rect(Width-178,70,146,32);
-                Fill(panel, new Color(.14f,.22f,.22f));
-                GUI.Label(new Rect(panel.x+9,panel.y,136,32),"Panel Mariana",caption);
-                if (GUI.Button(panel,GUIContent.none,GUIStyle.none)) MarianOpen = true;
-            }
-            var resume = new Rect(Width-178,24,146,40);
-            Fill(resume, resume.Contains(Event.current.mousePosition) ? new Color(.25f,.31f,.30f) : new Color(.14f,.22f,.22f));
-            GUI.Label(new Rect(resume.x+16,24,130,40),"Wznów    [ K ]",normal);
-            if (GUI.Button(resume, GUIContent.none, GUIStyle.none)) Close();
-            for (int i=0; i<entries.Length; ++i)
+            GUI.Label(new Rect(32,19,285,40),"Wszystkie próby",large);
+            if (Button(310,23,99,39,"Pająk")) OpenSpider();
+            if (Button(417,23,132,39,"Wydajność")) OpenPerformance();
+            if (Button(557,23,131,39,"Wznów    [ K ]")) Close();
+            GUI.Label(new Rect(34,66,508,32),"Wybierz próbę myszą lub strzałkami i Enterem.",instructions);
+            if (MarianPanel.Enabled && Button(557,69,131,31,"Panel Mariana")) MarianOpen = true;
+            int first = selected / PerPage * PerPage;
+            int stop = System.Math.Min(first + PerPage,entries.Length);
+            for (int i = first; i < stop; ++i)
             {
                 var entry = entries[i];
                 bool reset = entry.id == TestEvent.None;
-                float y = 110 + 40*i;
-                var row = new Rect(32,y,Width-64,36);
+                float y = 110 + 39 * (i - first);
+                var row = new Rect(32,y,Width-64,35);
                 if (mouseMoved && row.Contains(Event.current.mousePosition)) selected = i;
                 bool focused = selected == i;
                 Fill(row, focused ? new Color(.14f,.27f,.26f) :
                     reset ? new Color(.14f,.16f,.16f) : new Color(.085f,.13f,.136f));
                 if (focused) Fill(new Rect(row.x,y,4,row.height), Gold);
-                GUI.Label(new Rect(50,y,44,36),entry.number,caption);
-                GUI.Label(new Rect(106,y,324,36),entry.title,normal);
-                if (!reset) GUI.Label(new Rect(Width-176,y,134,36),entry.floor,caption);
-                if (GUI.Button(row, GUIContent.none, GUIStyle.none)) pending = i;
+                GUI.Label(new Rect(50,y,44,35),entry.number,caption);
+                GUI.Label(new Rect(106,y,388,35),entry.title,normal);
+                if (!reset) GUI.Label(new Rect(Width-192,y,156,35),entry.floor,caption);
+                if (GUI.Button(row,GUIContent.none,GUIStyle.none)) pending = i;
             }
-            Fill(new Rect(32,Height-112,Width-64,1),new Color(.23f,.31f,.29f));
-            GUI.Label(new Rect(34,Height-105,Width-68,61),entries[selected].hint,normal);
-            GUI.Label(new Rect(34,Height-44,Width-68,24),"Backspace zaczyna próbę od nowa.    ·    K wraca do gry.",instructions);
+            if (Button(32,585,150,34,"‹   Poprzednia")) ChangePage(-1);
+            if (Button(538,585,150,34,"Następna   ›")) ChangePage(1);
+            GUI.Label(new Rect(233,585,281,34),$"STRONA  {1+first/PerPage} / {Pages}     ·     ←  →  ZMIEŃ",caption);
+            Fill(new Rect(32,634,Width-64,1),new Color(.23f,.31f,.29f));
+            GUI.Label(new Rect(34,641,Width-68,60),entries[selected].hint,normal);
+            GUI.Label(new Rect(34,709,Width-68,24),"Backspace zaczyna próbę od nowa.    ·    K wraca do gry.",instructions);
         }
     }
 }

@@ -102,12 +102,14 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader korytarzy " + name + ".");
                 }
-                foreach (string name in new[] { "Korytarz/Zjawa", "Menu/Jasnosc" })
+                foreach (string name in new[] { "Korytarz/Zjawa", "Menu/Jasnosc", "Monsters/PajeczakSkora" })
                 {
                     var shader = Resources.Load<Shader>(name);
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
+                if (!Resources.Load<GameObject>("Monsters/Pajeczak") || !Resources.Load<Texture2D>("Monsters/Pajeczak_Kolor"))
+                    throw new InvalidOperationException("Brak modelu lub koloru Pająka w Resources/Monsters.");
                 if (!Resources.Load<Material>("Korytarz/Zjawa") || !Resources.Load<Material>("Korytarz/Oczy"))
                     throw new InvalidOperationException("Brak materiałów gościa z próby 29 w Resources/Korytarz.");
                 foreach (string name in new[] { "heel", "slam", "breath", "door_tap", "latch", "glass", "button", "electric" })

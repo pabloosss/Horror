@@ -13,8 +13,9 @@ namespace Winda
             BusinessPassenger.Check(stage, material);
             MarianChecks.Run();
             MarianPassenger.Check(stage);
+            SpiderRig.Check(stage);
             GuestBook.CheckResources();
-            Debug.Log("Sprawdzono chód i gesty trojga gości oraz materiały księgi.");
+            Debug.Log("Sprawdzono chód i gesty gości, 54 ruchy Pająka oraz materiały księgi.");
         }
     }
 }

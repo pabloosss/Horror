@@ -85,6 +85,7 @@ namespace Winda
             real.Layer = 0;
             split = replay = false;
             ResetScare();
+            ForgetSpider();
             Dazzle = 0f;
             selectedAt = float.NegativeInfinity;
             behaviour.CancelAction();
@@ -159,8 +160,13 @@ namespace Winda
                     MarianSpeech.Tick();
                     replay = voice.Playing || MarianSpeech.Active;
                 }
-                else voice.Tick(cue, shift);
+                else
+                {
+                    Warn(shift,phase);
+                    voice.Tick(cue,shift,SpiderLine);
+                }
             }
+            bool spider = !station.SpiderPreview && station.SpiderEvent != TestEvent.None;
             // Prewarm on door closure. Both cameras share the original rig
             // during the lit gaps. Each pose can be sampled at an absolute time.
             var flicker = shift.Flicker;
@@ -255,7 +261,7 @@ namespace Winda
                         CanNod = station.CanAcknowledge, AtMirror = station.MirrorFocused,
                         Selected = selected, Leaving = shift.ExitBlend > 0f,
                         Fixed = gazing, Home = shift.Destination == shift.Passenger.Home,
-                        Busy = talking || scare.Active || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
+                        Busy = talking || spider || scare.Active || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
                                shift.Lift.State == LiftMotion.Phase.Opening ||
                                shift.Lift.State == LiftMotion.Phase.Closing ||
                                (moving && t - movedAt < 1.96f) || (sinceKey < 3.5f && astray) ||
@@ -319,13 +325,14 @@ namespace Winda
                     Mathf.Clamp01(1f - pose.brake - pose.turn - pose.doors) : 0f;
             }
             if (phase != Phase.Riding) pose.Walk(phase == Phase.Exiting, t, state);
+            if (!replay) SpiderReaction(phase,t,ref pose,ref shot);
             Dazzle = snap ? pose.weight * MarianCameraV2.Glare(shot) * Mathf.InverseLerp(.3f, .8f,
                 Vector3.Dot(viewer.forward, (real.Eyes.position - viewer.position).normalized)) : 0f;
             int trip = state.Trips;
             if (phase == Phase.Riding && scare.Active && !replay) React(shift, viewer, ref pose);
             else nearEyes = behind = default;
             bool precise = previous != phase || paused || PreviewingGesture || PreviewingVoice ||
-                MarianPanel.CustomReflection || scare.Active || flicker.Visible || shot >= 0f || shift.ExitBlend > 0f;
+                MarianPanel.CustomReflection || spider || taken || scare.Active || flicker.Visible || shot >= 0f || shift.ExitBlend > 0f;
             real.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip, precise);
             if (delay) Delay(scare, t, viewer.position, pose, shot, trip, shift.ExitBlend);
             else historyCount = 0;
@@ -340,7 +347,7 @@ namespace Winda
                 }
                 reflected.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
             }
-            if (cue.Crossing && !paused)
+            if (cue.Crossing && !paused && !taken)
             {
                 int count = Mathf.Clamp(Mathf.FloorToInt((t * 30f - 1f) / 15f), 0, 10);
                 if (count > contacts)
@@ -422,7 +429,7 @@ namespace Winda
             public Vector3 lean;
 
             // Looking around on his own, in degrees, and how much of it is left.
-            public float yaw, pitch, wander, blink, fear;
+            public float yaw, pitch, wander, blink, fear, dragTime;
             public bool wave;
 
             public static Gesture At(float ask, bool wrong, float reminder, float move)
@@ -646,7 +653,7 @@ namespace Winda
             }
         }
 
-        sealed class Figure
+        sealed partial class Figure
         {
             readonly GameObject model;
             readonly AnimationClip enter, idle, exit;
@@ -761,6 +768,7 @@ namespace Winda
                 leftShoulder = Joint(joints, "LeftShoulder");
                 rightShoulder = Joint(joints, "RightShoulder");
                 arm = Joint(joints, "RightUpperArm");
+                leftArm = Joint(joints, "LeftUpperArm");
                 hand = Joint(joints, "RightHand");
                 leftHand = Joint(joints, "LeftHand");
                 neutralNeck = neck.localRotation;
@@ -904,6 +912,7 @@ namespace Winda
                 pocket.Sample(pose.id, pose.age, arms, cabin.up);
                 hands.Finish(pose.age, fade, pose.number, pose.aim);
                 hands.Rest(t, pose.nerves, pose.rest * (1f - settle), cabin.up);
+                if (pose.dragTime > 0f) Drag(pose.dragTime);
                 if (pose.close != Vector3.zero)
                 {
                     // The cut relocates the whole actor, including his camera

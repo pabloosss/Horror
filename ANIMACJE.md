@@ -2,6 +2,12 @@
 
 [Instrukcja gry](Horror/README.md) · [Dawne sceny i klipy w archiwum](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md)
 
+## Pająk · Naśladowca
+
+[Lista 32 spotkań i sterowanie](Horror/Pajak.md). Wybierz **K → Pająk → Pozycja**, a następnie **Animacje** lub **Ataki**. [SpiderRig](Horror/Assets/Code/SpiderRig.cs) steruje szkieletem istniejącego modelu. Ruch palców korzysta z 30 stawów obu dłoni. Odnóża grzbietowe zostają związane z tułowiem. W [SpiderStaging](Horror/Assets/Code/SpiderStaging.cs) trasy i chwyty są liczone względem kabiny. Próba 74 korzysta ze wspólnego punktu na ramieniu Mariana.
+
+**Hotel → Sprawdź spotkania z Pająkiem** kontroluje przejścia między postojem, jazdą i wyjściem. **Hotel → Sprawdź animacje szkieletowe** obejmuje też 54 ruchy Pająka.
+
 ## Marian i Negatyw
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 26 gestów, siedmiu postaw i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki, klucz i chustkę oraz intonację nagrania.

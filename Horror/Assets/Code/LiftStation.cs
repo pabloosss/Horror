@@ -38,6 +38,9 @@ namespace Winda
         [Tooltip("Szansa na zdarzenie 30–37 przy spokojnym wyjeździe Mariana, po losowaniu migotania.")]
         [SerializeField, Range(0, 100)] int scareChance = 26;
 
+        [Tooltip("Szansa spotkania Pająka podczas kursu Mariana po przerwie. Próby 40 i 44–74 pomijają losowanie.")]
+        [SerializeField, Range(0, 100)] int spiderChance = 26;
+
         [Header("Od parteru w górę")]
         [SerializeField] Collider[] keys;
         [SerializeField] MeshRenderer[] faces;
@@ -78,6 +81,12 @@ namespace Winda
         CabinMirror mirror;
         CabinFlicker fixture;
         CabinScares effects;
+        SpiderScene spider;
+        internal TestEvent SpiderEvent => Shift?.Spider.Active == true ? Shift.Spider.Kind : TestEvent.None;
+        internal bool SpiderPreview => Shift?.Spider.Preview == true;
+        internal float SpiderTime => Shift?.Spider.Time ?? 0f;
+        internal float SpiderProgress => Shift?.Spider.Progress ?? 0f;
+        internal Vector3 SpiderPoint => spider?.Point ?? Vector3.zero;
         int landing = -1;
         float lastDoor = -1f, lastHeight = float.NaN;
         float lastYaw, lastPitch, lastFocus, lastAspect, lastTremor;
@@ -179,6 +188,7 @@ namespace Winda
             else Debug.LogWarning("Korytarze działają bez zdarzeń. Sprawdź komponenty Corridor i BakedRoom na piętrach.", this);
             if (mirror) mirror.Visitor = halls?.Visitor;
             effects = new CabinScares(cabin, mirror, fixture, faces[3].transform);
+            spider = new SpiderScene(cabin,eyes,mirror,fixture,console.Spider);
             GameSettings.Load(eyes);
             menu = new GameMenu(eyes);
             if (startWithMenu) OpenTitle();
@@ -231,7 +241,15 @@ namespace Winda
                 Shift = new NightShift(motion, businessReady ? Business : null, cue,
                     new System.Random(), hasMarian: marian != null);
             }
+            console.Spider.Director = Shift?.Spider;
             MarianPanel.Begin(TestEvent == TestEvent.MarianRide && Shift != null);
+            if (SpiderDirector.Supports(TestEvent))
+            {
+                if (SpiderDirector.Mirror(TestEvent) || console.Spider.Preview && console.Spider.Location == 4)
+                    console.Performance.EnsureMirror();
+                ApplyPose();
+                spider.Warm(TestEvent);
+            }
         }
 
         public bool Ready()
@@ -290,9 +308,11 @@ namespace Winda
         void Rewind()
         {
             title = null;
+            spider?.Stop();
             effects?.Reset();
             console.Performance.Restart();
             Shift = null;
+            console.Spider.Director = null;
             previewing = viewReady = false;
             halls?.Reset();
             helenaVoice?.Stop();
@@ -359,6 +379,7 @@ namespace Winda
 
         void Update()
         {
+            spider?.Audition();
             if (MenuOpen()) return;
             if (!console.Open && (book.Open || Shift != null) && book.Handle()) return;
             if (console.Handle(out var selected))
@@ -405,10 +426,19 @@ namespace Winda
             if (moving) ApplyPose();
             if (Shift != null)
             {
-                halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, TestEvent, paintingChance, darkChance);
                 effects.Tick(Shift.Scare, motion);
+                Look(clickGlass);
+                bool ordinary = (TestEvent == TestEvent.None || TestEvent == TestEvent.MarianRide) &&
+                    !MarianPanel.CustomReflection && marian?.PreviewingGesture != true;
+                float limit = spider.DoorLimit;
+                spider.Tick(Time.deltaTime,Shift,TestEvent,ordinary ? spiderChance : 0,lookingAtMirror,
+                    !lookingAtMirror && Mathf.Abs(yaw + 24f) <= 29f && Mathf.Abs(pitch) <= 23f,
+                    yaw,pitch,faces[2].transform);
+                if (limit != spider.DoorLimit) ApplyPose();
+                var hallTest = Shift.Spider.Reserved ? Shift.Spider.Kind : TestEvent;
+                halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, hallTest, paintingChance, darkChance);
             }
-            Look(clickGlass);
+            else Look(clickGlass);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
@@ -456,10 +486,11 @@ namespace Winda
             {
                 if (Shift != null) console.Performance.Sample(mirror);
                 if (!GameSettings.CalmFlicker && marian != null && marian.Dazzle > .01f) Glare(marian.Dazzle);
-                if (effects != null && effects.Shade > 0f)
+                float shade = Mathf.Max(effects?.Shade ?? 0f,spider?.Shade ?? 0f);
+                if (shade > 0f)
                 {
                     Color tint = GUI.color;
-                    GUI.color = new Color(0f,0f,0f,effects.Shade);
+                    GUI.color = new Color(0f,0f,0f,shade);
                     GUI.DrawTexture(new Rect(0f,0f,Screen.width,Screen.height),Texture2D.whiteTexture);
                     GUI.color = tint;
                 }
@@ -468,7 +499,7 @@ namespace Winda
             {
                 if (Shift != null)
                 {
-                    prompt.Draw(Shift, motion, MirrorFocused);
+                    prompt.Draw(Shift, motion, MirrorFocused, marian?.SpiderLine);
                     if (!console.Performance.Overlay && !lookingAtMirror && (TestEvent == TestEvent.None || TestPlan.MarianOnly))
                         book.Hint(Shift);
                 }
@@ -490,6 +521,7 @@ namespace Winda
         {
             console.Close();
             console.Performance.Reset();
+            spider?.Stop();
             effects?.Reset();
             Shift?.Scare.Reset();
             book.Close();
@@ -505,6 +537,7 @@ namespace Winda
         }
         void OnDestroy()
         {
+            spider?.Dispose();
             effects?.Dispose();
             if (mirror) mirror.Visitor = null;
             halls?.Dispose();
@@ -605,7 +638,7 @@ namespace Winda
                 lastHeight = motion.Height;
                 cabin.localPosition = initialPosition + Vector3.up * lastHeight;
             }
-            float fraction = motion.DoorOpen;
+            float fraction = Mathf.Min(motion.DoorOpen,spider?.DoorLimit ?? 1f);
             int visible = fraction > 0f ? motion.Current : -1;
             bool changed = visible != landing;
             if (changed)
@@ -644,7 +677,7 @@ namespace Winda
             int selected = AtStop || panel >= 0 ? -1 : motion.Target;
             for (int i = 0; i < faces.Length; i++)
             {
-                float target = i <= panel || selected == i ? 1f : hot == i ? Hover : 0f;
+                float target = i <= panel || selected == i || i == 2 && spider?.Press == true ? 1f : hot == i ? Hover : 0f;
                 if (!atOnce && Mathf.Approximately(glow[i], target)) continue;
                 glow[i] = atOnce ? target : Mathf.MoveTowards(glow[i], target, Time.deltaTime * (target > glow[i] ? 9f : 3.5f));
                 faces[i].GetPropertyBlock(block);

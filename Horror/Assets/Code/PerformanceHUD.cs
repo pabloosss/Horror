@@ -25,6 +25,13 @@ namespace Winda
             Restart();
         }
 
+        public void EnsureMirror()
+        {
+            if (MirrorEnabled) return;
+            MirrorEnabled = true;
+            Restart();
+        }
+
         public void Restart()
         {
             count = rendered = 0;

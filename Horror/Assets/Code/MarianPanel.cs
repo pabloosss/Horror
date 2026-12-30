@@ -8,7 +8,7 @@ namespace Winda
     // independently without changing the route, camera clocks or passengers.
     static class MarianPanel
     {
-        public enum Action { None, Menu, Resume, Performance }
+        public enum Action { None, Menu, Resume, Performance, Spider }
         const float Automatic = -2f;
         const float Width = 432, Height = 744;
         const string SaveKey = "Winda.Marian.Pose.v2.";
@@ -309,7 +309,7 @@ namespace Winda
             requested = null;
             if (text == null)
             {
-                title = Label(24, Ink, false, true);
+                title = Label(20, Ink, false, true);
                 text = Label(16, Ink);
                 small = Label(15, Muted);
                 center = Label(15, Ink, true);
@@ -325,9 +325,10 @@ namespace Winda
             Action result = Action.None;
             Fill(new Rect(0,0,Width,Height),new Color(.043f,.075f,.079f,.98f));
             Fill(new Rect(0,0,Width,3),Gold);
-            GUI.Label(new Rect(18,9,115,38),"Marian",title);
-            if (Press(140,12,112,32,"Wydajność")) result = Action.Performance;
-            if (Press(257,12,157,32,"Wszystkie próby")) result = Action.Menu;
+            GUI.Label(new Rect(18,9,79,38),"Marian",title);
+            if (Press(99,12,60,32,"Pająk")) result = Action.Spider;
+            if (Press(163,12,98,32,"Wydajność")) result = Action.Performance;
+            if (Press(265,12,149,32,"Wszystkie próby")) result = Action.Menu;
             if (Press(18,57,128,34,"Kabina   R",!ViewMirror)) ViewMirror = false;
             if (Press(152,57,128,34,"Lustro   F",ViewMirror)) ViewMirror = true;
             if (Press(286,57,128,34,Zoom ? "Oddal" : "Przybliż")) Zoom = !Zoom;

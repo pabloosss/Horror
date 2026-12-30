@@ -26,10 +26,11 @@ namespace Winda
         int previousMistakes = -1;
         int previousTrip = -1;
 
-        public void Draw(NightShift shift, LiftMotion lift, bool focused)
+        public void Draw(NightShift shift, LiftMotion lift, bool focused, string warning = null)
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (shift.SmallTalk != null) Caption(Quote(shift.SmallTalk), .845f, 1f, true);
+            if (warning != null) Caption(Quote(warning), .845f, 1f, true);
+            else if (shift.SmallTalk != null) Caption(Quote(shift.SmallTalk), .845f, 1f, true);
             if (shift.Requesting)
             {
                 int mistakes = shift.MarianState?.Mistakes ?? 0;
@@ -49,11 +50,11 @@ namespace Winda
                     controls = key + "     ·     [ F ]   Lustro";
                     returnView = key + "     ·     [ R ]   Drzwi";
                 }
-                if (shift.WaitingReminder) Caption(Quote(shift.WaitingLine), .845f, 1f, true);
-                else if (shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
+                if (warning == null && shift.WaitingReminder) Caption(Quote(shift.WaitingLine), .845f, 1f, true);
+                else if (warning == null && shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
                 Caption(shift.Completed == 0 ? (focused ? returnView : controls) : key, .90f, .75f, false);
             }
-            else if (shift.SayingThanks)
+            else if (warning == null && shift.SayingThanks)
                 Caption(Quote(shift.Thanks), .845f, 1f, true);
             else if (shift.AnsweringCall && lift.State == LiftMotion.Phase.Moving)
             {

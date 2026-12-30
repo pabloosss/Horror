@@ -93,7 +93,7 @@ namespace Winda
             ++quiet;
             if (requested == TestEvent.HauntedPaintings) plan = Plan.Painting;
             else if (requested == TestEvent.DarkCorridor) plan = Plan.Dark;
-            else if (requested == TestEvent.MirrorFlicker || RideScares.Supports(requested)) plan = Plan.Nothing;
+            else if (requested == TestEvent.MirrorFlicker || RideScares.Supports(requested) || SpiderDirector.Supports(requested)) plan = Plan.Nothing;
             else if (quiet > QuietStops && random.Next(100) < darkChance) plan = Plan.Dark;
             else plan = random.Next(100) < paintingChance ? Plan.Painting : Plan.Nothing;
             bool forced = requested == TestEvent.HauntedPaintings || requested == TestEvent.DarkCorridor;

@@ -1,6 +1,6 @@
 # Zmiennik
 
-Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy zachowania Mariana. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
+Horror psychologiczny z perspektywy nocnego operatora windy w polskim hotelu z lat 90. Na ośmiu przystankach obserwujesz korytarz, pasażera i jego odbicie. Teraz testujemy Mariana i spotkania z Pająkiem. [Marian · karta postaci, zachowania i 30 kwestii](Horror/Marian.md).
 
 **Dla osób i agentów rozwijających grę** · [Założenia i mapa projektu](AGENTS.md) · [Modele, klipy szkieletowe i testy](ANIMACJE.md)
 
@@ -25,7 +25,9 @@ git sparse-checkout set Horror
 
 **Tylko Marian** · Trasa **0 → 2 → 7 → 2 → 0** powtarza się od uruchomienia gry. **G** otwiera [kartę Mariana](Horror/README.md#księga-gości) z nastrojem i zmęczeniem. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
-**[Nowe próby 30–37](Horror/README.md#zdarzenia-w-kabinie)** · Wybierz **K → Wszystkie próby**. Na początek sprawdź **32** (zjazd na −1), **34** (Marian po zgaśnięciu światła) i **36** (spóźnione odbicie). Gdy Marian poprosi, naciśnij **2**. W próbie 36 od razu spójrz w lustro przez **F**.
+**[Pająk · Naśladowca](Horror/Pajak.md)** · Wybierz **K → Pająk → Zdarzenia**. W **48** odwróć wzrok przez **F** i wróć przez **R**. W **58** porównaj gesty Mariana i Pająka. W **74** wybierz **2** i obserwuj próg przy wysiadaniu. Wszystkie 32 spotkania znajdziesz też w **K → Wszystkie próby**.
+
+**[Próby 30–37](Horror/README.md#zdarzenia-w-kabinie)** · Wybierz **K → Wszystkie próby**. Na początek sprawdź **32** (zjazd na −1), **34** (Marian po zgaśnięciu światła) i **36** (spóźnione odbicie). Gdy Marian poprosi, naciśnij **2**. W próbie 36 od razu spójrz w lustro przez **F**.
 
 **[K → Wydajność](Horror/README.md#pomiar-wydajności)** · Włącz licznik, zapamiętaj wynik i powtórz kurs przez **Backspace**. Możesz osobno wyłączyć mimikę i lustro.
 

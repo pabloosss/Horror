@@ -56,6 +56,23 @@ namespace Winda
             "I akurat wtedy drgnęła mi ręka."
         };
 
+        // Short unscripted warnings use local speech. Keep the 30 permanent
+        // recording IDs untouched so no existing take changes its meaning.
+        internal static string SpiderWarning(TestEvent id, int completed) => id switch
+        {
+            TestEvent.SpiderPry or TestEvent.SpiderCharge or TestEvent.SpiderAttack or
+            TestEvent.SpiderFeint or TestEvent.SpiderTooLate or TestEvent.SpiderBow or
+            TestEvent.SpiderTake => "Niech pan zamknie drzwi. Szybko.",
+            TestEvent.SpiderReflection or TestEvent.SpiderTouch or TestEvent.SpiderEyes or
+            TestEvent.SpiderNeck or TestEvent.SpiderHang => "Pan też go widzi?",
+            TestEvent.SpiderFreeze or TestEvent.SpiderShoulder => "Niech pan na niego nie patrzy.",
+            TestEvent.SpiderCloser when completed >= 2 => "Przecież zostawiliśmy go na drugim piętrze…",
+            TestEvent.SpiderCloser or TestEvent.SpiderPassenger => "On już tu kiedyś był.",
+            TestEvent.SpiderMimic or TestEvent.SpiderCoat => "On próbuje mnie naśladować.",
+            TestEvent.SpiderKnock => "Niech pan nie otwiera. Nawet jak będzie pukał.",
+            _ => null
+        };
+
         // Spoken with the same fallback as his other asides. Stop mid-sentence.
         public const string Interrupted = "Wie pan, ja chyba już kiedyś pana fotografowałem.";
         public static string MarianWait => Marian[9];
