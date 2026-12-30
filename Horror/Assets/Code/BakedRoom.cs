@@ -28,7 +28,10 @@ namespace Winda
             LampReflection = Shader.PropertyToID("_LampReflection"), RestReflection = Shader.PropertyToID("_RestReflection"),
             RangeId = Shader.PropertyToID("_Range"), Power = Shader.PropertyToID("_Power"), Probe = Shader.PropertyToID("_Probe"),
             BoxMin = Shader.PropertyToID("_BoxMin"), BoxMax = Shader.PropertyToID("_BoxMax"), Anchor = Shader.PropertyToID("_Anchor"),
-            Exposure = Shader.PropertyToID("_Exposure"), InCabin = Shader.PropertyToID("_InCabin");
+            Exposure = Shader.PropertyToID("_Exposure"), InCabin = Shader.PropertyToID("_InCabin"),
+            FlashPlace = Shader.PropertyToID("_FlashPlace"), FlashLight = Shader.PropertyToID("_FlashLight");
+        // Brings the flash to the scale of the baked light.
+        const float FlashPower = 4.5f;
         // Lamps, other light, where the darkness starts and how sharp its edge is.
         static readonly Vector4 Lit = new Vector4(1f, 1f, 1000f, 1f);
 
@@ -88,6 +91,16 @@ namespace Winda
                 block.SetVector(Power, power);
                 surface.SetPropertyBlock(block);
             }
+        }
+
+        // Baked walls cannot see lights of the scene. Marian's flash is passed to them here, null puts it out.
+        internal static void Flash(Light lamp)
+        {
+            bool on = lamp && lamp.isActiveAndEnabled && lamp.intensity > 0f;
+            Vector4 place = on ? lamp.transform.position : Vector3.zero;
+            place.w = on ? 1f / (lamp.range * lamp.range) : 1f;
+            Shader.SetGlobalVector(FlashPlace, place);
+            Shader.SetGlobalVector(FlashLight, on ? (Vector4)(lamp.color.linear * (FlashPower * lamp.intensity)) : Vector4.zero);
         }
 
         public float LampsAt(float z) => power.x * Mathf.Clamp01((power.z - z) * power.w + .5f);

@@ -10,6 +10,8 @@ float4 _Power;              // lamps, rest, z where the darkness starts, 1 / wid
 float4 _Probe, _BoxMin, _BoxMax, _Anchor;
 float _Exposure, _InCabin;
 float _CabinDim;            // set for the whole game by CabinFlicker, 0 = lamp on
+float4 _FlashPlace;         // Marian's camera flash: position, 1 / range squared
+float4 _FlashLight;         // its linear colour, black when it does not fire
 
 struct RoomInput
 {
@@ -93,9 +95,18 @@ float3 Reflected(float3 room, float3 dir, float rough)
     return lamps * lamps * (_Range.z * LampsAt(hit.z)) + rest * rest * (_Range.w * _Power.y);
 }
 
+// The only moving light that reaches the walls. Fades like a point light in Unity.
+float3 Flash(float3 world, float3 normal)
+{
+    float3 d = _FlashPlace.xyz - world;
+    float r2 = max(dot(d, d), 1e-4), q = r2 * _FlashPlace.w;
+    return _FlashLight.rgb * (saturate(dot(normal, d * rsqrt(r2))) * saturate(1 - q) / (1 + 25 * q));
+}
+
 // Diffuse and mirrored light of a surface. Albedo is linear.
 float3 Surface(float3 albedo, float metal, float smoothness, float3 normal, float3 light, RoomVaryings i)
 {
+    light += Flash(i.world, normal);
     float3 view = normalize(_WorldSpaceCameraPos - i.world);
     float grazing = 1 - saturate(dot(normal, view));
     float3 base = lerp(.04, albedo, metal);

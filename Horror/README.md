@@ -88,8 +88,8 @@ W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Insp
 ### 28 Żywe obrazy
 
 1. Wybierz **K → Wszystkie próby → 28 Żywe obrazy**. Zaczekaj, aż Marian wsiądzie i poprosi o piętro.
-2. Patrz na obrazy w korytarzu. Jeden z nich zmieni się, zacznie się ruszać i przekrzywi ramę. Po chwili znów jest zwyczajny, a za moment ożywa następny.
-3. Naciśnij **F**. Teraz ożywają obrazy, które widać tylko w lustrze.
+2. Patrz na obrazy w korytarzu i w lustrze. Jeden z nich zmieni się, zacznie się ruszać i przekrzywi ramę. Po chwili znów jest zwyczajny, a za moment ożywa następny.
+3. Naciśnij **F**. W zbliżeniu ożywają tylko obrazy, które wiszą za plecami operatora.
 4. Wybierz dowolne piętro. Zdarzenie działa na wszystkich ośmiu, także po pomyłce. **Backspace** powtarza próbę.
 
 W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` jako **Painting Chance**.

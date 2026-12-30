@@ -72,17 +72,14 @@ namespace Winda
             wait = forced ? .8f : 1.6f + 3.2f * (float)random.NextDouble();
         }
 
-        // Prefer a painting that the operator can see right now.
+        // From the seat every painting can be seen, close to the mirror only those that hang behind the operator.
+        // The same one does not change twice in a row unless it is alone.
         int Pick(bool mirror)
         {
             choice.Clear();
             for (int i = 0; i < hall.Paintings; ++i)
-                if (hall.InMirror(i) == mirror && i != painting) choice.Add(i);
-            if (choice.Count == 0)
-                for (int i = 0; i < hall.Paintings; ++i)
-                    if (hall.InMirror(i) == mirror) choice.Add(i);
-            if (choice.Count == 0)
-                for (int i = 0; i < hall.Paintings; ++i) choice.Add(i);
+                if (!mirror || hall.InMirror(i)) choice.Add(i);
+            if (choice.Count > 1) choice.Remove(painting);
             return choice.Count == 0 ? -1 : choice[random.Next(choice.Count)];
         }
 

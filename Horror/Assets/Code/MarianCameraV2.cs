@@ -225,12 +225,14 @@ namespace Winda
             float pulse = shot < Exposure ? 0f : (1f - Ease(Exposure, Exposure + .085f, shot)) * weight;
             if (flash) flash.intensity = 2.6f * pulse;
             if (lamp.gameObject.activeSelf != (pulse > .01f)) lamp.gameObject.SetActive(pulse > .01f);
+            if (flash) BakedRoom.Flash(flash);
         }
 
         public void Stop()
         {
             if (sound) sound.Stop();
             if (lamp) lamp.gameObject.SetActive(false);
+            if (flash) BakedRoom.Flash(null);
             if (cloth) cloth.gameObject.SetActive(false);
             lastShot = -1f;
             Squint = 0f;

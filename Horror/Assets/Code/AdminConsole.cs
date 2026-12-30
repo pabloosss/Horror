@@ -33,7 +33,7 @@ namespace Winda
             list.Add(new Entry(TestEvent.MirrorFlicker, "Migotanie światła",
                 "Gdy Marian poprosi o piętro, naciśnij 2, a potem F.\nPodczas jazdy obserwuj jego odbicie.", "MARIAN  ·  0 → 2"));
             list.Add(new Entry(TestEvent.HauntedPaintings, "Żywe obrazy",
-                "Gdy drzwi się otworzą, patrz na obrazy w korytarzu.\nF pokazuje te, które widać tylko w lustrze.", "KAŻDE PIĘTRO"));
+                "Poczekaj przy otwartych drzwiach i patrz na obrazy.\nZerkaj też w lustro, tam wiszą inne.", "KAŻDE PIĘTRO"));
             list.Add(new Entry(TestEvent.DarkCorridor, "Gasnący korytarz",
                 "Poczekaj przy otwartych drzwiach i patrz w głąb.\nMożesz też uciec: wybierz piętro, gdy zgasną lampy.", "KAŻDE PIĘTRO"));
             if (!TestPlan.MarianOnly)
