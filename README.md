@@ -20,12 +20,14 @@ git sparse-checkout set Horror
 
 1. W Unity Hub dodaj **[Horror](Horror)**, czyli folder zawierający `Assets`, `Packages` i `ProjectSettings`. Wybierz Unity 6 **6000.2.5f1**.
 2. W edytorze wybierz **Hotel → Otwórz windę** i kliknij **Play**.
-3. Kliknij okno **Game**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
+3. Kliknij okno **Game** i wybierz **3 Rozpocznij zmianę**. Zaczekaj, aż Marian wsiądzie i poprosi o drugie piętro. Kliknij przycisk w kabinie albo naciśnij cyfrę **0–7**. Na miejscu gość sam wysiądzie. Po pomyłce przypomni cel.
 4. Winda sama odpowiada na następne wezwanie. **F** pokazuje lustro, **R** przywraca widok drzwi.
 
 **Tylko Marian** · Trasa **0 → 2 → 7 → 2 → 0** powtarza się od uruchomienia gry. **G** otwiera [kartę Mariana](Horror/README.md#księga-gości) z nastrojem i zmęczeniem. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
 **[Migotanie światła](Horror/README.md#27-migotanie-światła)** · Wybierz **K → Wszystkie próby → 27**. Gdy Marian poprosi o piętro, naciśnij **2**, potem **F**. Przy każdym przygaszeniu światła w lustrze pojawi się Negatyw. **Backspace** powtarza próbę, a **K → 24** przywraca serię kursów.
+
+**[Żywe obrazy](Horror/README.md#28-żywe-obrazy) i [gasnący korytarz](Horror/README.md#29-gasnący-korytarz)** · **K → Wszystkie próby → 28** lub **29**. Oba zdarzenia działają na każdym piętrze, a w zwykłej grze pojawiają się losowo.
 
 **[Test Mariana V3](Horror/MarianV3.md)** · Po prośbie o piętro otwórz panel klawiszem **K**. Porównaj twarz w kabinie (**R**) i w lustrze (**F**). Użyj **Sprawdź głos**, żeby obejrzeć mimikę podczas tej samej wypowiedzi. Zaczekaj 10 sekund po jego prośbie albo wybierz błędne piętro. **Backspace** powtarza próbę od początku. Pozostali goście są [tymczasowo wyłączeni](Horror/README.md#nocna-zmiana).
 
@@ -34,7 +36,7 @@ git sparse-checkout set Horror
 | Folder | Zawartość |
 | --- | --- |
 | [Horror](Horror/README.md) | Aktualna gra. Sterowanie, trasy pasażerów, edycja sceny i budowanie wersji Windows. |
-| [Modele](Modele/README.md) | Oryginały modeli i postacie przygotowane do animowania. Tutaj trafiają kolejne pliki z Meshy. |
+| [Modele](Modele/README.md) | Oryginały modeli, postacie przygotowane do animowania oraz [źródła korytarzy i kabiny](Modele/Korytarze/README.md). Tutaj trafiają kolejne pliki z Meshy. |
 | [Archiwum/Hotel](Archiwum/Hotel/README.md) | Wcześniejszy projekt Unity i jego wersja przeglądarkowa. |
 
 Sam folder `Horror` wystarcza do uruchomienia gry. [Archiwum 23 dawnych zdarzeń](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/Horror/README.md#konsola-administratora) zawiera opis, scenę i kod sprzed zmiany.

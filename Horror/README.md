@@ -5,9 +5,19 @@
 ## Pierwszy kurs
 
 1. W Unity Hub dodaj katalog `Horror` z folderami `Assets`, `Packages` i `ProjectSettings`. Projekt korzysta z Unity 6 (6000.2.5f1) i wbudowanego renderera.
-2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play** i kliknij w okno **Game**.
+2. Wybierz **Hotel → Otwórz windę** lub otwórz scenę `Assets/Scenes/Winda.unity`. Włącz **Play**, kliknij w okno **Game** i wybierz w menu **3 Rozpocznij zmianę**.
 3. Na parterze do kabiny wchodzi Marian. Poczekaj na słowa „Dobry wieczór. Na drugie piętro, proszę”. Kliknij przycisk w kabinie albo naciśnij odpowiednią cyfrę **0–7**. **0** oznacza parter. Możesz patrzeć w lustro przez **F** i wrócić do drzwi przez **R**.
 4. Jeśli się pomylisz, pasażer zostanie i przypomni cel. Po dotarciu na właściwe piętro podziękuje i sam wysiądzie. Drzwi zamkną się po zwolnieniu progu. Marian wróci na kolejne kursy. Trasa **0 → 2 → 7 → 2 → 0** powtarza się.
+
+## Menu
+
+Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętrach. Pozycje mają numery jak przyciski w kabinie. Wybierasz je myszą, strzałkami i **Enter** albo cyframi **0–3**. **K** z menu otwiera konsolę i od razu uruchamia wybraną próbę.
+
+**Opcje** · Głośność, czułość myszy, jasność i pełny ekran. **Ogranicz migotanie** zamienia błyski w powolne zmiany światła, także w próbach 27 i 29. Unity zapamiętuje ustawienia.
+
+**Pauza** · **Esc** w trakcie zmiany zatrzymuje grę i dźwięk. Stąd wrócisz do windy, opcji lub menu głównego.
+
+Żeby Play od razu zaczynał zmianę, w Inspektorze komponentu `LiftStation` wyłącz **Start With Menu**.
 
 ## Nocna zmiana
 
@@ -15,7 +25,7 @@
 
 Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
+Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
 ## Marian V3
 
@@ -41,12 +51,14 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
-**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbie 27 otwiera listę bezpośrednio. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
+**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27, 28 i 29 otwiera listę bezpośrednio. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
 | --- | --- |
 | 24 Marian | Seria z jednym gościem. Marian jedzie na 2, później na 7, wraca na 2 i jedzie do recepcji. Cykl powtarza się. |
 | 27 Migotanie światła | Jeden kurs z Marianem z parteru na 2. Światło na pewno zamigocze. |
+| 28 Żywe obrazy | Kursy Mariana. Na każdym postoju obraz zmienia się i rusza. |
+| 29 Gasnący korytarz | Kursy Mariana. Na każdym postoju gasną lampy i ktoś podchodzi do windy. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |
@@ -73,6 +85,23 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 
 W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
 
+### 28 Żywe obrazy
+
+1. Wybierz **K → Wszystkie próby → 28 Żywe obrazy**. Zaczekaj, aż Marian wsiądzie i poprosi o piętro.
+2. Patrz na obrazy w korytarzu. Jeden z nich zmieni się, zacznie się ruszać i przekrzywi ramę. Po chwili znów jest zwyczajny, a za moment ożywa następny.
+3. Naciśnij **F**. Teraz ożywają obrazy, które widać tylko w lustrze.
+4. Wybierz dowolne piętro. Zdarzenie działa na wszystkich ośmiu, także po pomyłce. **Backspace** powtarza próbę.
+
+W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` jako **Painting Chance**.
+
+### 29 Gasnący korytarz
+
+1. Wybierz **K → Wszystkie próby → 29 Gasnący korytarz**. Zaczekaj, aż Marian poprosi o piętro, i patrz w głąb korytarza.
+2. Lampy gasną po kolei w stronę windy. W ciemności zapalają się oczy ▲▼. Przy każdym błysku postać stoi bliżej, aż dojdzie do progu. Potem gaśnie kabina, a gdy światło wraca, korytarz jest pusty.
+3. Powtórz próbę klawiszem **Backspace** i wybierz piętro, gdy zgaśnie pierwsza lampa. Postać dobiegnie do zamykających się drzwi i zastuka.
+
+W zwykłej grze szansa wynosi **12%** na postój (**Dark Chance**), a między takimi zdarzeniami mijają co najmniej trzy postoje.
+
 ## Sterowanie
 
 | Klawisz | Działanie |
@@ -83,6 +112,7 @@ W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Insp
 | R lub środkowy przycisk myszy | Wróć do widoku na drzwi. |
 | T | Sprawdź gest z zegarkiem w trakcie kursu biznesmena. |
 | G | Otwórz księgę gości. |
+| Esc | Zatrzymaj grę i otwórz pauzę. |
 
 ## Głosy gości
 
@@ -107,8 +137,25 @@ Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w try
 | 9  Tylko lustro | Nie | Tak |
 | 10  Tylko kabina | Tak | Nie |
 
+## Winda i korytarze
+
+| Piętro | Wygląd |
+| --- | --- |
+| 0 | Recepcja z ladą, kluczami, żyrandolem i oknem na ulicę. |
+| 1 | Zielona tapeta, długi korytarz i okno w świetle księżyca. |
+| 2 | Tapeta w pasy, zdjęcia Mariana i światło pod drzwiami jego pokoju. |
+| 3 | Niebieska tapeta, białe boazerie i korytarz skręcający w lewo. |
+| 4 | Oliwkowa tapeta, uchylone drzwi i buty na dywanie. |
+| 5 | Żółta tapeta, obrazy w złotych ramach i wózek na bagaże. |
+| 6 | Lata siedemdziesiąte: jesion, jarzeniówki i oszklone drzwi sal. |
+| 7 | Lamperia, goły parkiet, zgaszona lampa i okno na nocną Warszawę. |
+
+Światło i cienie są policzone wcześniej w Blenderze i zapisane w [Korytarze/Swiatlo](Assets/Korytarze/Swiatlo). Komponent `BakedRoom` podaje je ścianom i meblom także poza trybem Play. `Corridor` przechowuje obrazy, kolejność gaśnięcia lamp i drogę postaci z próby 29. Światła w scenie oświetlają tylko pasażerów.
+
+Modele, tekstury i światło zmieniaj w [Modele/Korytarze](../Modele/Korytarze/README.md). Eksport nadpisuje w scenie obiekty **Wystrój**, **Obrazy**, **Poświata** i **Tablica**. Szybkie poprawki kolorów zrobisz w [materiałach](Assets/Korytarze/Materialy), a jasność pomieszczenia zmienisz przez **Exposure** w `BakedRoom`.
+
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, shadery, postacie i rozkład jazdy. **Hotel → Sprawdź animacje szkieletowe** kontroluje wejście, wyjście i gesty na szkieletach. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza także serię kursów tylko z Marianem. W Play sprawdź gest prawej dłoni przy aparacie, głos przy głowie i zgodność odbicia.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, shadery, postacie i rozkład jazdy. **Hotel → Sprawdź animacje szkieletowe** kontroluje wejście, wyjście i gesty na szkieletach. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza także serię kursów tylko z Marianem. **Hotel → Sprawdź zdarzenia w korytarzu** kontroluje przebieg prób 28 i 29. W Play sprawdź gest prawej dłoni przy aparacie, głos przy głowie i zgodność odbicia.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

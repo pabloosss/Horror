@@ -41,6 +41,17 @@ namespace Winda
         [SerializeField] MeshRenderer[] faces;
         [SerializeField] DoorPair[] landings;
 
+        [Header("Korytarze od parteru w górę")]
+        [SerializeField] Corridor[] corridors;
+        [Tooltip("Szansa w procentach na postoju, że obraz na ścianie ożyje. Próba 28 pomija losowanie.")]
+        [SerializeField, Range(0, 100)] int paintingChance = 35;
+        [Tooltip("Szansa w procentach na postoju, że w korytarzu zgasną lampy. Próba 29 pomija losowanie.")]
+        [SerializeField, Range(0, 100)] int darkChance = 12;
+
+        [Header("Menu")]
+        [Tooltip("Wyłącz, aby Play od razu zaczynał zmianę.")]
+        [SerializeField] bool startWithMenu = true;
+
         [Header("Metry i sekundy")]
         [SerializeField, Min(.1f)] float floorHeight = 3.2f;
         [SerializeField, Min(.1f)] float leafWidth = .73f;
@@ -56,7 +67,10 @@ namespace Winda
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
         readonly GuestBook book = new GuestBook();
-        public bool AdminOpen => console.Open || book.Open;
+        GameMenu menu;
+        TitleRide title;
+        HallEvents halls;
+        public bool AdminOpen => console.Open || book.Open || menu != null && menu.Open;
         MarianPassenger marian;
         CabinMirror mirror;
         CabinFlicker fixture;
@@ -77,10 +91,12 @@ namespace Winda
         Vector3 previousMouse;
         float yaw, pitch, focus, normalFov;
         bool lookingAtMirror, previewing;
-        int previousHot = -2, previousSelection = -2, previousIndicator = -1;
+        int previousIndicator = -1, previousDirection;
+        float[] glow;
         MaterialPropertyBlock block;
         static readonly int Number = Shader.PropertyToID("_Digit");
         static readonly int Glow = Shader.PropertyToID("_Glow");
+        static readonly int Direction = Shader.PropertyToID("_Direction");
 
         void Awake()
         {
@@ -102,8 +118,9 @@ namespace Winda
             seat = eyes.transform.localPosition;
             normalFov = eyes.fieldOfView;
             block = new MaterialPropertyBlock();
+            glow = new float[faces.Length];
             ApplyPose();
-            Panel(-1);
+            Panel(-1, true);
         }
 
         void Start()
@@ -128,7 +145,43 @@ namespace Winda
             if (mirror && mirror.isActiveAndEnabled && mirror.Viewer == eyes && MarianPassenger.Ready())
                 marian = new MarianPassenger(cabin, mirror, this);
             else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, FBX, klipy i teksturę.", this);
-            StartShift();
+            if (CorridorsReady()) halls = new HallEvents(corridors, cabin, fixture);
+            else Debug.LogWarning("Korytarze działają bez zdarzeń. Sprawdź komponenty Corridor i BakedRoom na piętrach.", this);
+            GameSettings.Load(eyes);
+            menu = new GameMenu(eyes);
+            if (startWithMenu) OpenTitle();
+            else StartShift();
+        }
+
+        public bool CorridorsReady()
+        {
+            if (corridors == null || landings == null || corridors.Length != landings.Length) return false;
+            foreach (var corridor in corridors)
+                if (!corridor || !corridor.Ready()) return false;
+            return true;
+        }
+
+        // The empty lift keeps riding behind the main menu.
+        void OpenTitle()
+        {
+            Rewind();
+            fixture.Reset();
+            marian?.Hide();
+            TestEvent = TestEvent.None;
+            Shift = null;
+            MarianPanel.Begin(false);
+            title = new TitleRide(motion);
+            menu.OpenFront();
+        }
+
+        void Quit()
+        {
+            GameSettings.Save();
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
         }
 
         void StartShift(TestEvent requested = TestEvent.None)
@@ -167,6 +220,7 @@ namespace Winda
         bool CanFlicker()
         {
             if (!mirror || !mirror.isActiveAndEnabled) return false;
+            if (TestEvent == TestEvent.HauntedPaintings || TestEvent == TestEvent.DarkCorridor) return false;
             if (Shift.Marian?.Active == true)
                 return marian != null && !marian.PreviewingGesture && !MarianPanel.CustomReflection;
             foreach (var actor in cabin.GetComponentsInChildren<MirrorActor>())
@@ -194,30 +248,89 @@ namespace Winda
 
         void BeginTest(TestEvent id)
         {
-            // Clear the previous scene effects before replacing the clocks.
+            Rewind();
+            StartShift(id);
+        }
+
+        // Clear the previous scene effects before replacing the clocks.
+        void Rewind()
+        {
+            title = null;
+            halls?.Reset();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
             if (businessReady) guest.ResetForTest();
             motion = new LiftMotion(keys.Length, floorHeight, doorSeconds, speed);
             Business = new BusinessCue();
             cue = helenaPassenger != null ? new HelenaCue() : null;
-            StartShift(id);
             FaceDoors();
             focus = 0f;
             eyes.transform.localPosition = player ? player.AlignView(seat, initialRotation) : seat;
             eyes.transform.localRotation = initialRotation;
             eyes.fieldOfView = normalFov;
-            previousIndicator = previousSelection = previousHot = -2;
+            previousIndicator = -2;
+            ApplyPose();
+            Panel(-1, true);
+        }
+
+        // Returns true while a menu covers the shift.
+        bool MenuOpen()
+        {
+            if (!menu.Open)
+            {
+                menu.Handle();
+                return false;
+            }
+            // K starts any test straight from the main menu.
+            if (menu.Front && (console.Open || Input.GetKeyDown(KeyCode.K)))
+            {
+                if (console.Handle(out var selected) && selected.HasValue)
+                {
+                    menu.Close();
+                    BeginTest(selected.Value);
+                }
+                return true;
+            }
+            switch (menu.Handle())
+            {
+                case GameMenu.Action.Start:
+                    menu.Close();
+                    console.Default();
+                    BeginTest(TestEvent.None);
+                    return true;
+                case GameMenu.Action.Resume:
+                    menu.Close();
+                    return true;
+                case GameMenu.Action.Title:
+                    OpenTitle();
+                    return true;
+                case GameMenu.Action.Quit:
+                    Quit();
+                    return true;
+            }
+            if (title == null) return true;
+            title.Tick(Time.deltaTime);
+            halls?.Tick(Time.deltaTime, title.Waiting, motion, false, TestEvent.None, paintingChance, 0);
+            yaw = title.Yaw;
+            pitch = title.Pitch;
+            ApplyView();
             ApplyPose();
             Panel(-1);
+            return true;
         }
 
         void Update()
         {
+            if (MenuOpen()) return;
             if (!console.Open && (book.Open || Shift != null) && book.Handle()) return;
             if (console.Handle(out var selected))
             {
                 if (selected.HasValue) BeginTest(selected.Value);
+                return;
+            }
+            if (Input.GetKeyDown(KeyCode.Escape))
+            {
+                menu.OpenPause();
                 return;
             }
             if (marian != null && marian.PreviewingVoice) return;
@@ -256,6 +369,8 @@ namespace Winda
             Shift?.Tick(Time.deltaTime);
             if (Shift != null && previousPulse != Shift.Flicker.Pulse)
                 fixture.Apply(Shift.Flicker.Brightness, Shift.Flicker.Visible);
+            if (Shift != null)
+                halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, TestEvent, paintingChance, darkChance);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
@@ -288,6 +403,12 @@ namespace Winda
 
         void OnGUI()
         {
+            if (menu != null && menu.Open)
+            {
+                menu.Draw();
+                if (console.Open) console.Draw(false);
+                return;
+            }
             if (book.Open)
             {
                 book.Draw(Shift);
@@ -302,12 +423,16 @@ namespace Winda
                 }
             }
             console.Draw(Shift?.Requesting == true);
+            // The picture comes back from black after the menu.
+            if (menu != null && menu.Fading) menu.Draw();
         }
 
         void OnDisable()
         {
             console.Close();
             book.Close();
+            menu?.Close();
+            halls?.Reset();
             if (previewing) { previewing = false; ApplyView(); }
             MarianPanel.Begin(false);
             Shift?.Flicker.Reset();
@@ -318,6 +443,8 @@ namespace Winda
         }
         void OnDestroy()
         {
+            halls?.Dispose();
+            menu?.Dispose();
             fixture?.Dispose();
             book.Dispose();
             marian?.Dispose();
@@ -342,8 +469,9 @@ namespace Winda
             if (Input.GetMouseButton(1) && !Input.GetMouseButtonDown(1))
             {
                 Vector3 change = mouse - previousMouse;
-                yaw = Mathf.DeltaAngle(0f, yaw + 220f * change.x / Screen.width);
-                pitch = Mathf.Clamp(pitch - 105f * change.y / Screen.height, -62f, 60f);
+                float turn = GameSettings.Sensitivity;
+                yaw = Mathf.DeltaAngle(0f, yaw + 220f * turn * change.x / Screen.width);
+                pitch = Mathf.Clamp(pitch - 105f * turn * change.y / Screen.height, -62f, 60f);
             }
             previousMouse = mouse;
             focus = Mathf.MoveTowards(focus, lookingAtMirror ? 1f : 0f, Time.deltaTime / .38f);
@@ -393,29 +521,41 @@ namespace Winda
             cabin.localPosition = initialPosition + Vector3.up * motion.Height;
             doors.Set(motion.DoorOpen, leafWidth);
             for (int i = 0; i < landings.Length; i++)
-                landings[i].Set(i == motion.Current ? motion.DoorOpen : 0f, leafWidth);
-            if (previousIndicator != motion.Current)
             {
-                block.Clear();
-                block.SetFloat(Number, motion.Current);
-                block.SetFloat(Glow, 1f);
-                indicator.SetPropertyBlock(block);
-                previousIndicator = motion.Current;
+                landings[i].Set(i == motion.Current ? motion.DoorOpen : 0f, leafWidth);
+                // Shut doors hide the whole landing.
+                if (corridors != null && i < corridors.Length && corridors[i])
+                    corridors[i].Show(i == motion.Current && motion.DoorOpen > 0f);
             }
+            float left = motion.State == LiftMotion.Phase.Moving ? motion.Target * floorHeight - motion.Height : 0f;
+            int direction = Mathf.Abs(left) < .01f ? 0 : left > 0f ? 1 : -1;
+            if (previousIndicator == motion.Current && previousDirection == direction) return;
+            block.Clear();
+            block.SetFloat(Number, motion.Current);
+            block.SetFloat(Direction, direction);
+            block.SetFloat(Glow, 1f);
+            indicator.SetPropertyBlock(block);
+            previousIndicator = motion.Current;
+            previousDirection = direction;
         }
 
-        void Panel(int hot)
+        // The chosen button stays lit and pressed until the lift arrives.
+        void Panel(int hot, bool atOnce = false)
         {
             int selected = AtStop ? -1 : motion.Target;
-            if (previousHot == hot && previousSelection == selected) return;
             for (int i = 0; i < faces.Length; i++)
             {
-                block.Clear();
-                block.SetFloat(Glow, selected == i ? 1f : hot == i ? .45f : 0f);
+                float target = selected == i ? 1f : hot == i ? Hover : 0f;
+                if (!atOnce && Mathf.Approximately(glow[i], target)) continue;
+                glow[i] = atOnce ? target : Mathf.MoveTowards(glow[i], target, Time.deltaTime * (target > glow[i] ? 9f : 3.5f));
+                faces[i].GetPropertyBlock(block);
+                block.SetFloat(Glow, glow[i]);
                 faces[i].SetPropertyBlock(block);
+                var place = faces[i].transform.localPosition;
+                place.z = PressDepth * Mathf.InverseLerp(Hover, 1f, glow[i]);
+                faces[i].transform.localPosition = place;
             }
-            previousHot = hot;
-            previousSelection = selected;
         }
+        const float Hover = .32f, PressDepth = .0075f;
     }
 }

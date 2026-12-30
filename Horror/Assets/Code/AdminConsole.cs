@@ -32,6 +32,10 @@ namespace Winda
             }
             list.Add(new Entry(TestEvent.MirrorFlicker, "Migotanie światła",
                 "Gdy Marian poprosi o piętro, naciśnij 2, a potem F.\nPodczas jazdy obserwuj jego odbicie.", "MARIAN  ·  0 → 2"));
+            list.Add(new Entry(TestEvent.HauntedPaintings, "Żywe obrazy",
+                "Gdy drzwi się otworzą, patrz na obrazy w korytarzu.\nF pokazuje te, które widać tylko w lustrze.", "KAŻDE PIĘTRO"));
+            list.Add(new Entry(TestEvent.DarkCorridor, "Gasnący korytarz",
+                "Poczekaj przy otwartych drzwiach i patrz w głąb.\nMożesz też uciec: wybierz piętro, gdy zgasną lampy.", "KAŻDE PIĘTRO"));
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
@@ -50,11 +54,15 @@ namespace Winda
         public bool MarianOpen { get; private set; }
         float previousScale;
         bool previousAudio;
-        int selected, active = TestPlan.MarianOnly ? IndexOf(TestEvent.MarianRide) : -1;
+        static readonly int Usual = TestPlan.MarianOnly ? IndexOf(TestEvent.MarianRide) : -1;
+        int selected, active = Usual;
         int pending = -1;
         GUIStyle large, normal, caption, instructions;
         Vector2 cursor;
         bool mouseMoved;
+
+        // A shift started from the menu is not a repeated test.
+        public void Default() => active = Usual;
 
         public void Close()
         {

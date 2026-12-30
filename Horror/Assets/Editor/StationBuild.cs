@@ -40,6 +40,8 @@ namespace Winda
                             throw new InvalidOperationException("Brak powiązań w komponencie LiftStation.");
                         if (!station.PlayerReady())
                             throw new InvalidOperationException("Sprawdź model operatora i powiązanie z kamerą.");
+                        if (!station.CorridorsReady())
+                            throw new InvalidOperationException("Sprawdź komponenty BakedRoom i Corridor na ośmiu piętrach.");
                         found++;
                     }
                     foreach (var mirror in root.GetComponentsInChildren<CabinMirror>(true))
@@ -81,6 +83,23 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader " + name + ".");
                 }
+                foreach (string name in new[] { "Wnetrze", "Obraz", "Przycisk", "Wskaznik", "Poswiata" })
+                {
+                    var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Korytarze/Shadery/" + name + ".shader");
+                    if (!shader || ShaderUtil.ShaderHasError(shader))
+                        throw new InvalidOperationException("Sprawdź shader korytarzy " + name + ".");
+                }
+                foreach (string name in new[] { "Korytarz/Zjawa", "Menu/Jasnosc" })
+                {
+                    var shader = Resources.Load<Shader>(name);
+                    if (!shader || ShaderUtil.ShaderHasError(shader))
+                        throw new InvalidOperationException("Sprawdź shader " + name + ".");
+                }
+                if (!Resources.Load<Material>("Korytarz/Zjawa") || !Resources.Load<Material>("Korytarz/Oczy"))
+                    throw new InvalidOperationException("Brak materiałów gościa z próby 29 w Resources/Korytarz.");
+                foreach (string name in new[] { "Tytul", "Tytul_Swiatlo", "Przyciski", "Skrzydlo" })
+                    if (!Resources.Load<Texture2D>("Menu/" + name))
+                        throw new InvalidOperationException("Brak obrazu menu " + name + ".");
                 foreach (string name in new[] { "Helena/Odbicie", "Marian/MarianSkin", "Marian/Odbitka", "Monsters/Kontakt" })
                 {
                     var shader = Resources.Load<Shader>(name);
@@ -89,6 +108,7 @@ namespace Winda
                 }
                 LiftChecks.CheckShift();
                 LiftChecks.CheckTestPlans();
+                LiftChecks.CheckHallEvents();
                 LiftChecks.CheckMotion();
                 LiftChecks.CheckAvatar();
                 LiftChecks.CheckWatch();

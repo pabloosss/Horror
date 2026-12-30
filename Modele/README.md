@@ -4,6 +4,10 @@
 
 Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma własny folder. Oryginalny ZIP zachowaj obok wersji przygotowanej do Unity. Pliki z tego katalogu pozostają poza projektem gry.
 
+## Korytarze, kabina i menu
+
+[Skrypty i kolejność pracy](Korytarze/README.md). Osiem pięter, wnętrze windy, tapety, obrazy i światło powstają z kodu w Pythonie i Blenderze. Gotowe pliki trafiają do [Horror/Assets/Korytarze](../Horror/Assets/Korytarze).
+
 ## Marian i Negatyw
 
 **V2 używana w grze** · [Projekt Blendera](Meshy/MarianV2/MarianV2.blend) · [Podgląd](Meshy/MarianV2/Podglad.jpg) · [Źródłowy FBX](Meshy/MarianV2/Zrodlo.fbx) · [Sylwetka](Meshy/MarianV2/Sylwetka.png) · [Portret](Meshy/MarianV2/Portret.png) · [Edycja, eksport i testy](../Horror/MarianV2.md)

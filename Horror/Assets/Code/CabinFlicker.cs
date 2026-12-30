@@ -8,6 +8,8 @@ namespace Winda
     {
         static readonly int Glow = Shader.PropertyToID("_EmissionColor");
         static readonly int Tint = Shader.PropertyToID("_Color");
+        // Light of the cabin walls comes from textures, see Korytarze/Shadery/Wypiek.cginc.
+        static readonly int Dim = Shader.PropertyToID("_CabinDim");
         readonly Light lamp;
         readonly MeshRenderer cover;
         readonly MaterialPropertyBlock original = new MaterialPropertyBlock();
@@ -16,9 +18,11 @@ namespace Winda
         readonly AudioClip arc;
         Color emission, diffuse;
         float intensity, level = 1f;
+        internal AudioClip Arc => arc;
 
         public CabinFlicker(Transform cabin)
         {
+            Shader.SetGlobalFloat(Dim, 0f);
             lamp = cabin.Find("Wnętrze/Światło")?.GetComponent<Light>();
             cover = cabin.Find("Wnętrze/Plafon")?.GetComponent<MeshRenderer>();
             if (!lamp || !cover || !cover.sharedMaterial)
@@ -60,7 +64,9 @@ namespace Winda
         {
             if (playClick && sound) sound.PlayOneShot(arc, .45f);
             brightness = Mathf.Clamp01(brightness);
+            if (GameSettings.CalmFlicker) brightness = Mathf.Lerp(1f, brightness, .45f);
             if (brightness == level) return;
+            Shader.SetGlobalFloat(Dim, .95f * (1f - Mathf.Pow(brightness, 1.6f)));
             if (level == 1f)
             {
                 if (lamp) intensity = lamp.intensity;

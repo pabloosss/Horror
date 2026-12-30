@@ -224,11 +224,117 @@ namespace Winda
             }
         }
 
+        [MenuItem("Hotel/Sprawdź zdarzenia w korytarzu")]
+        public static void CheckHallEvents()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            {
+                CheckPainting(fps);
+                foreach (int lamps in new[] { 1, 2, 5, 7 })
+                foreach (bool calm in new[] { false, true })
+                    CheckDarkHall(fps, lamps, calm);
+                foreach (var id in new[] { TestEvent.HauntedPaintings, TestEvent.DarkCorridor })
+                    CheckHallTest(fps, id);
+            }
+        }
+
+        static void CheckPainting(int fps)
+        {
+            var random = new System.Random(28);
+            var haunt = new PictureHaunt();
+            for (int run = 0; run < 12; ++run)
+            {
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException($"Żywy obraz, {fps} FPS, przebieg {run}, klatka {haunt.Frame}.");
+                }
+                haunt.Begin(random);
+                Check(haunt.Active && haunt.Frame == 0f && haunt.Swing == 0f && haunt.Alive == 0f);
+                int jerks = 0, looped = 0, steps = 0;
+                for (; haunt.Active && steps < fps * 20; ++steps)
+                {
+                    haunt.Tick(1f / fps);
+                    if (haunt.Jerk) ++jerks;
+                    if (haunt.Frame >= PictureHaunt.LoopStart) ++looped;
+                    Check(haunt.Frame >= 0f && haunt.Frame < PictureHaunt.LoopStart + PictureHaunt.LoopLength);
+                    Check(haunt.Next >= 0f && haunt.Next < PictureHaunt.LoopStart + PictureHaunt.LoopLength);
+                    // The two blended frames never mix the change with the loop.
+                    Check(!haunt.Active || haunt.Frame >= PictureHaunt.LoopStart == haunt.Next >= PictureHaunt.LoopStart);
+                    Check(haunt.Alive >= 0f && haunt.Alive <= 1f && Math.Abs(haunt.Swing) < 9f);
+                }
+                Check(!haunt.Active && jerks == 1 && looped > fps * 3);
+                Check(haunt.Frame == 0f && haunt.Next == 0f && haunt.Alive == 0f && haunt.Swing == 0f);
+            }
+        }
+
+        static void CheckDarkHall(int fps, int lamps, bool calm)
+        {
+            float dt = 1f / fps;
+            var hall = new DarkHall();
+            void Check(bool ok, string what)
+            {
+                if (!ok) throw new InvalidOperationException($"Gasnący korytarz, {what}. {fps} FPS, lampy {lamps}, spokojne światło {calm}.");
+            }
+            bool Normal() => !hall.Active && hall.LampsOut == 0 && hall.Lamps == 1f && hall.Place == -1 && hall.Eyes == 0f && hall.Cabin == 1f && !hall.Flash;
+            var heard = new int[Enum.GetValues(typeof(DarkHall.Cue)).Length];
+
+            hall.Begin(lamps, calm);
+            int place = -1;
+            for (int i = 0; hall.Active && i < fps * 60; ++i)
+            {
+                hall.Tick(dt, Phase.Open, 1f);
+                foreach (var cue in hall.Sounds) ++heard[(int)cue];
+                Check(hall.Place <= place + 1 || hall.Place == -1, "gość przeskoczył miejsce");
+                if (hall.Place >= 0)
+                {
+                    Check(hall.Place >= place, "gość się cofnął");
+                    place = hall.Place;
+                    Check(hall.Flash || hall.LampsOut == lamps && hall.Lamps == 0f, "lampa świeci przy gościu");
+                }
+                Check(hall.LampsOut >= 0 && hall.LampsOut <= lamps && hall.Lamps >= 0f && hall.Lamps <= 1f, "zła liczba lamp");
+                if (calm) Check(hall.Cabin >= .34f && (!hall.Flash || hall.Lamps <= .36f), "za silny błysk");
+            }
+            Check(Normal() && place == DarkHall.Places - 1, "zły koniec");
+            Check(heard[(int)DarkHall.Cue.Lamp] == lamps && heard[(int)DarkHall.Cue.Step] == DarkHall.Places - 1 &&
+                  heard[(int)DarkHall.Cue.Flash] == DarkHall.Places - 1 && heard[(int)DarkHall.Cue.Breath] == 1 &&
+                  heard[(int)DarkHall.Cue.Blackout] == 1 && heard[(int)DarkHall.Cue.Tap] == 0, "złe dźwięki");
+
+            // Pressing a button early cancels the event. Later the visitor reaches the closing doors.
+            foreach (float moment in new[] { .5f, 3f, hall.Duration - 3f })
+            {
+                hall.Begin(lamps, calm);
+                for (float t = 0f; t < moment; t += dt) hall.Tick(dt, Phase.Open, 1f);
+                bool started = hall.LampsOut > 0;
+                for (float open = 1f; open > 0f; open -= dt) hall.Tick(dt, Phase.Closing, open);
+                Check(started == hall.Active && (!started || hall.Place == DarkHall.Places - 1 && hall.Eyes == 1f && hall.Cabin == 1f), "zła ucieczka");
+                hall.Tick(dt, Phase.Moving, 0f);
+                Check(hall.Sounds.Contains(DarkHall.Cue.Tap) == started && Normal(), "zdarzenie trwa w czasie jazdy");
+            }
+        }
+
+        // Tests 28 and 29 keep the ordinary schedule, so every floor can be visited.
+        static void CheckHallTest(int fps, TestEvent id)
+        {
+            var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+            var shift = TestPlan.Begin(id, lift, new BusinessCue(), new HelenaCue(), true);
+            int stops = 0;
+            for (int i = 0; i < fps * 240 && stops < 4; ++i)
+            {
+                lift.Tick(1f / fps);
+                shift.Tick(1f / fps);
+                if (!shift.Requesting) continue;
+                if (shift.Passenger.Id != GuestId.Marian || !shift.Select(shift.Destination))
+                    throw new InvalidOperationException($"Próba {id} zatrzymała się na piętrze {lift.Current}.");
+                ++stops;
+            }
+            if (stops < 4 || shift.Flicker.Planned) throw new InvalidOperationException($"Próba {id} nie prowadzi przez piętra.");
+        }
+
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
-            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 2 ||
-                (int)TestEvent.MirrorFlicker != 27)
+            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 ||
+                (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
             if (TestPlan.MarianOnly
@@ -236,7 +342,7 @@ namespace Winda
                 : TestPlan.Guests != PassengerRoster.Sorted)
                 throw new InvalidOperationException("Nieprawidłowa obsada w konsoli lub księdze gości.");
             foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
-                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly && id != TestEvent.MirrorFlicker
+                if (TestPlan.ForStation(id) != (TestPlan.MarianOnly && id < TestEvent.MirrorFlicker
                     ? TestEvent.MarianRide : id))
                     throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
 
