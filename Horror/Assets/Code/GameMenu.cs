@@ -110,6 +110,7 @@ namespace Winda
                     v => GameSettings.SetBrightness(eyes, Mathf.Lerp(GameSettings.MinBrightness, GameSettings.MaxBrightness, v)), () => Percent(GameSettings.Brightness)),
                 Switch("Karta kursu", "Pasażer, cel i wezwania w rogu ekranu", () => GameSettings.RideCard, GameSettings.SetRideCard),
                 Switch("Pełny ekran", null, () => GameSettings.Fullscreen, v => GameSettings.Fullscreen = v),
+                Switch("Limit 60 klatek", "Karta graficzna pracuje lżej i ciszej", () => GameSettings.LimitFrames, GameSettings.SetLimitFrames),
                 Switch("Ogranicz migotanie", "Powolne zmiany światła zamiast błysków", () => GameSettings.CalmFlicker, GameSettings.SetCalmFlicker),
                 Back()
             };
@@ -229,7 +230,7 @@ namespace Winda
         {
             var rows = pages[page];
             bool main = page == Page.Main || page == Page.Pause;
-            float step = main ? 118f : page == Page.Guests ? 102f : 70f, y = main ? 12f : 0f;
+            float step = main ? 118f : page == Page.Guests ? 102f : 62f, y = main ? 12f : 0f;
             foreach (var row in rows)
             {
                 // The way back is always in the same place.

@@ -6,6 +6,7 @@ namespace Winda
     static class GameSettings
     {
         const string Prefix = "Zmiennik.";
+        const int Calm = 60;
         public const float MinSensitivity = .3f, MaxSensitivity = 2.2f, MinBrightness = .75f, MaxBrightness = 1.45f,
             MinSubtitles = .8f, MaxSubtitles = 1.6f;
 
@@ -17,6 +18,11 @@ namespace Winda
         // The card with the passenger, the floors and the clock during a ride.
         public static bool RideCard { get; private set; } = true;
         public static float Subtitles { get; private set; } = 1f;
+        // At most 60 frames a second, so the card stays cool and quiet. Otherwise as many as the screen shows.
+        public static bool LimitFrames { get; private set; } = true;
+        // No limit at all while the performance panel measures. Never saved.
+        public static bool Measuring { get; private set; }
+        static int? previousSync;
 
         public static void Load(Camera eyes)
         {
@@ -26,6 +32,9 @@ namespace Winda
             CalmFlicker = PlayerPrefs.GetInt(Prefix + "SpokojneSwiatlo", 0) != 0;
             RideCard = PlayerPrefs.GetInt(Prefix + "KartaKursu", 1) != 0;
             Subtitles = Mathf.Clamp(PlayerPrefs.GetFloat(Prefix + "Napisy", 1f), MinSubtitles, MaxSubtitles);
+            LimitFrames = PlayerPrefs.GetInt(Prefix + "Limit60", 1) != 0;
+            previousSync ??= QualitySettings.vSyncCount;
+            Pace();
             AudioListener.volume = Volume;
             ScreenBrightness.Set(eyes, Brightness);
         }
@@ -66,6 +75,37 @@ namespace Winda
         {
             Subtitles = Mathf.Clamp(value, MinSubtitles, MaxSubtitles);
             PlayerPrefs.SetFloat(Prefix + "Napisy", Subtitles);
+        }
+
+        public static void SetLimitFrames(bool value)
+        {
+            LimitFrames = value;
+            PlayerPrefs.SetInt(Prefix + "Limit60", value ? 1 : 0);
+            Pace();
+        }
+
+        public static void Measure(bool value)
+        {
+            if (Measuring == value) return;
+            Measuring = value;
+            Pace();
+        }
+
+        // Without a limit the card draws hundreds of frames that nobody ever sees. The game window
+        // of the editor has its own sync, so there the target does the whole work.
+        static void Pace()
+        {
+            int screen = Mathf.RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
+            QualitySettings.vSyncCount = Measuring || LimitFrames || Application.isEditor ? 0 : 1;
+            Application.targetFrameRate = Measuring ? -1 : LimitFrames ? Calm : Mathf.Max(Calm, screen);
+        }
+
+        // Leaves the project settings of the editor as they were.
+        public static void Release()
+        {
+            if (previousSync.HasValue) QualitySettings.vSyncCount = previousSync.Value;
+            Application.targetFrameRate = -1;
+            previousSync = null;
         }
 
         public static bool Fullscreen

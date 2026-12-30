@@ -15,7 +15,7 @@ Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętra
 
 **Pasażerowie** · Wybrany gość stoi w otwartej windzie na swoim piętrze, odzywa się jednym zdaniem i dalej zachowuje się jak w czasie zmiany. Obok widać, jak jeździ i co robi tej nocy. Przełącznik **dziś jeździ / w pokoju** (**Enter**, klik lub strzałki w bok) decyduje, kto wejdzie do windy. Przynajmniej jedna osoba musi jeździć. Cyfry **2**, **3** i **4** wołają gościa z tego piętra. Unity zapamiętuje wybór.
 
-**Opcje** · Głośność, wielkość napisów, czułość myszy, jasność, [karta kursu](#karta-kursu) i pełny ekran. **Ogranicz migotanie** wyłącza błysk aparatu Mariana i łagodzi zmiany światła w próbach 27, 29, 30 i 34. W próbie 34 ekran nadal dwukrotnie ciemnieje. Unity zapamiętuje ustawienia.
+**Opcje** · Głośność, wielkość napisów, czułość myszy, jasność, [karta kursu](#karta-kursu) i pełny ekran. **Limit 60 klatek** jest włączony od początku i odciąża kartę graficzną. Po wyłączeniu gra rysuje tyle klatek na sekundę, ile pokazuje monitor. **Ogranicz migotanie** wyłącza błysk aparatu Mariana i łagodzi zmiany światła w próbach 27, 29, 30 i 34. W próbie 34 ekran nadal dwukrotnie ciemnieje. Unity zapamiętuje ustawienia.
 
 **Pauza** · **Esc** w trakcie zmiany zatrzymuje grę i dźwięk. Stąd wrócisz do windy, opcji lub menu głównego. Obok leży raport zmiany: godzina, kursy, pomyłki, miejsce pobytu każdego gościa i ostatnie zapiski.
 
@@ -144,9 +144,9 @@ W próbie 24 po losowaniu migotania gra losuje jedno z nowych zdarzeń z szansą
 
 ## Pomiar wydajności
 
-1. Włącz **K → Wydajność → Pokaż licznik**. Wróć przez **K**. Ustaw stały kadr i poczekaj kilka sekund na doczytanie efektów.
+1. Włącz **K → Wydajność → Pokaż licznik** i na czas pomiaru wyłącz tam **Limit klatek**. Karta graficzna będzie wtedy pracować pełną mocą. Wróć przez **K**. Ustaw stały kadr i poczekaj kilka sekund na doczytanie efektów.
 2. Otwórz **K → Wydajność** i wybierz **Zapamiętaj wynik**. Wyłącz samą mimikę, wróć przez **K**, po czym powtórz ten sam fragment. Następnie przywróć mimikę i sprawdź osobno lustro. Do porównania użyj tej samej rozdzielczości, kamery i próby, np. 30.
-3. Po pomiarze wybierz **Włącz mimikę i lustro**. Przełączniki działają do końca sesji, także po **Backspace**. Wyłączenie lustra ukrywa efekty na tafli. Uruchomienie 45, 68 i 71 lub podglądu Pająka w lustrze przywraca odbicie. Ręczny podgląd twarzy na pauzie pozostaje dostępny.
+3. Po pomiarze wybierz **Przywróć wszystko**. Przełączniki działają do końca sesji, także po **Backspace**. Wyłączenie lustra ukrywa efekty na tafli. Uruchomienie 45, 68 i 71 lub podglądu Pająka w lustrze przywraca odbicie. Ręczny podgląd twarzy na pauzie pozostaje dostępny.
 
 Licznik pokazuje średnią liczbę FPS, średni czas klatki i P95 za ostatnią pełną próbkę około sekundy gry. P95 to czas, w którym zmieściło się 95% klatek. Przy 144 FPS na jedną klatkę przypada 6,94 ms. Niżej widać wymiary bufora odbicia oraz liczbę klatek, w których kamera lustra wykonała render. Pomiar pomija pauzę, menu i pierwszą klatkę po wznowieniu. Obejmuje całą klatkę gry wraz z oczekiwaniem na synchronizację ekranu.
 

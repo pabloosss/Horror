@@ -11,15 +11,15 @@ namespace Winda
         readonly float[] samples = new float[1024];
         int count, rendered, lastFrame = -2;
         float seconds;
-        string result, details, reference;
+        string result, details, reference, mode;
         bool overlay;
         public bool Overlay => overlay;
         static readonly string[] modes = { "oba wył.", "mimika", "lustro", "mimika + lustro" };
-        static string Mode => modes[(FaceEnabled ? 1 : 0) | (MirrorEnabled ? 2 : 0)];
 
         public void Reset()
         {
             FaceEnabled = MirrorEnabled = true;
+            GameSettings.Measure(false);
             overlay = false;
             reference = null;
             Restart();
@@ -38,6 +38,7 @@ namespace Winda
             seconds = 0f;
             lastFrame = -2;
             result = details = null;
+            mode = modes[(FaceEnabled ? 1 : 0) | (MirrorEnabled ? 2 : 0)] + (GameSettings.Measuring ? "   ·   bez limitu klatek" : "   ·   limit klatek");
         }
 
         // Called once after the mirror's LateUpdate, only in a live shift.
@@ -68,7 +69,7 @@ namespace Winda
         {
             GUI.Label(new Rect(32,19,435,40),"Wydajność",large);
             if (Button(476,22,146,"Wróć")) return true;
-            GUI.Label(new Rect(34,77,590,26),"OSTATNIA SEKUNDA GRY    /    " + Mode,caption);
+            GUI.Label(new Rect(34,77,590,26),"OSTATNIA SEKUNDA GRY    /    " + mode,caption);
             GUI.Label(new Rect(34,105,590,40),result ?? "Wznów grę na co najmniej sekundę.",normal);
             GUI.Label(new Rect(34,147,590,34),details ?? "",small);
             if (Button(32,195,186,FaceEnabled ? "Mimika   ·   wł." : "Mimika   ·   wył."))
@@ -82,19 +83,25 @@ namespace Winda
                 Restart();
             }
             if (Button(434,195,188,overlay ? "Ukryj licznik" : "Pokaż licznik")) overlay = !overlay;
-            GUI.Label(new Rect(34,259,590,26),"PORÓWNANIE    /    144 FPS = 6,94 ms na klatkę",caption);
+            GUI.Label(new Rect(34,259,590,26),"PORÓWNANIE    /    60 FPS = 16,67 ms    ·    144 FPS = 6,94 ms",caption);
             GUI.Label(new Rect(34,291,590,48),reference ?? "Zapisz wynik i powtórz ten sam kurs z innym ustawieniem.",normal);
             bool enabled = GUI.enabled;
             GUI.enabled = enabled && result != null;
-            if (Button(32,355,285,"Zapamiętaj wynik")) reference = Mode + "   ·   " + result;
+            if (Button(32,355,186,"Zapamiętaj wynik")) reference = mode + "   ·   " + result;
             GUI.enabled = enabled;
-            if (Button(337,355,285,"Włącz mimikę i lustro"))
+            if (Button(233,355,186,GameSettings.Measuring ? "Limit klatek   ·   wył." : "Limit klatek   ·   wł."))
+            {
+                GameSettings.Measure(!GameSettings.Measuring);
+                Restart();
+            }
+            if (Button(434,355,188,"Przywróć wszystko"))
             {
                 FaceEnabled = MirrorEnabled = true;
+                GameSettings.Measure(false);
                 Restart();
             }
             GUI.Label(new Rect(34,411,590,68),
-                "P95 to czas, w którym mieści się 95% klatek. Mierz ten sam kadr po rozgrzaniu gry. Pauza i menu nie wchodzą do pomiaru.",small);
+                "Na czas pomiaru wyłącz limit klatek. P95 to czas, w którym mieści się 95% klatek. Mierz ten sam kadr po rozgrzaniu gry. Pauza i menu nie wchodzą do pomiaru.",small);
             GUI.Label(new Rect(34,485,590,54),MirrorEnabled ? "K wraca do gry. Backspace powtarza próbę." :
                 "Lustro jest wyłączone. Włącz je przed próbą z odbiciem.",caption);
             return false;
@@ -110,7 +117,7 @@ namespace Winda
             GUI.Box(new Rect(0,0,388,78),GUIContent.none);
             GUI.Label(new Rect(12,3,368,23),result ?? "Pomiar…",caption);
             GUI.Label(new Rect(12,27,368,22),details ?? "",small);
-            GUI.Label(new Rect(12,49,368,22),Mode,small);
+            GUI.Label(new Rect(12,49,368,22),mode,small);
             GUI.matrix = matrix;
         }
     }

@@ -6,6 +6,8 @@
 
 **Pająk V2** dodaje [12 spotkań](Pajak.md#nowe-spotkania) i rozwija dotychczasowe 32 sceny. Pająk reaguje na obroty gracza, wycofuje się pod wzrokiem i poluje przez cztery postoje. Zmieniło się podparcie kończyn, praca szyi, palców, szczęki i oczu. Odnóża grzbietowe pozostają związane z tułowiem. W **K → Wszystkie próby** można połączyć filtr postaci z typem zdarzenia.
 
+**Limit 60 klatek** · Gra nie miała żadnego limitu, więc karta graficzna pracowała bez przerwy pełną mocą. Teraz rysuje najwyżej 60 klatek na sekundę. Zmienisz to w [opcjach](README.md#menu), a na czas [pomiaru](README.md#pomiar-wydajności) pod **K → Wydajność**.
+
 ## Przed kolejnym wydaniem
 
 | Priorytet | Co sprawdzić w Play | Kryterium |
@@ -14,6 +16,7 @@
 | 1 | **74, 81 i 85** z nieruchomym i obracanym widokiem | Chwyt trafia w ramię lub mundur. Rysy rosną pod dłonią. Po puszczeniu operator wraca na miejsce. |
 | 1 | **Backspace** w 53, 80, 81 i 85, następnie **24** | Znikają pozostałości dźwięku, przyciemnienia, rys i przesunięcia kamery. Drzwi otwierają się w pełni. |
 | 2 | **77, 80, 86** z obrotem i bez ruchu | Głowa reaguje z opóźnieniem. Ruch wpływa na nasłuch. Każdy etap polowania daje inną scenę. |
+| 1 | Obciążenie karty graficznej w Menedżerze zadań, w menu i w próbie 24 | Z limitem 60 klatek karta ma wyraźny zapas i pracuje ciszej niż bez niego. |
 | 2 | [Pomiar wydajności](README.md#pomiar-wydajności) w 24, 45, 54 i 82 | Porównaj czasy klatki i P95 przy tej samej rozdzielczości z lustrem i bez niego. Zmierz osobno pierwsze wczytanie. |
 | 2 | Siedem składów pasażerów i powrót z próby 86 | Wybór w menu zostaje zachowany. Lista prób 24–26 pasuje do składu. Księga rozróżnia cztery etapy polowania. |
 | 2 | Dźwięk i mowa w 61, 66, 78 i 80 | Kierunek jest czytelny na słuchawkach. Ostrzeżenie pozostawia czas na prośbę o piętro i nie wraca po powtórce. |

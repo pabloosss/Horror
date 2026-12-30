@@ -631,6 +631,7 @@ namespace Winda
             marian?.Dispose();
             helenaPassenger?.Dispose();
             Ui.Dispose();
+            GameSettings.Release();
         }
 
         public void FaceDoors()
