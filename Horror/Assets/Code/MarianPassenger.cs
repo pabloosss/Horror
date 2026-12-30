@@ -215,7 +215,7 @@ namespace Winda
             if (phase == Phase.Riding && !replay)
             {
                 float sinceKey = t - selectedAt;
-                bool selected = sinceKey < 1.48f;
+                bool selected = sinceKey < Gesture.GlanceSeconds;
                 bool talking = MarianSpeech.Active || shift.Speaking || shift.WaitingReminder || shift.SmallTalk != null;
                 bool beforeReminder = !wrong && shift.WaitingSeconds >= 9.55f && shift.WaitingSeconds < 10f;
                 if (!paused)
@@ -289,6 +289,7 @@ namespace Winda
         // takes priority over an idle glance, without interrupting the arm.
         struct Gesture
         {
+            public const float GlanceSeconds = 2.02f;
             public float camera, lookDown, shoulders, doors, turn, nod, tilt, shake, concern;
 
             public int id, number;
@@ -326,13 +327,15 @@ namespace Winda
                 age = behaviour.Age;
                 float u = age, w = weight;
                 float Beat(float a, float b, float c, float d) => w * Pulse(u, a, b, c, d);
-                float point = id == MarianBehaviour.Point ? Beat(.08f,.85f,1.96f,2.88f) : 0f;
-                float chosen = Pulse(sinceKey,.11f,.56f,.76f,1.41f);
+                float point = id == MarianBehaviour.Point ? Beat(.08f,1.3f,1.9f,2.92f) : 0f;
+                // Only a glance over the shoulder. A full turn in half
+                // a second looked as if the neck had snapped.
+                float chosen = .44f * Pulse(sinceKey,.12f,.92f,1.12f,GlanceSeconds);
                 keyLook = Mathf.Max(point, chosen);
                 doors *= 1f - keyLook;
                 // The buttons are behind the right shoulder. Turn through the
                 // spine first, then the neck. Eyes lead by roughly 120 ms.
-                gazeX -= .85f * Mathf.Max(Pulse(sinceKey,0,.11f,.74f,1.27f),
+                gazeX -= .85f * Mathf.Max(Pulse(sinceKey,0,.16f,.98f,1.72f),
                     id == MarianBehaviour.Point ? Beat(0,.15f,1.86f,2.48f) : 0);
                 twist = Mathf.Max(57f * point, 39f * chosen);
                 turn *= 1f - keyLook;

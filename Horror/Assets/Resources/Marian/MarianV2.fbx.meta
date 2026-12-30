@@ -17,13 +17,20 @@ ModelImporter:
   meshes:
     globalScale: 1
     importBlendShapes: 1
-    importBlendShapeNormals: 1
     weldVertices: 0
     useFileUnits: 1
     useFileScale: 1
     maxBonesPerVertex: 4
     minBoneWeight: 0.001
     preserveHierarchy: 1
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 2
+    normalSmoothingSource: 0
   importAnimation: 1
   animationType: 1
   avatarSetup: 0

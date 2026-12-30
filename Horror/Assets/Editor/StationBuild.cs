@@ -77,6 +77,12 @@ namespace Winda
                     portrait.mipmapCount < 2 || !portrait.ignoreMipmapLimit ||
                     portrait.filterMode != FilterMode.Trilinear || portrait.anisoLevel < 8)
                     throw new InvalidOperationException("Sprawdź rozdzielczość, mipmapy i filtrację portretu Mariana.");
+                // Unity below 6000.5 mixes imported and calculated normals here.
+                // Every expression then shows the bare triangles of the skin.
+                var face = AssetImporter.GetAtPath("Assets/Resources/Marian/MarianV2.fbx") as ModelImporter;
+                if (!face || !face.importBlendShapes || face.importNormals != ModelImporterNormals.Import ||
+                    face.importBlendShapeNormals != ModelImporterNormals.None)
+                    throw new InvalidOperationException("W imporcie MarianV2.fbx ustaw Normals: Import oraz Blend Shape Normals: None.");
                 foreach (string name in new[] { "Digit", "Lustro", "Zmiennik" })
                 {
                     var shader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Materials/" + name + ".shader");
