@@ -9,10 +9,11 @@ namespace Winda
         readonly struct Entry
         {
             public readonly TestEvent id;
-            public readonly string title, hint, floor, heading;
+            public readonly string title, hint, floor, heading, number;
             public Entry(TestEvent id, string title, string hint, string floor = null)
             {
                 this.id = id;
+                number = ((int)id).ToString("00");
                 this.title = title;
                 heading = $"{(int)id:00} / {title}  ·  K menu  ·  Backspace powtórz";
                 this.hint = hint;
@@ -36,6 +37,23 @@ namespace Winda
                 "Poczekaj przy otwartych drzwiach i patrz na obrazy.\nZerkaj też w lustro, tam wiszą inne.", "KAŻDE PIĘTRO"));
             list.Add(new Entry(TestEvent.DarkCorridor, "Gasnący korytarz",
                 "Poczekaj przy otwartych drzwiach i patrz w głąb.\nMożesz też uciec: wybierz piętro, gdy zgasną lampy.", "KAŻDE PIĘTRO"));
+            const string ride = "MARIAN  ·  0 → 2";
+            list.Add(new Entry(TestEvent.RoofSteps, "Coś na dachu",
+                "Wybierz 2 i spójrz na sufit.\nSłuchaj, dokąd idą kroki.", ride));
+            list.Add(new Entry(TestEvent.ExtraPassenger, "Dodatkowy pasażer",
+                "Wybierz 2 i od razu naciśnij F.\nPolicz osoby w lustrze. Wróć do kabiny przez R.", ride));
+            list.Add(new Entry(TestEvent.Basement, "Piętro −1",
+                "Wybierz 2 i obserwuj strzałkę nad drzwiami.\nPoczekaj, aż winda sama ruszy.", ride));
+            list.Add(new Entry(TestEvent.GlassBreath, "Oddech na szkle",
+                "Wybierz 2 i od razu naciśnij F.\nObserwuj zaparowaną taflę.", ride));
+            list.Add(new Entry(TestEvent.Blackout, "Zgasło światło",
+                "Wybierz 2 i naciśnij R.\nZapamiętaj, gdzie stoi Marian.", ride));
+            list.Add(new Entry(TestEvent.BehindYou, "Nie patrz za siebie",
+                "Wybierz 2. Posłuchaj Mariana i śledź jego wzrok.\nGdy urwie zdanie, obróć się, trzymając PPM.", ride));
+            list.Add(new Entry(TestEvent.MirrorDelay, "Usterka odbicia",
+                "Po wybraniu 2 naciśnij F.\nSprawdź, kiedy odbicie powtórzy gest Mariana.", ride));
+            list.Add(new Entry(TestEvent.RoguePanel, "Nieproszone piętro",
+                "Wybierz 2 i obserwuj przyciski przed zamknięciem drzwi.\nWinda powinna dojechać na wybrane piętro.", ride));
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
@@ -49,7 +67,10 @@ namespace Winda
         static readonly Color Muted = new Color(.65f,.73f,.71f);
         static readonly Color Dark = new Color(.043f,.075f,.079f,.985f);
         const float Width = 654;
-        static readonly float Height = 248 + 54 * entries.Length;
+        static readonly float Height = 226 + 40 * entries.Length;
+        const float PerformanceHeight = 550f;
+        public readonly PerformanceHUD Performance = new PerformanceHUD();
+        bool performanceOpen, fromMarian;
         public bool Open { get; private set; }
         public bool MarianOpen { get; private set; }
         float previousScale;
@@ -70,7 +91,7 @@ namespace Winda
             if (!Open) return;
             Time.timeScale = previousScale;
             AudioListener.pause = previousAudio;
-            MarianOpen = Open = false;
+            performanceOpen = MarianOpen = Open = false;
         }
 
         public bool Handle(out TestEvent? chosen)
@@ -91,6 +112,7 @@ namespace Winda
                 }
                 return true;
             }
+            if (performanceOpen) return true;
             if (MarianOpen && pending < 0)
             {
                 if (Input.GetKeyDown(KeyCode.F)) MarianPanel.ViewMirror = true;
@@ -147,13 +169,14 @@ namespace Winda
             {
                 switch (MarianPanel.Draw(canPose, out var requested))
                 {
+                    case MarianPanel.Action.Performance: OpenPerformance(); break;
                     case MarianPanel.Action.Menu: MarianOpen = false; break;
                     case MarianPanel.Action.Resume: Close(); break;
                 }
                 if (requested.HasValue) pending = IndexOf(requested.Value);
                 return;
             }
-            if (!Open && active < 0) return;
+            if (!Open && Event.current.type != EventType.Repaint) return;
             if (normal == null)
             {
                 large = Text(28, Ink, true);
@@ -163,16 +186,32 @@ namespace Winda
                 instructions = Text(16, Muted);
                 instructions.wordWrap = true;
             }
+            if (!Open)
+            {
+                Performance.DrawOverlay(caption, instructions);
+                if (active < 0) return;
+            }
+            float height = performanceOpen ? PerformanceHeight : Height;
             var matrix = GUI.matrix;
             int depth = GUI.depth;
             GUI.depth = -100;
-            float scale = Mathf.Min(Screen.width / (Width+32), Screen.height / (Height+32));
+            float scale = Mathf.Min(Screen.width / (Width+32), Screen.height / (height+32));
             if (Open) Fill(new Rect(0,0,Screen.width,Screen.height), new Color(0,0,0,.68f));
             else scale = Mathf.Min(scale, Mathf.Max(1f, Screen.height / 900f));
-            var origin = Open ? new Vector3((Screen.width-Width*scale)*.5f,(Screen.height-Height*scale)*.5f,0)
+            var origin = Open ? new Vector3((Screen.width-Width*scale)*.5f,(Screen.height-height*scale)*.5f,0)
                               : new Vector3(12,12,0);
             GUI.matrix = Matrix4x4.TRS(origin, Quaternion.identity, new Vector3(scale,scale,1));
-            if (Open) DrawMenu();
+            if (performanceOpen)
+            {
+                Fill(new Rect(0,0,Width,height), Dark);
+                Fill(new Rect(0,0,Width,3), Gold);
+                if (Performance.DrawMenu(large,normal,instructions,caption))
+                {
+                    performanceOpen = false;
+                    MarianOpen = fromMarian;
+                }
+            }
+            else if (Open) DrawMenu();
             else
             {
                 Fill(new Rect(0,0,465,78), new Color(.02f,.034f,.036f,.87f));
@@ -184,12 +223,20 @@ namespace Winda
             GUI.depth = depth;
         }
 
+        void OpenPerformance()
+        {
+            fromMarian = MarianOpen;
+            MarianOpen = false;
+            performanceOpen = true;
+        }
+
         void DrawMenu()
         {
             Fill(new Rect(0,0,Width,Height), Dark);
             Fill(new Rect(0,0,Width,3), Gold);
             GUI.Label(new Rect(32,19,425,40),"Wszystkie próby",large);
             GUI.Label(new Rect(34,61,Width-68,30),"Kliknij próbę lub użyj strzałek i klawisza Enter.",instructions);
+            if (GUI.Button(new Rect(321,24,142,40),"Wydajność")) OpenPerformance();
             if (MarianPanel.Enabled)
             {
                 var panel = new Rect(Width-178,70,146,32);
@@ -205,16 +252,16 @@ namespace Winda
             {
                 var entry = entries[i];
                 bool reset = entry.id == TestEvent.None;
-                float y = 110 + 54*i + (reset ? 8 : 0);
-                var row = new Rect(32,y,Width-64,48);
+                float y = 110 + 40*i;
+                var row = new Rect(32,y,Width-64,36);
                 if (mouseMoved && row.Contains(Event.current.mousePosition)) selected = i;
                 bool focused = selected == i;
                 Fill(row, focused ? new Color(.14f,.27f,.26f) :
                     reset ? new Color(.14f,.16f,.16f) : new Color(.085f,.13f,.136f));
                 if (focused) Fill(new Rect(row.x,y,4,row.height), Gold);
-                GUI.Label(new Rect(50,y,44,48),((int)entry.id).ToString("00"),caption);
-                GUI.Label(new Rect(106,y,324,48),entry.title,normal);
-                if (!reset) GUI.Label(new Rect(Width-176,y,134,48),entry.floor,caption);
+                GUI.Label(new Rect(50,y,44,36),entry.number,caption);
+                GUI.Label(new Rect(106,y,324,36),entry.title,normal);
+                if (!reset) GUI.Label(new Rect(Width-176,y,134,36),entry.floor,caption);
                 if (GUI.Button(row, GUIContent.none, GUIStyle.none)) pending = i;
             }
             Fill(new Rect(32,Height-112,Width-64,1),new Color(.23f,.31f,.29f));

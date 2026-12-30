@@ -276,16 +276,32 @@ namespace Winda
             return result;
         }
 
+        // The reflection may replay a past frame. It never advances the voice.
+        public struct Expression
+        {
+            public Mouth Mouth;
+            public float Pitch, Intensity;
+            public float Accent => Intensity * (.32f + .68f * Pitch);
+            public bool Active;
+        }
+
+        public static Expression Capture() => new Expression
+        {
+            Mouth = Current, Pitch = Pitch, Intensity = Intensity, Active = Active
+        };
+
         public static Mouth Current { get; private set; }
         public static float Pitch { get; private set; }
         public static float Intensity { get; private set; }
-        public static float Accent => Intensity * (.32f + .68f * Pitch);
         public static bool Active => keys != null;
         static AudioSource voice;
         static AudioClip audio;
         static (float time, char sound)[] keys;
         static float started;
         static Frame[] envelope;
+        // Only the last bundled take, never a streamed voice or its samples.
+        static AudioClip lastTake;
+        static Frame[] lastAnalysis;
         static float[] progress;
 
         public static void Stop()
@@ -306,7 +322,16 @@ namespace Winda
             started = Time.time;
             voice = source;
             audio = voice ? voice.clip : null;
-            if (audio) envelope = Analyse(audio, samples);
+            if (audio)
+            {
+                if (samples == null && audio == lastTake) envelope = lastAnalysis;
+                if (envelope == null) envelope = Analyse(audio, samples);
+                if (samples == null && envelope != null)
+                {
+                    lastTake = audio;
+                    lastAnalysis = envelope;
+                }
+            }
             // A replacement may happen to be equally long. Check that the
             // original two phrases and their long pause are still present.
             bool original = audio && samples == null && text == PassengerLines.MarianRequest(2, 0, false)

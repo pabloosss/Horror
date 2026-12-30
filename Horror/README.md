@@ -13,7 +13,7 @@
 
 Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętrach. Pozycje mają numery jak przyciski w kabinie. Wybierasz je myszą, strzałkami i **Enter** albo cyframi **0–3**. **K** z menu otwiera konsolę i od razu uruchamia wybraną próbę.
 
-**Opcje** · Głośność, czułość myszy, jasność i pełny ekran. **Ogranicz migotanie** zamienia błyski w powolne zmiany światła, także w próbach 27 i 29. Unity zapamiętuje ustawienia.
+**Opcje** · Głośność, czułość myszy, jasność i pełny ekran. **Ogranicz migotanie** wyłącza błysk aparatu Mariana i łagodzi zmiany światła w próbach 27, 29, 30 i 34. W próbie 34 ekran nadal dwukrotnie ciemnieje. Unity zapamiętuje ustawienia.
 
 **Pauza** · **Esc** w trakcie zmiany zatrzymuje grę i dźwięk. Stąd wrócisz do windy, opcji lub menu głównego.
 
@@ -25,7 +25,7 @@ Po uruchomieniu za menu jeździ pusta winda i otwiera drzwi na kolejnych piętra
 
 Przy pełnej obsadzie zmiana zaczyna się o **22:00**. Najpierw biznesmen wraca z parteru na czwarte piętro. O **22:12** Marian wzywa windę na drugie piętro, a o **22:25** Helena na trzecie. W kolejnych kursach liczą się rzeczywiste godziny wysiadania i czas pobytu każdego gościa. Pusta winda wraca po każdego z nich na piętro, na którym ostatnio wysiadł. Gość wchodzi, zajmuje miejsce, zerka na operatora i prosi o piętro. Po chwili znika napis z kwestią, a na ekranie zostaje małe przypomnienie celu. Przyciski działają od chwili prośby. Po błędnym wyborze pasażer przypomina, dokąd jedzie.
 
-Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
+Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła) lub jedno z [ośmiu zdarzeń w kabinie](#zdarzenia-w-kabinie). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
 ## Marian V3
 
@@ -51,7 +51,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 ## Konsola administratora
 
-**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27, 28 i 29 otwiera listę bezpośrednio. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
+**K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Próby 25, 26 i 00 wracają po włączeniu pełnej obsady. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
 | Próba | Przebieg |
 | --- | --- |
@@ -59,6 +59,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 27 Migotanie światła | Jeden kurs z Marianem z parteru na 2. Światło na pewno zamigocze. |
 | 28 Żywe obrazy | Kursy Mariana. Na każdym postoju obraz zmienia się i rusza. |
 | 29 Gasnący korytarz | Kursy Mariana. Na każdym postoju gasną lampy i ktoś podchodzi do windy. |
+| 30–37 Zdarzenia w kabinie | [Osiem osobnych prób](#zdarzenia-w-kabinie) z Marianem na trasie 0 → 2. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Powrót do zwykłego harmonogramu trzech gości. |
@@ -83,7 +84,7 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 3. Podczas jazdy plafon przygaśnie 3 lub 4 razy. Każdemu przygaszeniu towarzyszy trzask. Marian w kabinie wzdryga się, patrzy na plafon, a potem na operatora. W lustrze coraz dłużej widać Negatyw, który za ostatnim razem patrzy prosto na operatora. Między mignięciami i przed otwarciem drzwi wraca zwykłe odbicie.
 4. **Backspace** powtarza próbę z nowym rytmem mignięć. **K → 24 Marian** przywraca zwykłą serię kursów.
 
-W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
+W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra, jeśli minęła przerwa między zdarzeniami i lustro działa. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
 
 ### 28 Żywe obrazy
 
@@ -102,6 +103,31 @@ W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` j
 3. Powtórz próbę klawiszem **Backspace** i wybierz piętro, gdy zgaśnie pierwsza lampa. Postać dobiegnie do zamykających się drzwi i zastuka.
 
 W zwykłej grze szansa wynosi **12%** na postój (**Dark Chance**), a między takimi zdarzeniami mijają co najmniej trzy postoje.
+
+## Zdarzenia w kabinie
+
+W **K → Wszystkie próby** wybierz numer. Zaczekaj na prośbę Mariana i naciśnij **2**. Każda próba gwarantuje jedno zdarzenie i kończy się po wyjściu pasażera. Jeśli pomylisz piętro, zdarzenie poczeka na właściwy wybór. **Backspace** powtarza próbę, a **K → 24 Marian** wraca do zwykłej zmiany.
+
+| Próba | Jak ją zobaczyć |
+| --- | --- |
+| 30 · Coś na dachu | Spójrz na sufit. Kroki przesuwają się od drzwi ku tylnej ścianie. Po ostatnim uderzeniu kabina drży, a Marian podnosi głowę. |
+| 31 · Dodatkowy pasażer | Naciśnij **F**. Zza ramienia Mariana wychyla się postać ze świecącymi oczami. Po **R** w kabinie jej nie ma. |
+| 32 · Piętro −1 | Obserwuj wskaźnik nad drzwiami. Winda zjeżdża poniżej parteru. Słychać rygiel i dwa stuknięcia. Drzwi pozostają zamknięte, a winda sama wraca na trasę. |
+| 33 · Oddech na szkle | Naciśnij **F**. Wraz z oddechem tafla paruje. Na szkle pojawia się ślad dłoni, który zsuwa się i zanika. |
+| 34 · Zgasło światło | Naciśnij **R** i zapamiętaj położenie Mariana. Gdy światło wraca, jego twarz jest tuż przed operatorem. Drugie zaciemnienie kończy zbliżenie. |
+| 35 · Nie patrz za siebie | Posłuchaj Mariana. Stuknięcie przerywa mu w połowie zdania. Marian patrzy za twoje ramię, skąd dobiega oddech. Na Windows nowa kwestia korzysta z lokalnej syntezy, poza nim z napisów i ruchu ust. |
+| 36 · Usterka odbicia | Naciśnij **F**. Odbicie powtarza gest, spojrzenie i ruch ust z opóźnieniem około 0,58 s. Pod koniec dogania Mariana. |
+| 37 · Nieproszone piętro | Patrz na przyciski. Przez 3,1 s przed odjazdem zapalają się kolejno i gasną w odwrotnej kolejności. Wybrany cel jest zablokowany i pozostaje prawidłowy. |
+
+W próbie 24 po losowaniu migotania gra losuje jedno z nowych zdarzeń z szansą **26%** (**Scare Chance** w komponencie `LiftStation`). Pusty kurs, pomyłka, pokaz ręczny i trwające zdarzenie w korytarzu wykluczają losowanie. Po zdarzeniu w kabinie co najmniej jeden kolejny prawidłowy kurs jest wolny od takich zdarzeń. Po 31, 32 i 34 przerwa obejmuje dwa kursy. Te trzy próby nie wypadają na pierwszym kursie. Automat może wybrać −1 tylko przy odjeździe z piętra 0–2. Zdarzenia 31, 33 i 36 wymagają włączonego lustra.
+
+## Pomiar wydajności
+
+1. Włącz **K → Wydajność → Pokaż licznik**. Wróć przez **K**. Ustaw stały kadr i poczekaj kilka sekund na doczytanie efektów.
+2. Otwórz **K → Wydajność** i wybierz **Zapamiętaj wynik**. Wyłącz samą mimikę, wróć przez **K**, po czym powtórz ten sam fragment. Następnie przywróć mimikę i sprawdź osobno lustro. Do porównania użyj tej samej rozdzielczości, kamery i próby, np. 30.
+3. Po pomiarze wybierz **Włącz mimikę i lustro**. Przełączniki działają do końca sesji, także po **Backspace**. Wyłączenie lustra ukryje efekty na tafli również w próbach wymuszonych. Ręczny podgląd twarzy na pauzie pozostaje dostępny.
+
+Licznik pokazuje średnią liczbę FPS, średni czas klatki i P95 za ostatnią pełną próbkę około sekundy gry. P95 to czas, w którym zmieściło się 95% klatek. Przy 144 FPS na jedną klatkę przypada 6,94 ms. Niżej widać wymiary bufora odbicia oraz liczbę klatek, w których kamera lustra wykonała render. Pomiar pomija pauzę, menu i pierwszą klatkę po wznowieniu. Obejmuje całą klatkę gry wraz z oczekiwaniem na synchronizację ekranu.
 
 ## Sterowanie
 
@@ -127,7 +153,7 @@ Do odczytu potrzebny jest zainstalowany polski głos systemowy. Gra preferuje m�
 
 ## Jak działa lustro
 
-Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w trybie Play. Jej pozycja jest symetryczna do pozycji oczu względem tafli. Drzwi, korytarze i zwykłe obiekty odbijają się bez dodatkowych kopii. Gdy tafla znajdzie się poza kadrem, kamera odbicia pomija renderowanie. W zbliżeniu kamera przeznacza teksturę odbicia na widoczny fragment tafli. Krawędzie ramy pozostają w tym samym miejscu.
+Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w trybie Play. Jej pozycja jest symetryczna do pozycji oczu względem tafli. Drzwi, korytarze i zwykłe obiekty odbijają się bez dodatkowych kopii. Gdy tafla znajdzie się poza kadrem, kamera odbicia pomija renderowanie. W zbliżeniu kamera przeznacza teksturę odbicia na widoczny fragment tafli. Krawędzie ramy pozostają w tym samym miejscu. [MirrorFraming](Assets/Code/MirrorFraming.cs) przycina taflę do pola widzenia i dobiera jeden z trzech rozmiarów bufora. Na krawędzi kadru używa mniejszego bufora. Podgląd twarzy zachowuje wysoką rozdzielczość. Na pauzie kamera może ponownie pokazać ostatnią klatkę.
 
 **Próba obrazu** · Ustaw okno Game na 1920 × 1080 przy skali 1×. Obserwuj wąsy i powieki podczas wejścia Mariana. Po prośbie o piętro otwórz **K**, wybierz **R → Sprawdź głos**, potem powtórz z **F**. Sprawdź też **Oddal** i obrót głowy. W lustrze porównaj położenie twarzy względem ramy podczas zmiany kadru.
 
@@ -151,12 +177,12 @@ Kamera operatora i kamera odbicia widzą jedną kabinę. Ta druga powstaje w try
 | 6 | Lata siedemdziesiąte: jesion, jarzeniówki i oszklone drzwi sal. |
 | 7 | Lamperia, goły parkiet, zgaszona lampa i okno na nocną Warszawę. |
 
-Światło i cienie są policzone wcześniej w Blenderze i zapisane w [Korytarze/Swiatlo](Assets/Korytarze/Swiatlo). Komponent `BakedRoom` podaje je ścianom i meblom także poza trybem Play. `Corridor` przechowuje obrazy, kolejność gaśnięcia lamp i drogę postaci z próby 29. Światła w scenie oświetlają tylko pasażerów.
+Światło i cienie są policzone wcześniej w Blenderze i zapisane w [Korytarze/Swiatlo](Assets/Korytarze/Swiatlo). Komponent `BakedRoom` podaje je ścianom i meblom także poza trybem Play. `Corridor` przechowuje obrazy, kolejność gaśnięcia lamp i drogę postaci z próby 29. Światła w scenie oświetlają tylko pasażerów. Po zamknięciu drzwi winda wyłącza powierzchnie i światła nieczynnego korytarza. W czasie jazdy przesuwa tylko kabinę.
 
 Modele, tekstury i światło zmieniaj w [Modele/Korytarze](../Modele/Korytarze/README.md). Eksport nadpisuje w scenie obiekty **Wystrój**, **Obrazy**, **Poświata** i **Tablica**. Szybkie poprawki kolorów zrobisz w [materiałach](Assets/Korytarze/Materialy), a jasność pomieszczenia zmienisz przez **Exposure** w `BakedRoom`.
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź scenę windy** sprawdza powiązania, shadery, postacie i rozkład jazdy. **Hotel → Sprawdź animacje szkieletowe** kontroluje wejście, wyjście i gesty na szkieletach. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza także serię kursów tylko z Marianem. **Hotel → Sprawdź zdarzenia w korytarzu** kontroluje przebieg prób 28 i 29. W Play sprawdź gest prawej dłoni przy aparacie, głos przy głowie i zgodność odbicia.
+**Hotel → Sprawdź scenę windy** sprawdza powiązania, shadery, postacie i rozkład jazdy. **Hotel → Sprawdź animacje szkieletowe** kontroluje wejście, wyjście i gesty na szkieletach. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza też serię kursów tylko z Marianem, przerwy między zdarzeniami i próby 30–37 przy 24, 60 i 144 FPS, również po pomyłce piętra. **Hotel → Sprawdź zdarzenia w korytarzu** kontroluje przebieg prób 28 i 29. W Play sprawdź gest prawej dłoni przy aparacie, głos przy głowie i zgodność odbicia.
 
 **Hotel → Zbuduj wersję Windows x64** tworzy grę w `Builds/Winda` po zainstalowaniu obsługi tej platformy w Unity. Przenoś cały katalog razem z plikiem `Zmiennik.exe`.

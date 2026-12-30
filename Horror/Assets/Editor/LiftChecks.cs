@@ -333,7 +333,7 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
-            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 ||
+            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count ||
                 (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
@@ -346,9 +346,15 @@ namespace Winda
                     ? TestEvent.MarianRide : id))
                     throw new InvalidOperationException($"Niedozwolony wybór próby {id}.");
 
+            CheckPacing();
             // Keep validating every route, even when the station only offers Marian.
             foreach (int fps in new[] { 24, 60, 144 })
             {
+                for (int number = 30; number < 30 + RideScares.Count; ++number)
+                {
+                    CheckRide(fps,(TestEvent)number,false);
+                    CheckRide(fps,(TestEvent)number,true);
+                }
                 CheckMarianWait(fps);
                 CheckFlicker(fps, TestEvent.MirrorFlicker, 0, false);
                 CheckFlicker(fps, TestEvent.MirrorFlicker, 0, true);
@@ -436,7 +442,109 @@ namespace Winda
                     Check(shift.Completed == completed + 1 && lift.Current == next && lift.State == Phase.Closed);
                 }
             }
-            Debug.Log("Sprawdzono kursy trojga gości, przypomnienie Mariana, pomyłki, migotanie i zakończenie prób.");
+            Debug.Log("Sprawdzono kursy trojga gości, przypomnienie Mariana, pomyłki, migotanie oraz próby 30–37.");
+        }
+
+        static void CheckPacing()
+        {
+            var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+            var night = TestPlan.Begin(TestEvent.MarianRide, lift, null, null, false);
+            TestEvent previous = TestEvent.None, older = TestEvent.None;
+            int choices = 0, last = -2;
+            // At 100% every eligible trip should trigger an event even when
+            // the mirror is off. Major scares leave two quiet trips.
+            for (int i = 0; i < 24 * 900 && night.Completed < 20; ++i)
+            {
+                lift.Tick(1f / 24f);
+                night.Tick(1f / 24f);
+                if (!night.Requesting) continue;
+                if (!night.Select(night.Destination,100,100,false) || night.Flicker.Planned)
+                    throw new InvalidOperationException("Nieprawidłowy kurs bez lustra.");
+                var next = night.Scare.Kind;
+                bool ready = night.Completed - last >= (RideScares.Major(previous) ? 3 : 2);
+                if (ready != (next != TestEvent.None))
+                    throw new InvalidOperationException("Nieprawidłowa długość przerwy między zdarzeniami.");
+                if (!ready) continue;
+                if (RideScares.MirrorOnly(next) || next == previous || next == older ||
+                    night.Completed == 0 && RideScares.Major(next))
+                    throw new InvalidOperationException("Sprawdź odstępy i powtórki zdarzeń w kabinie.");
+                ++choices;
+                last = night.Completed;
+                older = previous;
+                previous = next;
+            }
+            if (night.Completed != 20 || choices < 7 || choices > 10)
+                throw new InvalidOperationException("Nieprawidłowa liczba spokojnych kursów.");
+        }
+
+        // A wrong floor delays the forced event. The normal shift, cutscenes
+        // and test button all use these same public clocks.
+        static void CheckRide(int fps, TestEvent id, bool mistake)
+        {
+            var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+            var night = TestPlan.Begin(TestPlan.ForStation(id), lift, null, null, false);
+            void Check(bool ok)
+            {
+                if (!ok) throw new InvalidOperationException(
+                    $"Próba {(int)id}, {fps} FPS, pomyłka {mistake}, piętro {lift.DisplayFloor}, faza {lift.State}.");
+            }
+            Check(night != null && night.Destination == 2 && night.Passenger.Id == GuestId.Marian);
+            float dt = 1f / fps, last = -1f;
+            bool accepted = false, missed = false, finished = false, basement = false, allLit = false;
+            bool talking = false, silent = false;
+            var scare = night.Scare;
+            for (int tick = 0; tick < 60 * fps && night.Completed == 0; ++tick)
+            {
+                float height = lift.Height;
+                lift.Tick(dt);
+                night.Tick(dt);
+                Check(lift.Current >= 0 && lift.Current < Count && Mathf.Abs(lift.Height - height) <= 2f * dt + Epsilon);
+                if (lift.State == Phase.Moving) Check(lift.DoorOpen == 0f && !night.CanSelect);
+                if (night.Requesting)
+                {
+                    if (mistake && !missed)
+                    {
+                        missed = true;
+                        Check(night.Select(1,100,100) && scare.Kind == TestEvent.None);
+                    }
+                    else
+                    {
+                        Check(!accepted && night.WrongStop == missed && night.Select(2,100,100));
+                        accepted = true;
+                        Check(scare.Kind == id);
+                    }
+                }
+                Check(!night.Flicker.Planned);
+                if (!scare.Active)
+                {
+                    if (last >= 0f) finished = true;
+                    continue;
+                }
+                Check(!finished && accepted && scare.Is(id) && scare.Progress >= last && scare.Progress <= 1f);
+                last = scare.Progress;
+                night.Tick(0f);
+                Check(scare.Progress == last && !night.Select(5) && lift.Target == 2);
+                if (id == TestEvent.RoguePanel)
+                {
+                    Check(lift.State == Phase.Closing && lift.DoorOpen == 1f && scare.FalseFloor >= 0 && scare.FalseFloor < Count);
+                    allLit |= scare.FalseFloor == 7;
+                }
+                else Check(lift.State == Phase.Moving && scare.FalseFloor == -1);
+                if (lift.DisplayFloor == -1 && lift.Direction == 0)
+                {
+                    Check(Mathf.Abs(lift.Height + Spacing) < Epsilon);
+                    basement = true;
+                }
+                if (id == TestEvent.BehindYou)
+                {
+                    if (last < RideScares.SilenceAt) talking |= night.SmallTalk == PassengerLines.Interrupted;
+                    else { Check(night.SmallTalk == null); silent = true; }
+                }
+            }
+            Check(finished && missed == mistake && night.Completed == 1 && lift.Current == 2 && lift.State == Phase.Closed);
+            Check(scare.Kind == TestEvent.None && !scare.Active && scare.FalseFloor == -1 && !night.Flicker.Visible);
+            Check(basement == (id == TestEvent.Basement) && allLit == (id == TestEvent.RoguePanel));
+            Check(id != TestEvent.BehindYou || talking && silent);
         }
 
         static void CheckFlicker(int fps, TestEvent id, int chance, bool mistake)

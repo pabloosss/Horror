@@ -10,6 +10,8 @@ namespace Winda
         readonly Transform plane;
         readonly Material material;
         readonly Mesh mesh;
+        Vector3 lastLeft, lastRight, lastOffset;
+        int lastLayer = -1;
         static readonly int Left = Shader.PropertyToID("_Left"), Right = Shader.PropertyToID("_Right");
 
         public ContactShadow(Transform cabin)
@@ -37,20 +39,32 @@ namespace Winda
         {
             var a = plane.parent.InverseTransformPoint(left.position);
             var b = plane.parent.InverseTransformPoint(right.position);
+            // A held pose moves with the cabin. Nothing changed in local space.
+            if (layer == lastLayer && a == lastLeft && b == lastRight && offset == lastOffset) return;
+            lastLeft = a;
+            lastRight = b;
+            lastOffset = offset;
+            if (lastLayer != layer) plane.gameObject.layer = layer;
+            lastLayer = layer;
             var origin = new Vector3((a.x+b.x)*.5f, .003f, (a.z+b.z)*.5f);
             Vector4 Foot(Vector3 v) => new Vector4(v.x-origin.x+offset.x, v.z-origin.z+offset.z,
                 Mathf.InverseLerp(.30f,.04f,v.y), 0);
             plane.localPosition = origin;
-            plane.gameObject.layer = layer;
             material.SetVector(Left, Foot(a));
             material.SetVector(Right, Foot(b));
             if (!plane.gameObject.activeSelf) plane.gameObject.SetActive(true);
         }
 
-        public void Hide() => plane.gameObject.SetActive(false);
+        public void Hide()
+        {
+            if (lastLayer < 0) return;
+            lastLayer = -1;
+            plane.gameObject.SetActive(false);
+        }
 
         public void Dispose()
         {
+            if (plane) Object.Destroy(plane.gameObject);
             Object.Destroy(mesh);
             Object.Destroy(material);
         }

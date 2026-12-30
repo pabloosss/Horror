@@ -8,7 +8,7 @@ namespace Winda
     // independently without changing the route, camera clocks or passengers.
     static class MarianPanel
     {
-        public enum Action { None, Menu, Resume }
+        public enum Action { None, Menu, Resume, Performance }
         const float Automatic = -2f;
         const float Width = 432, Height = 744;
         const string SaveKey = "Winda.Marian.Pose.v2.";
@@ -325,7 +325,8 @@ namespace Winda
             Action result = Action.None;
             Fill(new Rect(0,0,Width,Height),new Color(.043f,.075f,.079f,.98f));
             Fill(new Rect(0,0,Width,3),Gold);
-            GUI.Label(new Rect(18,9,230,38),"24   /   Marian",title);
+            GUI.Label(new Rect(18,9,115,38),"Marian",title);
+            if (Press(140,12,112,32,"Wydajność")) result = Action.Performance;
             if (Press(257,12,157,32,"Wszystkie próby")) result = Action.Menu;
             if (Press(18,57,128,34,"Kabina   R",!ViewMirror)) ViewMirror = false;
             if (Press(152,57,128,34,"Lustro   F",ViewMirror)) ViewMirror = true;

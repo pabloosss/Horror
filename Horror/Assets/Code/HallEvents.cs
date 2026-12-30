@@ -43,6 +43,7 @@ namespace Winda
         bool dimmed;
 
         public bool Busy => haunt.Active || dark.Active;
+        internal HallVisitor Visitor => visitor;
 
         public Omen Omen
         {
@@ -92,7 +93,7 @@ namespace Winda
             ++quiet;
             if (requested == TestEvent.HauntedPaintings) plan = Plan.Painting;
             else if (requested == TestEvent.DarkCorridor) plan = Plan.Dark;
-            else if (requested == TestEvent.MirrorFlicker) plan = Plan.Nothing;
+            else if (requested == TestEvent.MirrorFlicker || RideScares.Supports(requested)) plan = Plan.Nothing;
             else if (quiet > QuietStops && random.Next(100) < darkChance) plan = Plan.Dark;
             else plan = random.Next(100) < paintingChance ? Plan.Painting : Plan.Nothing;
             bool forced = requested == TestEvent.HauntedPaintings || requested == TestEvent.DarkCorridor;
@@ -208,13 +209,14 @@ namespace Winda
             if (hall) hall.Calm();
             if (dimmed) fixture.Apply(1f, false);
             dimmed = false;
-            painting = -1;
         }
 
         // Backspace and every new test start from here.
         public void Reset()
         {
             Leave();
+            painting = -1;
+            quiet = 1;
             if (sound) sound.Stop();
         }
 

@@ -8,7 +8,6 @@ namespace Winda
     {
         static readonly int Gamma = Shader.PropertyToID("_Gamma");
         Material material;
-        float value = 1f;
 
         internal static void Set(Camera eyes, float brightness)
         {
@@ -26,7 +25,7 @@ namespace Winda
                 screen = eyes.gameObject.AddComponent<ScreenBrightness>();
                 screen.material = new Material(shader) { hideFlags = HideFlags.HideAndDontSave };
             }
-            screen.value = brightness;
+            if (screen.material && !plain) screen.material.SetFloat(Gamma, 1f / brightness);
             screen.enabled = !plain;
         }
 
@@ -37,7 +36,6 @@ namespace Winda
                 Graphics.Blit(source, destination);
                 return;
             }
-            material.SetFloat(Gamma, 1f / value);
             Graphics.Blit(source, destination, material);
         }
 

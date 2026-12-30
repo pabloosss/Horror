@@ -35,6 +35,8 @@ namespace Winda
         [SerializeField, Range(35, 85)] float focusFov = 59f;
         [Tooltip("Szansa migotania w procentach przy prawidłowym wyborze piętra. Próba 27 pomija losowanie.")]
         [SerializeField, Range(0, 100)] int flickerChance = 20;
+        [Tooltip("Szansa na zdarzenie 30–37 przy spokojnym wyjeździe Mariana, po losowaniu migotania.")]
+        [SerializeField, Range(0, 100)] int scareChance = 26;
 
         [Header("Od parteru w górę")]
         [SerializeField] Collider[] keys;
@@ -67,6 +69,7 @@ namespace Winda
         public TestEvent TestEvent { get; private set; }
         readonly AdminConsole console = new AdminConsole();
         readonly GuestBook book = new GuestBook();
+        readonly System.Collections.Generic.List<MirrorActor> actors = new System.Collections.Generic.List<MirrorActor>();
         GameMenu menu;
         TitleRide title;
         HallEvents halls;
@@ -74,6 +77,11 @@ namespace Winda
         MarianPassenger marian;
         CabinMirror mirror;
         CabinFlicker fixture;
+        CabinScares effects;
+        int landing = -1;
+        float lastDoor = -1f, lastHeight = float.NaN;
+        float lastYaw, lastPitch, lastFocus, lastAspect, lastTremor;
+        bool viewReady;
         internal float ViewPitch => pitch;
         // The doors and the panel, as seen from the seat without moving the mouse.
         internal bool LooksAhead => Mathf.Abs(yaw) < 13f && Mathf.Abs(pitch) < 11f;
@@ -107,7 +115,7 @@ namespace Winda
         Vector3 previousMouse;
         float yaw, pitch, focus, normalFov;
         bool lookingAtMirror, previewing;
-        int previousIndicator = -1, previousDirection;
+        int previousIndicator = -2, previousDirection;
         float[] glow;
         MaterialPropertyBlock block;
         static readonly int Number = Shader.PropertyToID("_Digit");
@@ -134,7 +142,13 @@ namespace Winda
             seat = eyes.transform.localPosition;
             normalFov = eyes.fieldOfView;
             block = new MaterialPropertyBlock();
+            console.Performance.Reset();
             glow = new float[faces.Length];
+            for (int i = 0; i < landings.Length; ++i)
+            {
+                landings[i].Set(0f, leafWidth);
+                ShowLanding(i, false);
+            }
             ApplyPose();
             Panel(-1, true);
         }
@@ -163,6 +177,8 @@ namespace Winda
             else Debug.LogWarning("Winda działa bez Mariana. Sprawdź lustro, FBX, klipy i teksturę.", this);
             if (CorridorsReady()) halls = new HallEvents(corridors, cabin, fixture);
             else Debug.LogWarning("Korytarze działają bez zdarzeń. Sprawdź komponenty Corridor i BakedRoom na piętrach.", this);
+            if (mirror) mirror.Visitor = halls?.Visitor;
+            effects = new CabinScares(cabin, mirror, fixture, faces[3].transform);
             GameSettings.Load(eyes);
             menu = new GameMenu(eyes);
             if (startWithMenu) OpenTitle();
@@ -235,11 +251,9 @@ namespace Winda
         // New paired models can opt in directly on their MirrorActor.
         bool CanFlicker()
         {
-            if (!mirror || !mirror.isActiveAndEnabled) return false;
-            if (TestEvent == TestEvent.HauntedPaintings || TestEvent == TestEvent.DarkCorridor) return false;
-            if (Shift.Marian?.Active == true)
-                return marian != null && !marian.PreviewingGesture && !MarianPanel.CustomReflection;
-            foreach (var actor in cabin.GetComponentsInChildren<MirrorActor>())
+            if (Shift.Marian?.Active == true) return marian != null;
+            cabin.GetComponentsInChildren(false,actors);
+            foreach (var actor in actors)
                 if (actor.SupportsFlicker(Shift.Passenger.Id)) return true;
             return false;
         }
@@ -248,7 +262,11 @@ namespace Winda
         {
             if (Shift != null)
             {
-                if (Shift.Select(floor, CanFlicker() ? flickerChance : 0) && Shift.Marian?.Active == true)
+                bool ordinary = (TestEvent == TestEvent.None || TestEvent == TestEvent.MarianRide) &&
+                    halls?.Busy != true && !MarianPanel.CustomReflection && marian?.PreviewingGesture != true;
+                bool glass = mirror && mirror.isActiveAndEnabled && PerformanceHUD.MirrorEnabled;
+                int flashes = ordinary && glass && CanFlicker() ? flickerChance : 0;
+                if (Shift.Select(floor, flashes, ordinary ? scareChance : 0, glass) && Shift.Marian?.Active == true)
                     marian?.Selected(floor, Shift.Marian.Time);
             }
             else motion.Select(floor);
@@ -272,6 +290,10 @@ namespace Winda
         void Rewind()
         {
             title = null;
+            effects?.Reset();
+            console.Performance.Restart();
+            Shift = null;
+            previewing = viewReady = false;
             halls?.Reset();
             helenaVoice?.Stop();
             helenaPassenger?.Hide();
@@ -358,7 +380,7 @@ namespace Winda
             }
             int hot = -1;
             bool clickGlass = false;
-            if (!Input.GetMouseButton(1))
+            if (!Input.GetMouseButton(1) && (CanSelect || Input.GetMouseButtonDown(0)))
             {
                 Ray ray = eyes.ScreenPointToRay(Input.mousePosition);
                 if (Physics.Raycast(ray, out RaycastHit hit, 5f))
@@ -373,20 +395,20 @@ namespace Winda
                     SelectWithKeyboard();
                 }
             }
-            Look(clickGlass);
-
-            if (!AtStop)
-            {
-                motion.Tick(Time.deltaTime);
-                ApplyPose();
-            }
+            bool moving = !AtStop;
+            if (moving) motion.Tick(Time.deltaTime);
             bool hadHelena = HelenaActive;
             int previousPulse = Shift?.Flicker.Pulse ?? 0;
             Shift?.Tick(Time.deltaTime);
             if (Shift != null && previousPulse != Shift.Flicker.Pulse)
                 fixture.Apply(Shift.Flicker.Brightness, Shift.Flicker.Visible);
+            if (moving) ApplyPose();
             if (Shift != null)
+            {
                 halls?.Tick(Time.deltaTime, Shift.Requesting, motion, MirrorFocused, TestEvent, paintingChance, darkChance);
+                effects.Tick(Shift.Scare, motion);
+            }
+            Look(clickGlass);
             if (hadHelena && !HelenaActive) helenaPassenger.Hide();
             Panel(CanSelect ? hot : -1);
         }
@@ -430,13 +452,25 @@ namespace Winda
                 book.Draw(Shift);
                 return;
             }
-            if (!AdminOpen && marian != null && marian.Dazzle > .01f) Glare(marian.Dazzle);
+            if (!AdminOpen && Event.current.type == EventType.Repaint)
+            {
+                if (Shift != null) console.Performance.Sample(mirror);
+                if (!GameSettings.CalmFlicker && marian != null && marian.Dazzle > .01f) Glare(marian.Dazzle);
+                if (effects != null && effects.Shade > 0f)
+                {
+                    Color tint = GUI.color;
+                    GUI.color = new Color(0f,0f,0f,effects.Shade);
+                    GUI.DrawTexture(new Rect(0f,0f,Screen.width,Screen.height),Texture2D.whiteTexture);
+                    GUI.color = tint;
+                }
+            }
             if (!AdminOpen && (marian == null || (!marian.PreviewingVoice && !marian.PreviewingGesture)))
             {
                 if (Shift != null)
                 {
                     prompt.Draw(Shift, motion, MirrorFocused);
-                    if ((TestEvent == TestEvent.None || TestPlan.MarianOnly) && !lookingAtMirror) book.Hint(Shift);
+                    if (!console.Performance.Overlay && !lookingAtMirror && (TestEvent == TestEvent.None || TestPlan.MarianOnly))
+                        book.Hint(Shift);
                 }
             }
             console.Draw(Shift?.Requesting == true);
@@ -447,7 +481,7 @@ namespace Winda
         static void Glare(float strength)
         {
             var old = GUI.color;
-            GUI.color = new Color(1f, .98f, .93f, (GameSettings.CalmFlicker ? .22f : .8f) * strength);
+            GUI.color = new Color(1f, .98f, .93f, .8f * strength);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = old;
         }
@@ -455,6 +489,9 @@ namespace Winda
         void OnDisable()
         {
             console.Close();
+            console.Performance.Reset();
+            effects?.Reset();
+            Shift?.Scare.Reset();
             book.Close();
             menu?.Close();
             halls?.Reset();
@@ -468,6 +505,8 @@ namespace Winda
         }
         void OnDestroy()
         {
+            effects?.Dispose();
+            if (mirror) mirror.Visitor = null;
             halls?.Dispose();
             menu?.Dispose();
             fixture?.Dispose();
@@ -505,6 +544,7 @@ namespace Winda
 
         void FrameMarian(bool panelVisible)
         {
+            viewReady = false;
             var origin = MarianPanel.ViewMirror ? mirrorView.localPosition : seat;
             bool action = !panelVisible && marian.PreviewingGesture;
             float offset = action ? .265f : MarianPanel.Zoom ? .045f : .32f;
@@ -524,15 +564,24 @@ namespace Winda
 
         void ApplyView()
         {
+            float shake = effects?.Tremor ?? 0f;
+            float aspect = Mathf.Clamp(eyes.aspect, 1.25f, 16f / 9f);
+            if (viewReady && lastYaw == yaw && lastPitch == pitch && lastFocus == focus &&
+                lastAspect == aspect && lastTremor == shake) return;
+            viewReady = true;
+            lastYaw = yaw;
+            lastPitch = pitch;
+            lastFocus = focus;
+            lastAspect = aspect;
+            lastTremor = shake;
             float t = Mathf.SmoothStep(0f, 1f, focus);
             Vector3 position = Vector3.Lerp(seat, mirrorView.localPosition, t);
             Quaternion aim = Quaternion.Slerp(initialRotation, mirrorView.localRotation, t);
-            Quaternion rotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch, 0, 0);
+            Quaternion rotation = Quaternion.Euler(0, yaw, 0) * aim * Quaternion.Euler(pitch + shake, 0, shake * .45f);
             if (player) position = player.AlignView(position, rotation);
             eyes.transform.localPosition = position;
             eyes.transform.localRotation = rotation;
             // Retain the width of the mirror view on narrower Game windows.
-            float aspect = Mathf.Clamp(eyes.aspect, 1.25f, 16f / 9f);
             float focusAngle = 2f * Mathf.Rad2Deg * Mathf.Atan(
                 Mathf.Tan(.5f * Mathf.Deg2Rad * focusFov) * (16f / 9f) / aspect);
             eyes.fieldOfView = Mathf.Lerp(normalFov, focusAngle, t);
@@ -541,36 +590,61 @@ namespace Winda
         public bool PlayerReady() => player && player.Ready() && player.transform.parent == cabin &&
                                      eyes && eyes.transform.parent == cabin;
 
+        void ShowLanding(int floor, bool visible)
+        {
+            if (corridors != null && floor < corridors.Length && corridors[floor])
+                corridors[floor].Show(visible);
+        }
+
+        // Only one landing can have open doors. Once shut, it no longer
+        // needs transform writes or visits to any other floor on every tick.
         void ApplyPose()
         {
-            cabin.localPosition = initialPosition + Vector3.up * motion.Height;
-            doors.Set(motion.DoorOpen, leafWidth);
-            for (int i = 0; i < landings.Length; i++)
+            if (motion.Height != lastHeight)
             {
-                landings[i].Set(i == motion.Current ? motion.DoorOpen : 0f, leafWidth);
-                // Shut doors hide the whole landing.
-                if (corridors != null && i < corridors.Length && corridors[i])
-                    corridors[i].Show(i == motion.Current && motion.DoorOpen > 0f);
+                lastHeight = motion.Height;
+                cabin.localPosition = initialPosition + Vector3.up * lastHeight;
             }
-            float left = motion.State == LiftMotion.Phase.Moving ? motion.Target * floorHeight - motion.Height : 0f;
-            int direction = Mathf.Abs(left) < .01f ? 0 : left > 0f ? 1 : -1;
-            if (previousIndicator == motion.Current && previousDirection == direction) return;
-            block.Clear();
-            block.SetFloat(Number, motion.Current);
-            block.SetFloat(Direction, direction);
-            block.SetFloat(Glow, 1f);
+            float fraction = motion.DoorOpen;
+            int visible = fraction > 0f ? motion.Current : -1;
+            bool changed = visible != landing;
+            if (changed)
+            {
+                if (landing >= 0)
+                {
+                    landings[landing].Set(0f,leafWidth);
+                    ShowLanding(landing,false);
+                }
+                landing = visible;
+                if (landing >= 0) ShowLanding(landing,true);
+            }
+            if (fraction != lastDoor || changed)
+            {
+                lastDoor = fraction;
+                doors.Set(fraction,leafWidth);
+                if (landing >= 0) landings[landing].Set(fraction,leafWidth);
+            }
+            int panel = Shift?.Scare.FalseFloor ?? -1;
+            int number = panel >= 0 ? panel : motion.DisplayFloor;
+            int direction = motion.Direction;
+            if (previousIndicator == number && previousDirection == direction) return;
+            indicator.GetPropertyBlock(block);
+            block.SetFloat(Number,number);
+            block.SetFloat(Direction,direction);
+            block.SetFloat(Glow,1f);
             indicator.SetPropertyBlock(block);
-            previousIndicator = motion.Current;
+            previousIndicator = number;
             previousDirection = direction;
         }
 
         // The chosen button stays lit and pressed until the lift arrives.
         void Panel(int hot, bool atOnce = false)
         {
-            int selected = AtStop ? -1 : motion.Target;
+            int panel = Shift?.Scare.FalseFloor ?? -1;
+            int selected = AtStop || panel >= 0 ? -1 : motion.Target;
             for (int i = 0; i < faces.Length; i++)
             {
-                float target = selected == i ? 1f : hot == i ? Hover : 0f;
+                float target = i <= panel || selected == i ? 1f : hot == i ? Hover : 0f;
                 if (!atOnce && Mathf.Approximately(glow[i], target)) continue;
                 glow[i] = atOnce ? target : Mathf.MoveTowards(glow[i], target, Time.deltaTime * (target > glow[i] ? 9f : 3.5f));
                 faces[i].GetPropertyBlock(block);

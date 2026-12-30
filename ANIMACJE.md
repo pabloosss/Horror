@@ -6,7 +6,7 @@
 
 **[Marian V3](Horror/MarianV3.md)** rozwija zachowania na istniejącym modelu V2. Po prośbie o piętro w panelu **K** są dostępne próby 26 gestów, siedmiu postaw i sześciu nastrojów. Sprawdź odruchy przy hamowaniu, ruch oczu przed skrętem głowy, sięganie po odbitki, klucz i chustkę oraz intonację nagrania.
 
-**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków lub [migotania światła](Horror/README.md#27-migotanie-światła).
+**[Marian V2](Horror/MarianV2.md)** ma wspólny szkielet dla człowieka i Negatywu, 52 kości, trzy znaczniki oczu, 94 429 trójkątów i 21 kształtów twarzy. **Play** uruchamia próbę 24 z samym Marianem. Obie kamery korzystają z warstwy 0 do czasu ręcznego rozdzielenia widoków, [migotania światła](Horror/README.md#27-migotanie-światła) lub [opóźnienia odbicia w próbie 36](Horror/README.md#zdarzenia-w-kabinie).
 
 [Wzór głowy dla nowych postaci](Horror/MarianV2.md#wzór-dla-kolejnej-postaci) pozwala przenieść samą głowę z kompletem ruchów do innego pliku Blendera. W próbie 24 porównaj **K → Twarz → Neutralna twarz** i **Przywróć mimikę** przy tej samej pozycji kamery.
 
@@ -68,5 +68,5 @@ blender -b --factory-startup --python-exit-code 1 -P Modele/Animacje/helena.py
 ## Testy w Unity
 
 1. **Hotel → Sprawdź animacje szkieletowe** sprawdza oznaczenia, kontakt stóp, wychylenie głowy, ruch barków, położenie dłoni w postawach i gestach, powtarzalność gestu aparatu i przejście do wyjścia.
-2. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza trasę 24, przypomnienie po 10 sekundach, reakcje na błędne piętro i przebieg próby 27 przy 24, 60 i 144 FPS.
+2. **Hotel → Sprawdź scenariusze panelu testowego** sprawdza trasę 24, przypomnienie po 10 sekundach, reakcje na błędne piętro i przebieg prób 27 i 30–37 przy 24, 60 i 144 FPS.
 3. [Próba w windzie](Horror/Marian.md#próba-w-windzie) pozwala ocenić ruch i głos z perspektywy gracza w Play. Ta ocena pozostaje otwarta.

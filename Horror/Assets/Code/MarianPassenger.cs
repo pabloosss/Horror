@@ -6,7 +6,7 @@ using Object = UnityEngine.Object;
 namespace Winda
 {
     // Both views share one passenger clock, gesture selection and voice.
-    sealed class MarianPassenger
+    sealed partial class MarianPassenger
     {
         const string Human = "Marian/MarianV2";
         const string ShaderPath = "Marian/MarianSkin";
@@ -84,6 +84,7 @@ namespace Winda
             reflected?.Hide();
             real.Layer = 0;
             split = replay = false;
+            ResetScare();
             Dazzle = 0f;
             selectedAt = float.NegativeInfinity;
             behaviour.CancelAction();
@@ -160,19 +161,21 @@ namespace Winda
                 }
                 else voice.Tick(cue, shift);
             }
-            // Prepare the second rig while the doors close. Sample it through
-            // the lit gaps too so its hands and camera stay in step.
+            // Prewarm on door closure. Both cameras share the original rig
+            // during the lit gaps. Each pose can be sampled at an absolute time.
             var flicker = shift.Flicker;
-            bool separate = flicker.Planned || (MarianPanel.Enabled && MarianPanel.PreviewMirror);
+            var scare = shift.Scare;
+            bool delay = scare.Is(TestEvent.MirrorDelay) && PerformanceHUD.MirrorEnabled;
+            bool preview = MarianPanel.Enabled && MarianPanel.PreviewMirror;
+            bool separate = preview || delay || flicker.Visible && PerformanceHUD.MirrorEnabled;
+            if (reflected == null && (preview || PerformanceHUD.MirrorEnabled &&
+                (flicker.Planned || scare.Kind == TestEvent.MirrorDelay)))
+                reflected = new Figure(cabin, Human, material, true);
             if (split != separate)
             {
                 split = separate;
                 real.Layer = split ? CabinMirror.CabinOnly : 0;
-                if (split)
-                {
-                    if (reflected == null) reflected = new Figure(cabin, Human, material, true);
-                }
-                else reflected.Hide();
+                if (!split) reflected.Hide();
             }
 
             int command = 0;
@@ -252,7 +255,7 @@ namespace Winda
                         CanNod = station.CanAcknowledge, AtMirror = station.MirrorFocused,
                         Selected = selected, Leaving = shift.ExitBlend > 0f,
                         Fixed = gazing, Home = shift.Destination == shift.Passenger.Home,
-                        Busy = talking || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
+                        Busy = talking || scare.Active || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
                                shift.Lift.State == LiftMotion.Phase.Opening ||
                                shift.Lift.State == LiftMotion.Phase.Closing ||
                                (moving && t - movedAt < 1.96f) || (sinceKey < 3.5f && astray) ||
@@ -319,13 +322,22 @@ namespace Winda
             Dazzle = snap ? pose.weight * MarianCameraV2.Glare(shot) * Mathf.InverseLerp(.3f, .8f,
                 Vector3.Dot(viewer.forward, (real.Eyes.position - viewer.position).normalized)) : 0f;
             int trip = state.Trips;
-            real.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
-            if (split)
+            if (phase == Phase.Riding && scare.Active && !replay) React(shift, viewer, ref pose);
+            else nearEyes = behind = default;
+            bool precise = previous != phase || paused || PreviewingGesture || PreviewingVoice ||
+                MarianPanel.CustomReflection || scare.Active || flicker.Visible || shot >= 0f || shift.ExitBlend > 0f;
+            real.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip, precise);
+            if (delay) Delay(scare, t, viewer.position, pose, shot, trip, shift.ExitBlend);
+            else historyCount = 0;
+            if (split && !delay)
             {
                 pose.monster = flicker.Visible;
                 pose.stare = flicker.Staring;
-                if (pose.monster) pose.glass = mirror.VirtualEye;
-                if (pose.monster) pose.mirrorLook = Mathf.Max(pose.mirrorLook, .72f);
+                if (pose.monster)
+                {
+                    pose.glass = mirror.VirtualEye;
+                    pose.mirrorLook = Mathf.Max(pose.mirrorLook, .72f);
+                }
                 reflected.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip);
             }
             if (cue.Crossing && !paused)
@@ -351,11 +363,15 @@ namespace Winda
             var forward = viewer.forward;
             bool away = station.CanAcknowledge && !station.LooksAhead &&
                 Vector3.Dot(forward, (real.Eyes.position - viewer.position).normalized) < .88f;
-            var point = station.LookedAt(viewer.position, forward);
             bool painting = omen.Painting > 0f && Vector3.Dot(forward, (omen.Point - viewer.position).normalized) > .985f;
-            if (painting) point = omen.Point;
+            if (!(away || painting && station.CanAcknowledge))
+            {
+                staredAt = t;
+                return 0f;
+            }
+            var point = painting ? omen.Point : station.LookedAt(viewer.position, forward);
             bool same = Vector3.Dot(forward, (lookedAt - viewer.position).normalized) > .990f;
-            if (!same || !(away || painting && station.CanAcknowledge))
+            if (!same)
             {
                 lookedAt = point;
                 staredAt = t;
@@ -396,7 +412,7 @@ namespace Winda
             public float age, weight, brake, impulse, inhale, rest, nerves, fatigue;
             public float gazeX, gazeY, tip, twist, keyLook, further, mirrorLook;
             // What he looks at behind his right shoulder and the button he points at.
-            public Vector3 key, aim, glass;
+            public Vector3 key, aim, glass, close;
             public MarianMood mood;
             public bool monster, stare;
 
@@ -645,10 +661,17 @@ namespace Winda
             readonly MarianPocket pocket;
             readonly Vector3 neckPosition;
             public Transform Eyes => eyes;
+            readonly Renderer[] renderers;
+            int layer = -1;
             public int Layer
             {
-                get => model.GetComponentInChildren<SkinnedMeshRenderer>(true).gameObject.layer;
-                set => MirrorActor.SetVisualLayer(model.transform, value);
+                get => layer;
+                set
+                {
+                    if (value == layer) return;
+                    foreach (var renderer in renderers) renderer.gameObject.layer = value;
+                    layer = value;
+                }
             }
             readonly Quaternion neutralNeck, neutralHead;
             public readonly Transform Head, Left, Right;
@@ -656,9 +679,9 @@ namespace Winda
             readonly Vector3[] rest;
             readonly Quaternion[] rotations;
 
-            static Transform Joint(GameObject actor, string name)
+            static Transform Joint(Transform[] bones, string name)
             {
-                foreach (var t in actor.GetComponentsInChildren<Transform>(true))
+                foreach (var t in bones)
                     if (t.name == name) return t;
                 return null;
             }
@@ -677,13 +700,14 @@ namespace Winda
                 if (!source || !MarianFace.Valid(path)) return false;
                 var skin = source.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 if (!skin || !skin.sharedMesh || skin.bones.Length < 20 || !MarianFace.Valid(skin.sharedMesh)) return false;
+                var bones = source.GetComponentsInChildren<Transform>(true);
                 foreach (string mark in new[] { "Sole", "Forward", "Vertical", "LeftFoot", "RightFoot",
                                                "Head", "Neck", "EyeCentre", "EyeAxis", "Chest", "UpperChest",
                                                "LeftShoulder", "RightShoulder", "RightUpperArm", "EyeUp", "Hips",
                                                "LeftUpperArm", "LeftLowerArm", "LeftHand",
                                                "RightLowerArm", "RightHand", "RightMiddleProximal", "LeftMiddleProximal",
                                                "LeftToes", "RightToes" })
-                    if (!Joint(source, mark)) return false;
+                    if (!Joint(bones, mark)) return false;
                 var clips = Resources.LoadAll<AnimationClip>(path);
                 return Clip(clips, "Wejscie", NightShift.MarianDuration) && Clip(clips, "Postoj", 6f) &&
                        Clip(clips, "Wyjscie", NightShift.MarianDuration);
@@ -704,36 +728,43 @@ namespace Winda
                 var skin = model.GetComponentInChildren<SkinnedMeshRenderer>(true);
                 skin.sharedMaterial = material;
                 skin.shadowCastingMode = ShadowCastingMode.Off;
-                skin.updateWhenOffscreen = true;
+                joints = model.GetComponentsInChildren<Transform>(true);
                 // All positions in the authored walks are already cabin-local.
-                var sole = Joint(model, "Sole");
-                var up = Joint(model, "Vertical").position - sole.position;
-                var front = Joint(model, "Forward").position - sole.position;
+                var sole = Joint(joints, "Sole");
+                var up = Joint(joints, "Vertical").position - sole.position;
+                var front = Joint(joints, "Forward").position - sole.position;
                 var body = model.transform;
                 body.rotation = cabin.rotation * Quaternion.Inverse(Quaternion.LookRotation(front, up)) * body.rotation;
                 body.localScale /= up.magnitude;
                 body.position += cabin.position - sole.position;
-                Left = Joint(model, "LeftFoot");
-                Right = Joint(model, "RightFoot");
-                Head = Joint(model, "Head");
-                eyes = Joint(model, "EyeCentre");
-                axis = Joint(model, "EyeAxis");
-                crown = Joint(model, "EyeUp");
+                // The imported bounds cover both walks. Allow another 45 cm
+                // per side for the IK and stretched fingers instead of skinning
+                // a hidden passenger to recompute the bounds on every frame.
+                skin.updateWhenOffscreen = false;
+                var origin = skin.rootBone ? skin.rootBone : skin.transform;
+                var bounds = skin.localBounds;
+                bounds.Expand(origin.InverseTransformVector(.9f * cabin.up).magnitude);
+                skin.localBounds = bounds;
+                Left = Joint(joints, "LeftFoot");
+                Right = Joint(joints, "RightFoot");
+                Head = Joint(joints, "Head");
+                eyes = Joint(joints, "EyeCentre");
+                axis = Joint(joints, "EyeAxis");
+                crown = Joint(joints, "EyeUp");
                 var clips = Resources.LoadAll<AnimationClip>(path);
                 enter = Clip(clips, "Wejscie", NightShift.MarianDuration);
                 idle = Clip(clips, "Postoj", 6f);
                 exit = Clip(clips, "Wyjscie", NightShift.MarianDuration);
                 exit.SampleAnimation(model, 0f);
-                neck = Joint(model, "Neck");
-                chest = Joint(model, "Chest");
-                leftShoulder = Joint(model, "LeftShoulder");
-                rightShoulder = Joint(model, "RightShoulder");
-                arm = Joint(model, "RightUpperArm");
-                hand = Joint(model, "RightHand");
-                leftHand = Joint(model, "LeftHand");
+                neck = Joint(joints, "Neck");
+                chest = Joint(joints, "Chest");
+                leftShoulder = Joint(joints, "LeftShoulder");
+                rightShoulder = Joint(joints, "RightShoulder");
+                arm = Joint(joints, "RightUpperArm");
+                hand = Joint(joints, "RightHand");
+                leftHand = Joint(joints, "LeftHand");
                 neutralNeck = neck.localRotation;
                 neutralHead = Head.localRotation;
-                joints = model.GetComponentsInChildren<Transform>(true);
                 rest = new Vector3[joints.Length];
                 rotations = new Quaternion[joints.Length];
                 for (int i = 0; i < joints.Length; ++i)
@@ -743,18 +774,20 @@ namespace Winda
                 }
                 face = new MarianFace(skin, joints, reflection);
                 neckPosition = neck.localPosition;
-                gestures = new MarianIdle(body);
+                gestures = new MarianIdle(joints);
                 posture = new MarianBody(joints, Left, Right);
                 arms = new MarianArms(cabin, joints);
                 hands = new MarianHands(body, joints);
-                camera = new MarianCameraV2(body, reflection);
+                camera = new MarianCameraV2(body, joints, reflection);
                 pocket = new MarianPocket(body, camera.Paint, skin.gameObject.layer, reflection);
+                renderers = model.GetComponentsInChildren<Renderer>(true);
                 Layer = reflection ? CabinMirror.ReflectionOnly : 0;
                 Hide();
             }
 
             public void Hide()
             {
+                RestorePosition();
                 camera.Stop();
                 hands.Hide();
                 pocket.Hide();
@@ -778,7 +811,7 @@ namespace Winda
             public Vector3 Wrist => hand.position;
             public Vector3 LeftWrist => leftHand.position;
             public Transform Chest => chest;
-            public bool Shows(string thing) => Joint(model, thing) is Transform t && t.gameObject.activeSelf;
+            public bool Shows(string thing) => Joint(model.GetComponentsInChildren<Transform>(true), thing) is Transform t && t.gameObject.activeSelf;
             public float ShoulderHeight => cabin.InverseTransformPoint(arm.position).y;
             public float GazeError(Vector3 point) =>
                 Vector3.Angle(axis.position - eyes.position, point - eyes.position);
@@ -802,9 +835,42 @@ namespace Winda
                 return new Vector2(side / 25f, rise / (rise > 0f ? 17.5f : 19f)) * Mathf.Rad2Deg;
             }
 
-            public void Sample(Phase phase, float t, float settle, Vector3 target, Gesture pose,
-                               float shot = -1f, int trip = 0)
+            bool relocated, wasPrecise, faceEnabled;
+            float nextPose, lastPose;
+            void RestorePosition()
             {
+                if (!relocated) return;
+                model.transform.SetLocalPositionAndRotation(rest[0], rotations[0]);
+                relocated = false;
+            }
+
+            // Preserve event boundaries, hand actions, speech and close-ups.
+            // Else sample the absolute walk or idle clock at up to 60 Hz
+            // (30 across the landing), without accumulating playback drift.
+            bool Due(float t, float distanceSq, bool precise)
+            {
+                bool full = precise || wasPrecise || faceEnabled != PerformanceHUD.FaceEnabled || t < lastPose;
+                faceEnabled = PerformanceHUD.FaceEnabled;
+                wasPrecise = precise;
+                if (full || distanceSq < .85f * .85f) nextPose = t;
+                else
+                {
+                    float step = distanceSq > 2.4f * 2.4f ? 1f / 30f : 1f / 60f;
+                    if (t <= lastPose || t + .0001f < nextPose) return false;
+                    nextPose = Mathf.Max(nextPose + step, t + .5f * step);
+                }
+                lastPose = t;
+                return true;
+            }
+
+            public void Sample(Phase phase, float t, float settle, Vector3 target, Gesture pose,
+                               float shot = -1f, int trip = 0, bool precise = true,
+                               MarianSpeech.Expression? speech = null)
+            {
+                var voice = speech ?? MarianSpeech.Capture();
+                float distanceSq = (eyes.position - target).sqrMagnitude;
+                if (!Due(t, distanceSq, precise || voice.Active || pose.id != 0 || relocated)) return;
+                RestorePosition();
                 if (!model.activeSelf) model.SetActive(true);
                 neck.localPosition = neckPosition;
                 if (phase != Phase.Riding)
@@ -818,7 +884,7 @@ namespace Winda
                     Face(target, .85f * pose.turn, 52f);
                     Dip(pose.nod + (leaving ? 9f * Pulse(t, .02f, .31f, .39f, .81f) : 0f));
                 }
-                else Ride(t, settle, target, pose);
+                else Ride(t, settle, target, pose, voice.Accent);
 
                 face.Proportions(pose.monster);
                 bool riding = phase == Phase.Riding;
@@ -838,14 +904,30 @@ namespace Winda
                 pocket.Sample(pose.id, pose.age, arms, cabin.up);
                 hands.Finish(pose.age, fade, pose.number, pose.aim);
                 hands.Rest(t, pose.nerves, pose.rest * (1f - settle), cabin.up);
-                // The eyes arrive before the head and leave with it.
-                float person = Mathf.Clamp01(Mathf.Max(2.4f * Mathf.Lerp(pose.turn, 1f, settle), gestures.Contact));
-                float glass = Mathf.Clamp01(2.4f * pose.mirrorLook) * (1f - settle);
-                float hold = Mathf.Max(person, glass);
-                var contact = hold > 0f ? Toward(glass > person ? pose.glass : target) : Vector2.zero;
-                face.Sample(t, trip, camera.Squint, pose.lookDown, pose.turn, pose.concern, gestures,
-                    pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY, pose.stare,
-                    contact, hold, pose.wander, pose.blink, pose.fear);
+                if (pose.close != Vector3.zero)
+                {
+                    // The cut relocates the whole actor, including his camera
+                    // and shadow. Keep the point in the cabin if the player turns.
+                    var point = cabin.TransformPoint(pose.close);
+                    var up = cabin.up;
+                    float yaw = Vector3.SignedAngle(Vector3.ProjectOnPlane(axis.position - eyes.position, up),
+                        Vector3.ProjectOnPlane(target - point, up), up);
+                    model.transform.rotation = Quaternion.AngleAxis(yaw, up) * model.transform.rotation;
+                    model.transform.position += point - eyes.position;
+                    MirrorActor.FaceViewer(neck, Head, eyes, axis, target);
+                    relocated = true;
+                }
+                if (face.Due(t, distanceSq, precise, voice.Active))
+                {
+                    // The eyes arrive before the head and leave with it.
+                    float person = Mathf.Clamp01(Mathf.Max(2.4f * Mathf.Lerp(pose.turn, 1f, settle), gestures.Contact));
+                    float glass = Mathf.Clamp01(2.4f * pose.mirrorLook) * (1f - settle);
+                    float hold = Mathf.Max(person, glass);
+                    var contact = hold > 0f ? Toward(glass > person ? pose.glass : target) : Vector2.zero;
+                    face.Sample(t, trip, camera.Squint, pose.lookDown, pose.turn, pose.concern, gestures, voice,
+                        pose.mood, pose.fatigue, pose.inhale, pose.rest * (1f - settle), pose.gazeX, pose.gazeY, pose.stare,
+                        contact, hold, pose.wander, pose.blink, pose.fear);
+                }
                 posture.Swallow(cabin.up, face.Swallow);
                 if (pose.stare)
                     MirrorActor.FaceViewer(neck, Head, eyes, axis, pose.glass);
@@ -863,7 +945,7 @@ namespace Winda
                 Head.rotation = Quaternion.Slerp(Quaternion.identity, aim, .6f * share) * Head.rotation;
             }
 
-            void Ride(float t, float settle, Vector3 target, Gesture pose)
+            void Ride(float t, float settle, Vector3 target, Gesture pose, float accent)
             {
                 idle.SampleAnimation(model, Mathf.Repeat(t, idle.length));
                 // Keep the clip's breathing, weight shifts and planted shoes.
@@ -871,7 +953,7 @@ namespace Winda
                 neck.localRotation = neutralNeck;
                 Head.localRotation = neutralHead;
                 posture.Sample(cabin, pose.impulse, pose.inhale, pose.fatigue, Slouch(pose.mood),
-                    MarianSpeech.Accent, pose.twist, pose.tip, 1f,
+                    accent, pose.twist, pose.tip, 1f,
                     pose.stanceOut * MarianArms.Lean(pose.lastStance) + pose.stanceIn * MarianArms.Lean(pose.stance) + pose.lean, pose.rise);
                 chest.rotation = Quaternion.AngleAxis(14f * pose.doors, cabin.up) *
                     Quaternion.AngleAxis(4.5f * pose.lookDown - 2.2f * pose.shoulders, -cabin.right) * chest.rotation;
@@ -962,6 +1044,25 @@ namespace Winda
                 Quaternion.Angle(head, reflection.Head.rotation) > .1f)
                 throw new System.InvalidOperationException("Po mignięciu odbicie powinno wrócić do pozy Mariana.");
             guest.Layer = 0;
+
+            // Both cuts in test 34 must move the entire actor exactly once.
+            var close = new Vector3(.08f, 1.56f, -.44f);
+            var shot = new Gesture { close = close, turn = 1f, fear = 1f };
+            guest.Sample(Phase.Riding, 3.4f, 0f, viewer, shot);
+            guest.Sample(Phase.Riding, 3.4f, 0f, viewer, shot);
+            if (Vector3.Distance(guest.Eyes.position, stage.TransformPoint(close)) > .03f ||
+                guest.GazeError(viewer) > 1f)
+                throw new System.InvalidOperationException("Sprawdź zbliżenie i spojrzenie w próbie 34.");
+            guest.Sample(Phase.Riding, 3.4f, 0f, viewer, default);
+            if (Vector3.Distance(guest.Eyes.position, reflection.Eyes.position) > .001f ||
+                Vector3.Distance(guest.Left.position, reflection.Left.position) > .001f)
+                throw new System.InvalidOperationException("Marian nie wrócił na miejsce po próbie 34.");
+
+            // A delayed mouth must not borrow a newer expression or affect the real face.
+            var old = new MarianSpeech.Expression { Mouth = new MarianSpeech.Mouth(open: .8f), Active = true };
+            reflection.Sample(Phase.Riding, 3.4f, 0f, viewer, default, speech: old);
+            if (reflection.Weight("Open") < .79f || guest.Weight("Open") > .01f)
+                throw new System.InvalidOperationException("Sprawdź niezależność ust odbicia w próbie 36.");
         }
 
         // Stances between the gestures and the things he takes out of his pocket.

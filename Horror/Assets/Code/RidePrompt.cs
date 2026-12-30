@@ -8,6 +8,18 @@ namespace Winda
         readonly GUIContent content = new GUIContent();
         GUIStyle style;
         string request, reminder, controls, returnView, key, call;
+        string sentence, quoted;
+
+        string Quote(string line)
+        {
+            if (sentence != line)
+            {
+                sentence = line;
+                quoted = line == PassengerLines.Interrupted ? "„Wie pan, ja chyba…”" : $"„{line}”";
+            }
+            return quoted;
+        }
+
         int previous = -1, previousLine = -1, lastCall = -1;
         PassengerProfile previousGuest;
         NightShift previousShift;
@@ -17,7 +29,7 @@ namespace Winda
         public void Draw(NightShift shift, LiftMotion lift, bool focused)
         {
             if (Event.current.type != EventType.Repaint) return;
-            if (shift.SmallTalk != null) Caption($"„{shift.SmallTalk}”", .845f, 1f, true);
+            if (shift.SmallTalk != null) Caption(Quote(shift.SmallTalk), .845f, 1f, true);
             if (shift.Requesting)
             {
                 int mistakes = shift.MarianState?.Mistakes ?? 0;
@@ -37,12 +49,12 @@ namespace Winda
                     controls = key + "     ·     [ F ]   Lustro";
                     returnView = key + "     ·     [ R ]   Drzwi";
                 }
-                if (shift.WaitingReminder) Caption($"„{shift.WaitingLine}”", .845f, 1f, true);
+                if (shift.WaitingReminder) Caption(Quote(shift.WaitingLine), .845f, 1f, true);
                 else if (shift.Speaking) Caption(shift.WrongStop ? reminder : request, .845f, 1f, true);
                 Caption(shift.Completed == 0 ? (focused ? returnView : controls) : key, .90f, .75f, false);
             }
             else if (shift.SayingThanks)
-                Caption($"„{shift.Thanks}”", .845f, 1f, true);
+                Caption(Quote(shift.Thanks), .845f, 1f, true);
             else if (shift.AnsweringCall && lift.State == LiftMotion.Phase.Moving)
             {
                 if (lastCall != lift.Target)

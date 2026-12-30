@@ -16,6 +16,7 @@ namespace Winda
         };
 
         readonly SkinnedMeshRenderer skin;
+        readonly float[] weights;
         readonly Dictionary<string,int> keys = new Dictionary<string,int>(Names.Length);
 
         static int Index(Mesh mesh, string name)
@@ -40,19 +41,35 @@ namespace Winda
         {
             this.skin = skin;
             var mesh = skin.sharedMesh;
+            weights = new float[mesh.blendShapeCount];
             foreach (var name in Names)
             {
                 int index = Index(mesh, name);
                 if (index < 0) throw new ArgumentException("Brak kształtu twarzy " + name, nameof(skin));
                 keys.Add(name, index);
+                weights[index] = skin.GetBlendShapeWeight(index);
             }
         }
 
 #if UNITY_EDITOR
         public float Weight(string name) => skin.GetBlendShapeWeight(keys[name]) * .01f;
 #endif
-        public void Set(string name, float value) =>
-            skin.SetBlendShapeWeight(keys[name], 100f * Mathf.Clamp01(value));
+        public void Set(string name, float value)
+        {
+            int index = keys[name];
+            float next = 100f * Mathf.Clamp01(value);
+            // The FBX clips contain zeroed facial tracks. Reassert active
+            // weights after a body sample, but release a channel only once.
+            if (next == 0f && weights[index] == 0f) return;
+            weights[index] = next;
+            skin.SetBlendShapeWeight(index, next);
+        }
+
+        internal void RestoreAfterClip()
+        {
+            for (int i = 0; i < weights.Length; ++i)
+                if (weights[i] != 0f) skin.SetBlendShapeWeight(i, weights[i]);
+        }
 
         // Signed controls always release the previous direction on both axes.
         public void Gaze(float horizontal, float vertical)

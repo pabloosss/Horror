@@ -30,9 +30,8 @@ namespace Winda
         readonly int layer;
         float lastShot = -1f;
 
-        public MarianCameraV2(Transform model, bool reflection = false)
+        public MarianCameraV2(Transform model, Transform[] bones, bool reflection = false)
         {
-            var bones = model.GetComponentsInChildren<Transform>(true);
             Transform Find(string name)
             {
                 foreach (var b in bones) if (b.name == name) return b;
@@ -231,10 +230,18 @@ namespace Winda
                 if (advance) sound.PlayOneShot(filmSound, .34f);
             }
             lastShot = shot;
-            float pulse = shot < Exposure ? 0f : (1f - Ease(Exposure, Exposure + .085f, shot)) * weight;
-            if (flash) flash.intensity = 2.6f * pulse;
-            if (lamp.gameObject.activeSelf != (pulse > .01f)) lamp.gameObject.SetActive(pulse > .01f);
-            if (flash) BakedRoom.Flash(flash);
+            // Keep the shutter and gesture in calm mode, without the direct
+            // light, bright bulb or a flash reflected from the baked walls.
+            float pulse = GameSettings.CalmFlicker || shot < Exposure ? 0f :
+                (1f - Ease(Exposure, Exposure + .085f, shot)) * weight;
+            bool enabled = pulse > .01f;
+            bool changed = lamp.gameObject.activeSelf != enabled;
+            if (changed) lamp.gameObject.SetActive(enabled);
+            if (flash && (enabled || changed))
+            {
+                flash.intensity = 2.6f * pulse;
+                BakedRoom.Flash(enabled ? flash : null);
+            }
         }
 
         public void Stop()
@@ -430,8 +437,15 @@ namespace Winda
             readonly Vector3[] normals = new Vector3[2 * Run];
             readonly float[] offsets = { -.009f, -.007f, -.007f, .007f, .007f, .009f };
 
+            readonly Vector3[] bands = new Vector3[Steps + 1], directions = new Vector3[Steps + 1];
+
             public Ribbon()
             {
+                for (int i = 0; i <= Steps; ++i)
+                {
+                    bands[i] = Vector3.Slerp(Vector3.up, Vector3.right, Ease(2f, 9f, i));
+                    directions[i] = Vector3.Slerp(Vector3.up, Vector3.forward, Ease(3f, 9f, i));
+                }
                 var uv = new Vector2[points.Length];
                 var tris = new int[Steps * 2 * 3 * 12];
                 int n = 0;
@@ -488,10 +502,8 @@ namespace Winda
                             float t = (i - 9f) / (Steps - 9f);
                             p = Strand(t);
                         }
-                        var band = relative * Vector3.Slerp(Vector3.up, Vector3.right,
-                            Ease(2f, 9f, i));
-                        var normal = relative * Vector3.Slerp(Vector3.up, Vector3.forward,
-                            Ease(3f, 9f, i));
+                        var band = relative * bands[i];
+                        var normal = relative * directions[i];
                         int row = j * Run + i * Row;
                         for (int k = 0; k < Row; ++k)
                         {
@@ -500,7 +512,7 @@ namespace Winda
                         }
                     }
                 }
-                mesh.SetVertices(points);
+                mesh.SetVertices(points, 0, points.Length, MeshUpdateFlags.DontRecalculateBounds);
                 mesh.SetNormals(normals);
                 return pinch;
             }

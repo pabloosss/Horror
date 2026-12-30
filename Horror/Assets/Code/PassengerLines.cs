@@ -56,6 +56,8 @@ namespace Winda
             "I akurat wtedy drgnęła mi ręka."
         };
 
+        // Spoken with the same fallback as his other asides. Stop mid-sentence.
+        public const string Interrupted = "Wie pan, ja chyba już kiedyś pana fotografowałem.";
         public static string MarianWait => Marian[9];
         public static string MarianThanks(int trips) => Marian[10 + trips % 2];
 

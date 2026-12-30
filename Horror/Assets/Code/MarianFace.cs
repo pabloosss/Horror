@@ -42,7 +42,9 @@ namespace Winda
         readonly List<(Transform joint, Vector3 bind, int group)> stretch =
             new List<(Transform,Vector3,int)>();
         float monster;
-        bool revealed, neutral;
+        bool revealed, neutral, stretched, cleared;
+        float applied = -1f, nextSample, lastSample;
+        bool speaking;
         static readonly int Amount = Shader.PropertyToID("_Monster");
 
         public MarianFace(SkinnedMeshRenderer skin, Transform[] bones, bool reflection)
@@ -74,18 +76,56 @@ namespace Winda
         {
             // The event never writes to the panel, its presets or the real body.
             revealed = reflection && reveal;
-            neutral = MarianPanel.Neutral && !revealed;
+            neutral = !revealed && (MarianPanel.Neutral || !PerformanceHUD.FaceEnabled && !AudioListener.pause);
             monster = Get("Monster", revealed ? 1f : 0f);
             float neck = Get("Neck", monster) * .68f;
             float arms = Get("Arms", monster) * .33f;
             float fingers = Get("Fingers", monster) * .93f;
-            foreach (var part in stretch)
+            bool changed = neck != 0f || arms != 0f || fingers != 0f;
+            if (changed || stretched)
             {
-                float gain = part.group == 0 ? neck : part.group == 1 ? arms : fingers;
-                part.joint.localPosition = part.bind * (1f + gain);
+                foreach (var part in stretch)
+                {
+                    float gain = part.group == 0 ? neck : part.group == 1 ? arms : fingers;
+                    part.joint.localPosition = part.bind * (1f + gain);
+                }
+                stretched = changed;
             }
-            block.SetFloat(Amount, neutral ? 0f : monster);
+            float amount = neutral ? 0f : monster;
+            if (applied == amount) return;
+            applied = amount;
+            block.SetFloat(Amount, amount);
             skin.SetPropertyBlock(block);
+        }
+
+        // Keep speech, rehearsals, scares and close-ups at render rate. A
+        // silent face gets 30 Hz, or 20 Hz across the landing. Even a fresh
+        // blink's 56 ms hold fits either interval.
+        public bool Due(float t, float distanceSq, bool full, bool talking)
+        {
+            if (neutral)
+            {
+                Swallow = 0f;
+                if (!cleared) rig.Neutral();
+                cleared = true;
+                return false;
+            }
+            if (full || talking || speaking || cleared || t < lastSample || distanceSq < .85f * .85f)
+                nextSample = t;
+            else
+            {
+                float interval = distanceSq > 2.4f * 2.4f ? .05f : 1f / 30f;
+                if (t + .0001f < nextSample)
+                {
+                    rig.RestoreAfterClip();
+                    return false;
+                }
+                nextSample = Mathf.Max(nextSample + interval, t + .5f * interval);
+            }
+            lastSample = t;
+            speaking = talking;
+            cleared = false;
+            return true;
         }
 
         public float Swallow { get; private set; }
@@ -120,27 +160,21 @@ namespace Winda
         // All timing is absolute so the expression can be resampled on a frozen
         // frame or applied to two renderers with independent manual overrides.
         public void Sample(float t, int trip, float squint, float downward, float attention,
-                           float concern, MarianIdle idle, MarianMood mood = MarianMood.Thoughtful,
+                           float concern, MarianIdle idle, MarianSpeech.Expression voice, MarianMood mood = MarianMood.Thoughtful,
                            float fatigue = 0f, float inhale = 0f, float rest = 0f,
                            float gazeX = 0f, float gazeY = 0f, bool stare = false,
                            Vector2 target = default, float hold = 0f, float wander = 0f, float blink = 0f, float fear = 0f)
         {
-            if (neutral)
-            {
-                Swallow = 0f;
-                rig.Neutral();
-                return;
-            }
-            var mouth = MarianSpeech.Current;
+            var mouth = voice.Mouth;
             float time = Mathf.Repeat(t + .73f * (trip % 5), 23.2f);
             float human = 1f - monster;
             float tired = Mathf.Clamp01(fatigue + (mood == MarianMood.Tired ? .21f : 0f));
             float annoyed = mood == MarianMood.Irritated ? 1f : 0f;
             float sad = mood == MarianMood.Sad ? 1f : 0f;
             bool nervous = mood == MarianMood.Nervous;
-            float pitch = MarianSpeech.Pitch, energy = MarianSpeech.Intensity;
-            float stress = MarianSpeech.Accent;
-            float quiet = MarianSpeech.Active ? 0f : human;
+            float pitch = voice.Pitch, energy = voice.Intensity;
+            float stress = voice.Accent;
+            float quiet = voice.Active ? 0f : human;
             float breath = quiet * Mathf.Clamp01(inhale);
             float still = quiet * Mathf.Clamp01(rest) * (1f - breath);
             fear *= human;
@@ -169,12 +203,16 @@ namespace Winda
             float back = Pulse(Mathf.Repeat(time, 11.6f), 5.86f, 5.97f, 6.42f, 6.58f);
             float side = gazeX + idle.GazeX + follow * (.42f * glance - .26f * back);
             float height = gazeY + idle.GazeY - .86f * downward + follow * (.09f * glance - .13f * back);
-            side += .05f * wander * Flick(t, 1.3f);
-            height += .04f * wander * Flick(t, 4.1f);
+            float jitter = Mathf.Lerp(wander, 1f, hold);
             // The head stops a few degrees short of the person it turns to. The
             // eyes cover the rest and stay on the target while the head sways.
-            side = Mathf.Lerp(side, target.x + .05f * Flick(t, 1.3f), hold);
-            height = Mathf.Lerp(height, target.y + .04f * Flick(t, 4.1f), hold);
+            side = Mathf.Lerp(side, target.x, hold);
+            height = Mathf.Lerp(height, target.y, hold);
+            if (jitter > 0f)
+            {
+                side += .05f * jitter * Flick(t, 1.3f);
+                height += .04f * jitter * Flick(t, 4.1f);
+            }
             // Keep automatic diagonal glances inside the eye's useful range.
             // Panel sliders may still test the full travel on either axis.
             float scale = Mathf.Max(1f, Mathf.Sqrt(side * side + height * height));

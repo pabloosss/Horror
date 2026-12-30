@@ -11,9 +11,8 @@ namespace Winda
         // Contact is the share of the look that belongs to the operator's eyes.
         public float Smile, Blink, Open, BrowUp, Frown, GazeY, GazeX, Contact;
 
-        public MarianIdle(Transform model)
+        public MarianIdle(Transform[] bones)
         {
-            var bones = model.GetComponentsInChildren<Transform>(true);
             Transform Find(string name)
             {
                 foreach (var b in bones) if (b.name == name) return b;

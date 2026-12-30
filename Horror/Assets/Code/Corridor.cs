@@ -28,6 +28,7 @@ namespace Winda
         MaterialPropertyBlock block;
         Quaternion[] hung;
         float[] intensity;
+        bool[] lit;
 
         // LiftStation may ask before Awake of this component.
         BakedRoom Room => found ? found : found = GetComponent<BakedRoom>();
@@ -49,7 +50,18 @@ namespace Winda
             for (int i = 0; i < intensity.Length; ++i) intensity[i] = lights[i].intensity;
         }
 
-        public void Show(bool visible) => Room.Show(visible);
+        public void Show(bool visible)
+        {
+            Room.Show(visible);
+            // Preserve intentionally disabled lights, even before our Awake.
+            if (lit == null)
+            {
+                lit = new bool[lights?.Length ?? 0];
+                for (int i = 0; i < lit.Length; ++i) lit[i] = lights[i] && lights[i].enabled;
+            }
+            for (int i = 0; i < lit.Length; ++i)
+                if (lit[i] && lights[i]) lights[i].enabled = visible;
+        }
 
         // Lamps standing further than this place.
         public int LampsBehind(int place)

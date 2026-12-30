@@ -4,7 +4,12 @@ using System.Linq;
 namespace Winda
 {
     // Keep the familiar console numbers for the three passenger routes.
-    public enum TestEvent { None = 0, MarianRide = 24, HelenaRide = 25, SuitRide = 26, MirrorFlicker = 27, HauntedPaintings = 28, DarkCorridor = 29 }
+    public enum TestEvent
+    {
+        None = 0, MarianRide = 24, HelenaRide = 25, SuitRide = 26, MirrorFlicker = 27,
+        HauntedPaintings = 28, DarkCorridor = 29, RoofSteps = 30, ExtraPassenger = 31,
+        Basement = 32, GlassBreath = 33, Blackout = 34, BehindYou = 35, MirrorDelay = 36, RoguePanel = 37
+    }
 
     public static class TestPlan
     {
@@ -19,7 +24,7 @@ namespace Winda
 
         // Events that need only Marian in the lift.
         static bool WithMarian(TestEvent id) =>
-            id == TestEvent.MirrorFlicker || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
+            RideScares.Supports(id) || id == TestEvent.MirrorFlicker || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
 
         public static NightShift Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan,
                                        bool hasMarian = true)
@@ -30,8 +35,8 @@ namespace Winda
             // The landing events need open doors, so Marian rides his whole schedule.
             if ((id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) && hasMarian)
                 return new NightShift(lift, null, null, new System.Random((int)id), hasMarian: true);
-            if (id == TestEvent.MirrorFlicker && hasMarian)
-                return new NightShift(lift, null, null, new System.Random(27), id, hasMarian: true);
+            if ((id == TestEvent.MirrorFlicker || RideScares.Supports(id)) && hasMarian)
+                return new NightShift(lift, null, null, new System.Random((int)id), id, hasMarian: true);
             if (id == TestEvent.HelenaRide && woman != null)
                 return new NightShift(lift, null, woman, new System.Random(25), id);
             if (id == TestEvent.SuitRide && hasMan && man != null)

@@ -50,7 +50,8 @@ namespace Winda
                             !mirror.Viewer || (mirror.Viewer.cullingMask & (1 << CabinMirror.GlassLayer)) == 0)
                             throw new InvalidOperationException("Nieprawidłowa tafla lub kamera lustra.");
                         if (!mirror.Viewer.allowMSAA || mirror.Viewer.renderingPath != RenderingPath.Forward ||
-                            !mirror.GetComponent<MeshRenderer>().sharedMaterial.HasProperty("_PaneUV"))
+                            !mirror.GetComponent<MeshRenderer>().sharedMaterial.HasProperty("_PaneUV") ||
+                            !mirror.GetComponent<MeshRenderer>().sharedMaterial.HasProperty("_Condensation"))
                             throw new InvalidOperationException("Sprawdź MSAA, tryb Forward i materiał tafli lustra.");
                         Vector3 eye = mirror.Viewer.transform.position;
                         if ((mirror.Reflect(mirror.Reflect(eye)) - eye).sqrMagnitude > .000001f ||
@@ -109,6 +110,9 @@ namespace Winda
                 }
                 if (!Resources.Load<Material>("Korytarz/Zjawa") || !Resources.Load<Material>("Korytarz/Oczy"))
                     throw new InvalidOperationException("Brak materiałów gościa z próby 29 w Resources/Korytarz.");
+                foreach (string name in new[] { "heel", "slam", "breath", "door_tap", "latch", "glass", "button", "electric" })
+                    if (!Resources.Load<AudioClip>("Audio/" + name))
+                        throw new InvalidOperationException("Brak dźwięku zdarzenia w Resources/Audio/" + name);
                 foreach (string name in new[] { "Tytul", "Tytul_Swiatlo", "Przyciski", "Skrzydlo" })
                     if (!Resources.Load<Texture2D>("Menu/" + name))
                         throw new InvalidOperationException("Brak obrazu menu " + name + ".");

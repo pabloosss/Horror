@@ -15,6 +15,7 @@ namespace Winda
         readonly AudioSource source;
         readonly AudioClip greeting;
         readonly bool marian;
+        bool interrupted;
 #if WINDOWS_SPEECH
         readonly bool female;
         readonly string speaker;
@@ -78,6 +79,13 @@ namespace Winda
         public void Tick(BusinessCue cue, NightShift shift)
         {
             if (!cue.Active || shift == null) { Stop(); return; }
+            if (marian && shift.Scare.Is(TestEvent.BehindYou) && shift.Scare.Progress >= RideScares.SilenceAt)
+            {
+                if (!interrupted) Stop();
+                interrupted = true;
+                return;
+            }
+            interrupted = false;
             if (marian) MarianSpeech.Tick();
             var line = cue.TakeLine(shift) ?? (marian ? cue.TakeSmallTalk(shift) : null);
             var recording = Recording(line);
@@ -88,6 +96,12 @@ namespace Winda
                 return;
             }
 #if WINDOWS_SPEECH
+            if (marian && shift.Scare.Kind == TestEvent.BehindYou && !shift.Scare.Active &&
+                prepared != PassengerLines.Interrupted)
+            {
+                ForgetPending();
+                Prepare(PassengerLines.Interrupted);
+            }
             if (cue.State == BusinessCue.Phase.Boarding && prepared == null)
             {
                 var request = shift.Request(false);

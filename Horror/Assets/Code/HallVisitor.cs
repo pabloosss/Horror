@@ -18,6 +18,7 @@ namespace Winda
         readonly Mesh quads;
         readonly Transform halo;
         readonly MaterialPropertyBlock block = new MaterialPropertyBlock();
+        bool inGlass;
 
         public HallVisitor()
         {
@@ -26,7 +27,7 @@ namespace Winda
             var light = Resources.Load<Material>("Korytarz/Oczy");
             if (!data || !skin || !light)
             {
-                Debug.LogWarning("Próba 29 działa bez postaci. Sprawdź Porter/PorterMesh i materiały w Resources/Korytarz.");
+                Debug.LogWarning("Brak postaci w próbach 29 i 31. Sprawdź Porter/PorterMesh i materiały w Resources/Korytarz.");
                 return;
             }
             root = new GameObject("Gość z ciemności");
@@ -77,8 +78,51 @@ namespace Winda
             if (root && root.activeSelf) root.SetActive(false);
         }
 
+        // Trial 31. The visitor straightens behind Marian, edges past his
+        // shoulder, then tilts his head to meet the operator's reflected gaze.
+        public void ReflectInCabin(Transform pane, Vector3 viewer, float t)
+        {
+            if (!root) return;
+            if (t <= 0f || t >= .94f) { HideReflection(); return; }
+            if (!inGlass)
+            {
+                inGlass = true;
+                body.gameObject.layer = glow.gameObject.layer = CabinMirror.ReflectionOnly;
+                root.transform.localScale = Vector3.one * 1.06f;
+            }
+            float Ease(float a, float b) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a,b,t));
+            float rise = Ease(0f,.27f) * (1f - Ease(.80f,.94f));
+            float edge = Ease(.10f,.52f) * (1f - Ease(.79f,.91f));
+            float tilt = (15f * edge - 32f * Ease(.59f,.69f)) * rise;
+            float shine = Ease(.19f,.32f) * (1f - Ease(.75f,.84f));
+            var floor = pane.position - 1.68f * pane.up;
+            // The lower edge of the mirror hides his feet. Lift the whole
+            // silhouette out of Marian's shadow without stretching the face.
+            var feet = floor - pane.forward * (1.23f - .25f * edge) - pane.right * (.46f + .42f * edge)
+                       - pane.up * (.55f * (1f - rise));
+            var ceiling = floor - pane.forward * .9f + 2.34f * pane.up;
+            var rim = feet - pane.right * .24f + 1.8f * pane.up;
+            Place(feet, viewer, shine, tilt, new Vector4(rim.x, rim.y, rim.z, .14f * rise),
+                  new Vector4(ceiling.x, ceiling.y, ceiling.z, .55f * rise));
+        }
+
+        public void HideReflection()
+        {
+            if (!inGlass || !root) return;
+            Hide();
+            body.gameObject.layer = glow.gameObject.layer = 0;
+            root.transform.localScale = Vector3.one;
+            inGlass = false;
+        }
+
         // `lamp` is the light that comes back in a flash, `cabin` the one behind the operator.
         public void Pose(Vector3 feet, Vector3 viewer, float eyes, float lean, Vector4 lamp, Vector4 cabin)
+        {
+            HideReflection();
+            Place(feet, viewer, eyes, lean, lamp, cabin);
+        }
+
+        void Place(Vector3 feet, Vector3 viewer, float eyes, float lean, Vector4 lamp, Vector4 cabin)
         {
             if (!root) return;
             if (!root.activeSelf) root.SetActive(true);
@@ -104,7 +148,7 @@ namespace Winda
 
         public void Dispose()
         {
-            if (body && body.TryGetComponent<MeshFilter>(out var shape)) Object.Destroy(shape.sharedMesh);
+            // PorterModel releases its own body mesh when the hierarchy dies.
             if (root) Object.Destroy(root);
             if (quads) Object.Destroy(quads);
         }

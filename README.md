@@ -25,6 +25,10 @@ git sparse-checkout set Horror
 
 **Tylko Marian** · Trasa **0 → 2 → 7 → 2 → 0** powtarza się od uruchomienia gry. **G** otwiera [kartę Mariana](Horror/README.md#księga-gości) z nastrojem i zmęczeniem. [Zasady i sterowanie](Horror/README.md#pierwszy-kurs).
 
+**[Nowe próby 30–37](Horror/README.md#zdarzenia-w-kabinie)** · Wybierz **K → Wszystkie próby**. Na początek sprawdź **32** (zjazd na −1), **34** (Marian po zgaśnięciu światła) i **36** (spóźnione odbicie). Gdy Marian poprosi, naciśnij **2**. W próbie 36 od razu spójrz w lustro przez **F**.
+
+**[K → Wydajność](Horror/README.md#pomiar-wydajności)** · Włącz licznik, zapamiętaj wynik i powtórz kurs przez **Backspace**. Możesz osobno wyłączyć mimikę i lustro.
+
 **[Migotanie światła](Horror/README.md#27-migotanie-światła)** · Wybierz **K → Wszystkie próby → 27**. Gdy Marian poprosi o piętro, naciśnij **2**, potem **F**. Przy każdym przygaszeniu światła w lustrze pojawi się Negatyw. **Backspace** powtarza próbę, a **K → 24** przywraca serię kursów.
 
 **[Żywe obrazy](Horror/README.md#28-żywe-obrazy) i [gasnący korytarz](Horror/README.md#29-gasnący-korytarz)** · **K → Wszystkie próby → 28** lub **29**. Oba zdarzenia działają na każdym piętrze, a w zwykłej grze pojawiają się losowo.

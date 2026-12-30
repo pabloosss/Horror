@@ -98,6 +98,8 @@ float3 Reflected(float3 room, float3 dir, float rough)
 // The only moving light that reaches the walls. Fades like a point light in Unity.
 float3 Flash(float3 world, float3 normal)
 {
+    // A uniform branch keeps both cameras off this path between photos.
+    UNITY_BRANCH if (_FlashLight.r + _FlashLight.g + _FlashLight.b <= 0) return 0;
     float3 d = _FlashPlace.xyz - world;
     float r2 = max(dot(d, d), 1e-4), q = r2 * _FlashPlace.w;
     return _FlashLight.rgb * (saturate(dot(normal, d * rsqrt(r2))) * saturate(1 - q) / (1 + 25 * q));

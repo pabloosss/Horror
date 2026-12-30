@@ -76,8 +76,8 @@ namespace Winda
         {
             if (!flickerOnly) return;
             var shift = station.Shift;
-            bool visible = station.isActiveAndEnabled && shift != null &&
-                SupportsFlicker(shift.Passenger.Id) && shift.Flicker.Visible;
+            bool visible = station.isActiveAndEnabled && PerformanceHUD.MirrorEnabled &&
+                shift != null && shift.Flicker.Visible && SupportsFlicker(shift.Passenger.Id);
             if (!visible) { Restore(); return; }
             if (!showing)
             {
