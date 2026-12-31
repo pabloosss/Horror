@@ -1,5 +1,7 @@
 # Zmiennik
 
+[![Testy](https://github.com/pabloosss/Horror/actions/workflows/testy.yml/badge.svg)](https://github.com/pabloosss/Horror/actions/workflows/testy.yml)
+
 **Horror psychologiczny w Unity 6** · Nocna zmiana w polskim hotelu lat 90. Obsługujesz windę. Marian prosi na drugie piętro. Zanim zamkniesz drzwi, sprawdź, czy jego odbicie też czeka na odjazd.
 
 [Uruchom grę](#uruchom-grę) · [Katalog zdarzeń](Horror/Zdarzenia.md) · [Postacie](Horror/Postacie.md) · [Pająk V2](Horror/Pajak.md) · [Zmiany i plany](Horror/Rozwoj.md)

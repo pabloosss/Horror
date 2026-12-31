@@ -1,0 +1,65 @@
+# Po każdym zapisie na GitHubie kompiluje grę i rozgrywa ją bez Unity. Opis: Testy/README.md
+name: Testy
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Nowszy zapis przerywa sprawdzanie starszego.
+concurrency:
+  group: testy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  testy:
+    name: Kompilacja i próbne noce
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      # Całe repozytorium ma ponad 600 MB. Testom wystarcza 5 MB: kod, scena i opisy zasobów.
+      - name: Pobierz grę bez modeli i tekstur
+        uses: actions/checkout@v7
+        with:
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /Testy/
+            /Horror/Assets/Code/
+            /Horror/Assets/Editor/
+            /Horror/Assets/Scenes/
+            /Horror/Assets/Resources/Ksiega/
+            /Horror/Assets/Resources/Menu/
+            .gitignore
+            *.md
+            *.meta
+            *.mat
+            *.shader
+            *.bytes
+
+      - name: Przygotuj .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # Najpierw tak, jak Unity buduje wersję dla Windows, potem tak, jak widzi kod edytor.
+      - name: Skompiluj grę
+        run: |
+          if dotnet build Testy/Gra/Gra.csproj -p:Wydanie=tak -v q &&
+             dotnet build Testy/Sprawdzian/Sprawdzian.csproj -v q; then exit 0; fi
+          cat >> "$GITHUB_STEP_SUMMARY" <<'KONIEC'
+          ### Gra się nie kompiluje
+
+          Błędy są w kroku **Skompiluj grę**. Jeśli kompilator nie zna elementu, który w Unity istnieje, dopisz go w `Testy/Unity`. Jak to zrobić, opisuje `Testy/README.md`.
+          KONIEC
+          exit 1
+
+      - name: Rozegraj próbne noce
+        run: dotnet run --no-build --project Testy/Sprawdzian
