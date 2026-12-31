@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Winda
@@ -6,7 +7,28 @@ namespace Winda
     // Unity can deliver several GUI events per frame. Consume a choice once, in Update.
     sealed class AdminConsole
     {
-        enum Actor { All, Marian, Spider, Helena, Suit }
+        // Tabs with the characters: everybody, Marian, the spider and then the other guests from the book.
+        const int All = 0, Lead = 1, Spiders = 2, Others = 3;
+        static string[] Names()
+        {
+            var names = new List<string> { "Wszyscy" };
+            foreach (var guest in PassengerRoster.Sorted)
+            {
+                names.Add(guest.Name);
+                if (names.Count == Spiders) names.Add("Pająk");
+            }
+            return names.ToArray();
+        }
+
+        static int ActorOf(TestEvent id)
+        {
+            if (id == TestEvent.None) return All;
+            if (SpiderDirector.Supports(id)) return Spiders;
+            for (int i = 1; i < PassengerRoster.Sorted.Count; ++i)
+                if (PassengerRoster.Sorted[i].Test == id) return Others + i - 1;
+            return Lead;
+        }
+
         enum Category { All, Guests, Cabin, Mirror, Hall, Sound, New }
         static readonly string[] Categories = { "Wszystkie", "Goście", "Kabina", "Lustro", "Korytarz", "Dźwięk", "Nowe 75–86" };
         static readonly int[] TabWidths = { 90,78,80,78,84,80,114 };
@@ -33,7 +55,7 @@ namespace Winda
         readonly struct Entry
         {
             public readonly TestEvent id;
-            public readonly Actor actor;
+            public readonly int actor;
             public readonly Category category;
             public bool New => id >= TestEvent.SpiderThreshold && id <= TestEvent.SpiderHunt;
             public readonly string title, hint, floor, heading, number;
@@ -41,31 +63,22 @@ namespace Winda
             {
                 this.id = id;
                 category = TypeOf(id);
-                actor = id switch
-                {
-                    TestEvent.None => Actor.All,
-                    TestEvent.HelenaRide => Actor.Helena,
-                    TestEvent.SuitRide => Actor.Suit,
-                    _ => SpiderDirector.Supports(id) ? Actor.Spider : Actor.Marian
-                };
+                actor = ActorOf(id);
                 number = ((int)id).ToString("00");
                 this.title = title;
                 heading = $"{(int)id:00} / {title}  ·  K menu  ·  Backspace powtórz";
                 this.hint = hint;
-                this.floor = actor == Actor.Spider ? $"PAJĄK  ·  {Categories[(int)category]}" : floor;
+                this.floor = actor == Spiders ? $"PAJĄK  ·  {Categories[(int)category]}" : floor;
             }
         }
 
         static Entry[] BuildEntries()
         {
-            var list = new System.Collections.Generic.List<Entry>();
+            var list = new List<Entry>();
             foreach (var guest in TestPlan.Guests)
-            {
-                string hint = guest.Id == GuestId.Marian
-                    ? "Po prośbie poczekaj 10 s lub pomyl piętro.\nK → Przemiana → Migotanie światła"
-                    : $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.";
-                list.Add(new Entry(guest.Test, guest.Name, hint, guest.Id == GuestId.Marian ? "0  /  2  /  7" : $"PARTER   →   {guest.Home}"));
-            }
+                list.Add(new Entry(guest.Test, guest.Name,
+                    guest.TestHint ?? $"Poczekaj na prośbę o piętro {guest.Home}. Po pomyłce pasażer przypomni cel.",
+                    guest.TestRoute ?? $"PARTER   →   {guest.Home}"));
             list.Add(new Entry(TestEvent.MirrorFlicker, "Migotanie światła",
                 "Gdy Marian poprosi o piętro, naciśnij 2, a potem F.\nPodczas jazdy obserwuj jego odbicie.", "MARIAN  ·  0 → 2"));
             list.Add(new Entry(TestEvent.HauntedPaintings, "Żywe obrazy",
@@ -102,8 +115,9 @@ namespace Winda
 
         Entry[] entries;
         int riding = -1;
-        static readonly string[] ActorNames = { "Wszyscy", "Marian", "Pająk", "Helena", "Biznesmen" };
-        readonly string[] actors = new string[ActorNames.Length];
+        readonly string[] names = Names();
+        // Names with the number of trials, null for a character without any.
+        readonly string[] actors;
         int actorCount;
 
         int IndexOf(TestEvent id)
@@ -130,11 +144,11 @@ namespace Winda
             for (int i = 0; i < actors.Length; ++i)
             {
                 int total = 0;
-                foreach (var e in entries) if (i == 0 || (int)e.actor == i) ++total;
-                actors[i] = total > 0 ? $"{ActorNames[i]}  ·  {total}" : null;
+                foreach (var e in entries) if (i == All || e.actor == i) ++total;
+                actors[i] = total > 0 ? $"{names[i]}  ·  {total}" : null;
                 if (total > 0) ++actorCount;
             }
-            Filter(actors[(int)actor] == null ? Actor.All : actor,category);
+            Filter(actors[actor] == null ? All : actor,category);
             if (chosen.HasValue)
             {
                 int index = IndexOf(chosen.Value);
@@ -153,7 +167,7 @@ namespace Winda
         // always index entries, so browsing never changes what Backspace replays.
         int[] rows;
         readonly bool[] enabledTypes = new bool[Categories.Length];
-        Actor actor;
+        int actor;
         Category category;
         int count;
         int Pages => (count + PerPage - 1) / PerPage;
@@ -172,9 +186,13 @@ namespace Winda
         Vector2 cursor;
         bool mouseMoved;
 
-        public AdminConsole() => Refresh();
+        public AdminConsole()
+        {
+            actors = new string[names.Length];
+            Refresh();
+        }
 
-        void Filter(Actor who, Category what)
+        void Filter(int who, Category what)
         {
             actor = who;
             category = what;
@@ -185,7 +203,7 @@ namespace Winda
             for (int i = 0; i < entries.Length; ++i)
             {
                 var e = entries[i];
-                if (who != Actor.All && e.actor != who) continue;
+                if (who != All && e.actor != who) continue;
                 enabledTypes[(int)e.category] = true;
                 if (e.New) enabledTypes[(int)Category.New] = true;
                 if (what == Category.All || e.category == what || what == Category.New && e.New)
@@ -197,7 +215,7 @@ namespace Winda
 
         void ShowAll()
         {
-            Filter(Actor.All,Category.All);
+            Filter(All,Category.All);
             selected = System.Math.Max(active,0);
         }
 
@@ -279,9 +297,9 @@ namespace Winda
                 {
                     if (Input.GetKeyDown(KeyCode.Tab))
                     {
-                        int next = (int)actor;
+                        int next = actor;
                         do next = (next+1) % actors.Length; while (actors[next] == null);
-                        Filter((Actor)next,category);
+                        Filter(next,category);
                     }
                     if (Input.GetKeyDown(KeyCode.Space))
                     {
@@ -473,7 +491,7 @@ namespace Winda
             for (int i = 0; i < actors.Length; ++i)
             {
                 if (actors[i] == null) continue;
-                if (FilterTab(x,78,step-6,actors[i],i == (int)actor)) Filter((Actor)i,category);
+                if (FilterTab(x,78,step-6,actors[i],i == actor)) Filter(i,category);
                 x += step;
             }
             x = 104;

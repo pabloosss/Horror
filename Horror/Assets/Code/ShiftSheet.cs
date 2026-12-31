@@ -7,6 +7,7 @@ namespace Winda
     sealed class ShiftSheet
     {
         const float W = 560f, H = 748f, Margin = 44f;
+        const int Photos = 3, Rows = 6;
         Texture2D paper;
         Texture2D[] photos;
 
@@ -47,14 +48,28 @@ namespace Winda
 
             var profiles = PassengerRoster.Sorted;
             float y = 216f;
-            for (int i = 0; i < profiles.Count && i < 3; ++i, y += 78f)
+            if (profiles.Count <= Photos)
+                for (int i = 0; i < profiles.Count; ++i, y += 78f)
+                {
+                    bool rides = shift.Drives(profiles[i].Id);
+                    float ink = rides ? 1f : .45f;
+                    Ui.Photo(new Rect(Margin + 2f, y, 52f, 65f), photos[i], ink);
+                    Ui.Label(new Rect(Margin + 74f, y - 1f, 300f, 38f), profiles[i].Name, 29, Ui.Fade(Ui.Print, ink), TextAnchor.MiddleLeft, Ui.Serif);
+                    Ui.Label(new Rect(Margin + 75f, y + 36f, 380f, 24f), shift.Note(profiles[i].Id), 17, Ui.Fade(Ui.Pen, rides ? 1f : .6f));
+                    Ui.Label(new Rect(right - 100f, y, 100f, 36f), profiles[i].Room.ToString(), 22, Ui.Fade(Ui.Red, ink), TextAnchor.MiddleRight);
+                }
+            else
             {
-                bool rides = shift.Drives(profiles[i].Id);
-                float ink = rides ? 1f : .45f;
-                Ui.Photo(new Rect(Margin + 2f, y, 52f, 65f), photos[i], ink);
-                Ui.Label(new Rect(Margin + 74f, y - 1f, 300f, 38f), profiles[i].Name, 29, Ui.Fade(Ui.Print, ink), TextAnchor.MiddleLeft, Ui.Serif);
-                Ui.Label(new Rect(Margin + 75f, y + 36f, 380f, 24f), shift.Note(profiles[i].Id), 17, Ui.Fade(Ui.Pen, rides ? 1f : .6f));
-                Ui.Label(new Rect(right - 100f, y, 100f, 36f), profiles[i].Room.ToString(), 22, Ui.Fade(Ui.Red, ink), TextAnchor.MiddleRight);
+                // A longer list has no photographs and only those who ride tonight.
+                int row = 0;
+                foreach (var guest in profiles)
+                {
+                    if (!shift.Drives(guest.Id) || row == Rows) continue;
+                    Ui.Label(new Rect(Margin + 2f, y, 150f, 34f), guest.Name, 24, Ui.Print, TextAnchor.MiddleLeft, Ui.Serif);
+                    Ui.Label(new Rect(Margin + 150f, y, 330f, 34f), shift.Note(guest.Id), 16, Ui.Pen, TextAnchor.MiddleRight);
+                    y += 39f;
+                    ++row;
+                }
             }
             Rule(y + 1f);
             Ui.Label(new Rect(Margin, y + 14f, width, 22f), "ZAPISKI Z TEJ NOCY", 16, Ui.Red);

@@ -4,14 +4,18 @@
 
 ## Najnowsza zmiana
 
-**Pająk V2** dodaje [12 spotkań](Pajak.md#nowe-spotkania) i rozwija dotychczasowe 32 sceny. Pająk reaguje na obroty gracza, wycofuje się pod wzrokiem i poluje przez cztery postoje. Zmieniło się podparcie kończyn, praca szyi, palców, szczęki i oczu. Odnóża grzbietowe pozostają związane z tułowiem. W **K → Wszystkie próby** można połączyć filtr postaci z typem zdarzenia.
+**Reżyser nocy** · Obrazy, lampy, kabina i Pająk losowały się osobno, więc wolny operator miał straszne kursy bez przerwy, a szybki prawie wcale. Teraz [jedno miejsce](README.md#kiedy-straszy) decyduje, kiedy straszyć. Pilnuje przerw, tempa i tego, żeby najmocniejsze sceny przychodziły później. Noc o tym samym numerze można powtórzyć.
 
-**Limit 60 klatek** · Gra nie miała żadnego limitu, więc karta graficzna pracowała bez przerwy pełną mocą. Teraz rysuje najwyżej 60 klatek na sekundę. Zmienisz to w [opcjach](README.md#menu), a na czas [pomiaru](README.md#pomiar-wydajności) pod **K → Wydajność**.
+**Wspólny system pasażerów** · Goście byli wpisani na sztywno w wielu plikach. Teraz każdy ma [kartę](Postacie.md#nowy-pasażer), którą czytają menu, księga, konsola, rozkład, głos i testy. Dotychczasowi goście zachowują się tak samo jak przedtem.
+
+**Testy na GitHubie** · Po każdej zmianie [gra kompiluje się i rozgrywa próbne noce](../Testy/README.md) bez Unity.
 
 ## Przed kolejnym wydaniem
 
 | Priorytet | Co sprawdzić w Play | Kryterium |
 | --- | --- | --- |
+| 1 | Zwykła zmiana z Marianem przez 15 kursów | Straszne i spokojne kursy przeplatają się. Decyzje reżysera w konsoli Unity zgadzają się z tym, co widać. |
+| 1 | **24, 25, 26** i **00** z całą obsadą | Goście wchodzą, mówią, wysiadają i brzmią tak jak przed przebudową. Drzwi czekają na zwolnienie progu. |
 | 1 | **40, 55, 75, 78 i 82** z fotela operatora | Przy zmianie powierzchni dłonie utrzymują podparcie. Palce, szata i stopy nie przenikają podłogi ani sufitu. |
 | 1 | **74, 81 i 85** z nieruchomym i obracanym widokiem | Chwyt trafia w ramię lub mundur. Rysy rosną pod dłonią. Po puszczeniu operator wraca na miejsce. |
 | 1 | **Backspace** w 53, 80, 81 i 85, następnie **24** | Znikają pozostałości dźwięku, przyciemnienia, rys i przesunięcia kamery. Drzwi otwierają się w pełni. |
@@ -23,6 +27,8 @@
 
 ## Dalsze prace do decyzji
 
+- Dać nocy zakończenie. Dziś zmiana trwa bez końca.
+- Dodać skutki ataków. Dziś po **54** kurs toczy się dalej tak samo.
 - Nagrać kolejne kwestie Mariana, zachowując istniejącą numerację i [nagranie 01](Assets/Resources/Audio/Marian/marian_01.mp3).
 - Rozegrać pełną zmianę z Heleną i biznesmenem. Porównać częstotliwość spotkań z Pająkiem przy jednym i trzech gościach.
 - Przy ewentualnym powrocie dawnych potworów odtwarzać wybrane sceny z [archiwum](Archiwum.md) oddzielnie. Pielęgniarka ma własny model i zachowania.
@@ -31,6 +37,8 @@
 
 | Etap | Zakres |
 | --- | --- |
+| [Limit 60 klatek](https://github.com/pabloosss/Horror/commit/61177d5fb0d694f1cab28478b5be9d614f3cbc50) | Gra nie obciąża już bez przerwy karty graficznej. Limit zmienisz w [opcjach](README.md#menu), a na czas [pomiaru](README.md#pomiar-wydajności) pod **K → Wydajność**. |
+| [Pająk V2](https://github.com/pabloosss/Horror/commit/1ddeebfe1c94fd4dca51fae48825499c4af2c888) | [12 spotkań](Pajak.md#nowe-spotkania), poprawione podparcie kończyn, praca szyi, palców, szczęki i oczu oraz filtry w konsoli. |
 | [Pasażerowie i zapiski](https://github.com/pabloosss/Horror/commit/be6f85050f6bd0fa4570054e2d22e6df13273b31) | Wybór gości w menu, karta kursu, zapiski w księdze i raport na pauzie. |
 | [Pająk V1](https://github.com/pabloosss/Horror/commit/1cfb8a944346d20faef86693edc4cd5a95f8ca75) | Pierwsze 32 spotkania, 54 ruchy, 16 efektów i panel Pająka. |
 | [Zmiennik V4](https://github.com/pabloosss/Horror/commit/11f95def65b0727753eea74f83a6b2432101a8c9) | Próby 30–37, kontrola mimiki, lustra i wydajności. |

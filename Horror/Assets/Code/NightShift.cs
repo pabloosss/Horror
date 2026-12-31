@@ -1,7 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Door = Winda.LiftMotion.Phase;
-using Man = Winda.BusinessCue.Phase;
-using Woman = Winda.HelenaCue.Phase;
+using Phase = Winda.GuestCue.Phase;
 
 namespace Winda
 {
@@ -11,8 +11,7 @@ namespace Winda
         enum Stage { Pickup, Boarding, Riding, Exiting, Pause }
         public const float MarianDuration = 152f / 30f;
         readonly LiftMotion lift;
-        readonly BusinessCue man;
-        readonly HelenaCue woman;
+        readonly Dictionary<GuestId, GuestCue> cues = new Dictionary<GuestId, GuestCue>();
         readonly PassengerRoster roster;
         readonly Random random;
         readonly bool rehearsal;
@@ -24,21 +23,24 @@ namespace Winda
         string marianRequest, marianCorrection, marianThanks, conversation;
 
         public LiftMotion Lift => lift;
-        public MirrorFlicker Flicker { get; } = new MirrorFlicker();
-        public SpiderDirector Spider { get; } = new SpiderDirector(new Random());
-        public RideScares Scare { get; } = new RideScares(new Random());
+        // The director decides when to frighten, the three below carry it out.
+        public ScareDirector Director { get; }
+        public MirrorFlicker Flicker { get; }
+        public SpiderDirector Spider { get; }
+        public RideScares Scare { get; }
         public int Destination { get; private set; }
         public int Completed { get; private set; }
         // Stops at a floor nobody asked for.
         public int Mistakes { get; private set; }
         public PassengerProfile Passenger => roster.Current.Profile;
-        public BusinessCue Marian { get; }
+        // The clock of the guest who rides now and the clock of any other, null when he stays in his room.
+        public GuestCue PassengerCue => cues[Passenger.Id];
+        public GuestCue Cue(GuestId id) => cues.TryGetValue(id, out var cue) ? cue : null;
+        // The monsters and the scares know only Marian.
+        public GuestCue Marian => Cue(GuestId.Marian);
         public MarianState MarianState { get; }
-        BusinessCue Male => Passenger.Id == GuestId.Marian ? Marian : man;
-        bool IsHelena => Passenger.Id == GuestId.Helena;
-        bool Opening => stage == Stage.Pickup && lift.State == Door.Opening;
-        public bool WaitingMan => Opening && Passenger.Id == GuestId.Businessman;
-        public bool WaitingMarian => Opening && Passenger.Id == GuestId.Marian;
+        // He has called the lift and stands at the opening door.
+        public bool Waits(GuestId id) => stage == Stage.Pickup && lift.State == Door.Opening && Passenger.Id == id;
         const float HeadStart = 1.3f;
         bool YieldsToSpider => Spider.Kind == TestEvent.SpiderPassenger && Spider.Departed &&
             Spider.Active && stage == Stage.Riding && lift.Current == Destination;
@@ -76,8 +78,8 @@ namespace Winda
         public string WaitingLine => PassengerLines.MarianWait;
         public string Request(bool wrongStop) => Photographer
             ? (wrongStop ? marianCorrection : marianRequest)
-            : PassengerLines.Request(Destination, Line, wrongStop);
-        public string Thanks => Photographer ? marianThanks : PassengerLines.Thanks(Line);
+            : PassengerLines.Request(Passenger, Destination, Line, wrongStop);
+        public string Thanks => Photographer ? marianThanks : PassengerLines.Thanks(Passenger, Line);
         public int Line => roster.Current.Line;
         public int Minute => roster.Minute;
         public static string Clock(int minutes)
@@ -102,17 +104,22 @@ namespace Winda
             return Destination == 0 ? "W kabinie   ·   na parter" : $"W kabinie   ·   na piętro {Destination}";
         }
 
-        public NightShift(LiftMotion lift, BusinessCue man, HelenaCue woman,
-                          Random random, TestEvent rehearsal = TestEvent.None,
-                          bool hasMarian = false)
+        // Always the same scares, for the checks and for the guest behind the menu.
+        public NightShift(LiftMotion lift, Random random, TestEvent rehearsal, params GuestId[] guests)
+            : this(lift, random, rehearsal, guests, 0) { }
+
+        // random leads the guests, seed the scares. K24 has the same guests every time, but not the same events.
+        public NightShift(LiftMotion lift, Random random, TestEvent rehearsal, GuestId[] guests, int seed)
         {
-            roster = new PassengerRoster(man != null, woman != null, hasMarian);
+            Director = new ScareDirector(seed);
+            Flicker = new MirrorFlicker(Director.Fork());
+            Spider = new SpiderDirector(Director.Fork());
+            Scare = new RideScares(Director.Fork());
+            roster = new PassengerRoster(guests);
             if (lift.Count < 2) throw new ArgumentException("Potrzebne są co najmniej dwa piętra.");
             this.lift = lift;
-            this.man = man;
-            this.woman = woman;
             this.random = random;
-            if (hasMarian) Marian = new BusinessCue(MarianDuration);
+            foreach (var id in guests) cues[id] = new GuestCue(PassengerRoster.Profile(id).Walk);
             this.rehearsal = rehearsal != TestEvent.None;
             trial = rehearsal;
             // Reuse the initial boarding roll as an independent dialogue seed.
@@ -148,24 +155,31 @@ namespace Winda
                 marianCorrection = PassengerLines.MarianRequest(Destination, MarianState, true);
                 marianThanks = PassengerLines.MarianThanks(MarianState);
             }
-            if (IsHelena)
-            {
-                woman.Dispatch(Destination);
-                woman.Tick(0, lift);
-            }
-            else Male.Board(Destination);
+            PassengerCue.Board(Destination, lift);
             Enter(Stage.Boarding);
         }
 
-        public bool Select(int floor, int flickerChance = 0, int scareChance = 0, bool mirror = true)
+        // The passenger has just named his floor, so the director has to choose the event of this ride.
+        public bool NeedsDirection => Requesting && Director.Trip != Completed;
+
+        // possible: everything that could happen here and with this passenger.
+        public void Direct(Beat possible)
+        {
+            if (NeedsDirection) Director.Plan(Completed, Minute, possible, Spider.Pursuing);
+        }
+
+        public bool Select(int floor, Beat possible = Beat.Calm, bool mirror = true)
         {
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
             Spider.Selected(this,floor,requestTime);
-            if (Spider.Reserved) flickerChance = scareChance = 0;
             if (wrong) ++Mistakes;
             else
-                Scare.Plan(lift, Flicker, trial, Completed, flickerChance, Photographer ? scareChance : 0, mirror);
+            {
+                // A spider that is still to come needs the journey for itself.
+                if (Spider.Reserved && !Spider.Missed) possible = Beat.Calm;
+                Scare.Plan(lift, Flicker, trial, Director.Depart(possible, requestTime), mirror);
+            }
             if (Photographer)
             {
                 if (wrong)
@@ -199,22 +213,22 @@ namespace Winda
         {
             Flicker.Sample(lift);
             Scare.Sample(lift);
+            if (Flicker.Visible || Scare.Active || Spider.Active) Director.Happened(Spider.Active && Spider.Violent);
             if (!rehearsal || Completed == 0) roster.Tick(dt);
             age += dt;
-            if (woman != null && woman.Active) woman.Tick(dt, lift);
+            var cue = PassengerCue;
             if (YieldsToSpider && lift.State == Door.Open && SpiderHeadStart < HeadStart)
                 SpiderHeadStart = Math.Min(HeadStart,SpiderHeadStart + dt);
-            else if (!IsHelena && Male.Active) Male.Tick(dt, lift);
+            else if (cue.Active) cue.Tick(dt, lift);
 
             switch (stage)
             {
                 case Stage.Pickup:
-                    if (lift.State == Door.Open || IsHelena && lift.State == Door.Opening) Board();
+                    if (lift.State == Door.Open || cue.EntersWithDoors && lift.State == Door.Opening) Board();
                     break;
                 case Stage.Boarding:
                     // Give the guest time to settle before speaking.
-                    if (IsHelena ? woman.State == Woman.Riding && woman.Time >= delay :
-                        Male.State == Man.Riding && Male.Time >= delay) Enter(Stage.Riding);
+                    if (cue.State == Phase.Riding && cue.Time >= delay) Enter(Stage.Riding);
                     break;
                 case Stage.Riding:
                     // A manually requested rehearsal should not trigger a late
@@ -222,10 +236,9 @@ namespace Winda
                     if (Requesting && (!Spider.Active || Speaking) && (!previewGesture || !Photographer || Speaking || WaitingReminder))
                         requestTime += dt;
                     if (conversation != null && lift.State == Door.Moving) travelTime += dt;
-                    if (IsHelena ? woman.State == Woman.Exiting : Male.State == Man.Exiting) Enter(Stage.Exiting);
+                    if (cue.State == Phase.Exiting) Enter(Stage.Exiting);
                     break;
                 case Stage.Exiting:
-                    if (!IsHelena && !Male.Active && lift.State == Door.Open) lift.CloseAtStop();
                     if (lift.State == Door.Closed) Finish();
                     break;
                 case Stage.Pause:

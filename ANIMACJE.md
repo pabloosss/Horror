@@ -61,9 +61,9 @@ blender -b -t 6 --python-exit-code 1 -P Modele/Animacje/biznesmen.py
 
 ## Helena
 
-[HelenaCue](Horror/Assets/Code/HelenaCue.cs) rozpoczyna wsiadanie po pełnym otwarciu drzwi. Trwa ono 3,6 s. Gdy Helena wysiada na swoim piętrze, po 3,6 s `LiftMotion.CloseAtStop()` zaczyna zamykać drzwi. W tym czasie odtwarzana jest ostatnia sekunda klipu.
+[GuestCue](Horror/Assets/Code/GuestCue.cs) rozpoczyna wsiadanie po pełnym otwarciu drzwi. Trwa ono 3,6 s. Gdy Helena wysiada na swoim piętrze, po 3,6 s `LiftMotion.CloseAtStop()` zaczyna zamykać drzwi. W tym czasie odtwarzana jest ostatnia sekunda klipu.
 
-[HelenaPassenger](Horror/Assets/Code/HelenaPassenger.cs) odtwarza `Wejscie`, `Postoj` i `Wyjscie`. Orientację głowy wyznaczają trzy znaczniki. Zachowaj hierarchię, import Legacy oraz `Sole`, `Vertical` i `Forward`.
+[WalkingGuest](Horror/Assets/Code/WalkingGuest.cs) odtwarza `Wejscie`, `Postoj` i `Wyjscie`. Czasy, miejsce w kabinie i rytm kroków bierze z karty gościa, więc ten sam skrypt obsłuży [kolejnych pasażerów](Horror/Postacie.md#nowy-pasażer). Orientację głowy wyznaczają trzy znaczniki. Zachowaj hierarchię, import Legacy oraz `Sole`, `Vertical` i `Forward`.
 
 Aby przeliczyć animacje z [oryginałów](Modele/Meshy/Helena), uruchom [generator](Modele/Animacje/helena.py) w Blenderze 4.3.2. Przy częściowym pobraniu repozytorium dołącz `Modele/Animacje` i `Modele/Meshy/Helena`. Argument `-- Helena` lub `-- Usmiech` ogranicza eksport do jednej wersji.
 

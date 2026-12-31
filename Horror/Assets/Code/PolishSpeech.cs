@@ -146,8 +146,8 @@ namespace Winda
                 }
                 finally { WindowsDeleteString(language); }
                 Check(Method<Number>(candidate,10)(candidate, out int gender));
-                // Helena needs a female voice. The businessman still accepts a
-                // lower-pitched Polish fallback if no male voice is installed.
+                // A woman needs a female voice. A man still accepts a lower-pitched
+                // Polish fallback if no male voice is installed.
                 if (female && gender != 1) continue;
                 selected = candidate;
                 male = gender == 0;

@@ -16,14 +16,11 @@ namespace Winda
         // Every set of passengers that the menu allows, the guest on its page and the notes in the book.
         public static void Run()
         {
-            int before = Cast.Riding;
-            try
-            {
-                for (Cast.Riding = 1; Cast.Riding <= Cast.Everyone; ++Cast.Riding) CheckNight();
-            }
-            finally { Cast.Riding = before; }
-            foreach (var profile in PassengerRoster.Sorted) CheckStage(profile);
-            foreach (int fps in new[] { 3, 24, 144 }) CheckLamp(fps);
+            CheckCast();
+            // The same with somebody new. His card is all that the game may need.
+            PassengerRoster.Rehearse(Newcomer);
+            try { CheckCast(); }
+            finally { PassengerRoster.Rehearse(null); }
             foreach (bool mirror in new[] { false, true })
             {
                 CheckNote(TestEvent.MirrorFlicker, mirror);
@@ -34,7 +31,28 @@ namespace Winda
             CheckEarlyDeparture(TestEvent.SpiderEavesdrop);
             CheckEarlyDeparture(TestEvent.SpiderScars);
             CheckReturn();
-            Debug.Log("Sprawdzono siedem składów nocnej zmiany, stronę pasażerów i zapiski operatora.");
+            Debug.Log("Sprawdzono składy nocnej zmiany, także z dodatkowym gościem, stronę pasażerów i zapiski operatora.");
+        }
+
+        // Lives next to Helena, visits the floor of the businessman and has his own sentences.
+        static PassengerProfile Newcomer => new PassengerProfile
+        {
+            Id = (GuestId)PassengerRoster.Sorted.Count, Name = "Próbny gość", Room = 305, Home = 3, Visit = 6, Test = (TestEvent)999,
+            FirstCall = 40, RoomMinutes = 20, VisitMinutes = 15, Description = "Opis.", Habit = "Zwyczaj.", Routine = "Trasa.",
+            VisitLine = "Do znajomych, na {0}.", Lines = new[] { ("Na {0}.", "Nie tu, na {0}.", "Do widzenia.") },
+            Walk = new Walk(3f, 2.8f, .8f), Voice = new GuestVoice(false, 1f, .9f)
+        };
+
+        static void CheckCast()
+        {
+            int before = Cast.Riding;
+            try
+            {
+                for (Cast.Riding = 1; Cast.Riding <= Cast.Everyone; ++Cast.Riding) CheckNight();
+            }
+            finally { Cast.Riding = before; }
+            foreach (var profile in PassengerRoster.Sorted) CheckStage(profile);
+            foreach (int fps in new[] { 3, 24, 144 }) CheckLamp(fps);
         }
 
         static void CheckNight()
@@ -53,20 +71,24 @@ namespace Winda
             }
             Check(TestPlan.MarianOnly == (guests.Count == 1 && guests[0].Id == GuestId.Marian), "Nieprawidłowa próba 24.");
             foreach (TestEvent id in Enum.GetValues(typeof(TestEvent)))
-                Check(TestPlan.ForStation(id) == (TestPlan.MarianOnly && id < TestEvent.MirrorFlicker ? TestEvent.MarianRide : id), $"Niedozwolony wybór próby {id}.");
+            {
+                bool route = id == TestEvent.None || PassengerRoster.Sorted.Any(guest => guest.Test == id);
+                Check(TestPlan.ForStation(id) == (TestPlan.MarianOnly && route ? TestEvent.MarianRide : id), $"Niedozwolony wybór próby {id}.");
+            }
 
             var lift = new LiftMotion(Count, Spacing, 1f, 2f);
-            var shift = new NightShift(lift, Cast.Rides(GuestId.Businessman) ? new BusinessCue() : null,
-                Cast.Rides(GuestId.Helena) ? new HelenaCue() : null, new System.Random(7), hasMarian: Cast.Rides(GuestId.Marian));
+            var shift = new NightShift(lift, new System.Random(7), TestEvent.None, guests.Select(guest => guest.Id).ToArray());
             Check(shift.Passenger == PassengerRoster.First(Cast.Rides) && lift.Current == 0, "Zły pierwszy pasażer.");
             var seen = new HashSet<GuestId>();
             int wrong = 0;
-            for (int i = 0; i < 24 * 900 && shift.Completed < 9; ++i)
+            const int trips = 12;
+            for (int i = 0; i < 24 * 1200 && shift.Completed < trips; ++i)
             {
                 lift.Tick(1f / 24f);
                 shift.Tick(1f / 24f);
                 var id = shift.Passenger.Id;
                 Check(Cast.Rides(id) && shift.Drives(id), "Jedzie ktoś, kto został w pokoju.");
+                Check(PassengerRoster.Sorted.Count(guest => shift.Cue(guest.Id)?.Active == true) <= 1, "Dwie osoby jadą naraz.");
                 if (shift.AnsweringCall) Check(shift.Called(lift.Target), "Karta nie pokazuje wezwania.");
                 else if (shift.Boarding || shift.Aboard) seen.Add(id);
                 if (!shift.Requesting) continue;
@@ -76,8 +98,8 @@ namespace Winda
                 Check(shift.Select(floor), "Winda nie przyjęła piętra.");
                 if (astray) ++wrong;
             }
-            Check(shift.Completed == 9 && seen.Count == guests.Count, "Ktoś nie doczekał się windy.");
-            Check(wrong == 2 && shift.Mistakes == wrong, "Zła liczba pomyłek.");
+            Check(shift.Completed == trips && seen.Count == guests.Count, "Ktoś nie doczekał się windy.");
+            Check(wrong == trips / 4 && shift.Mistakes == wrong, "Zła liczba pomyłek.");
             foreach (var profile in PassengerRoster.Sorted)
                 Check(shift.Drives(profile.Id) == Cast.Rides(profile.Id) &&
                     shift.Note(profile.Id).StartsWith("Dziś nie jeździ") != Cast.Rides(profile.Id), "Błędny wpis w księdze.");
@@ -87,10 +109,10 @@ namespace Winda
         static void CheckStage(PassengerProfile profile)
         {
             var lift = new LiftMotion(Count, Spacing, 1f, 2f);
-            var shift = GuestStage.Ahead(lift, profile.Id, new BusinessCue(), new HelenaCue());
+            var shift = GuestStage.Ahead(lift, profile.Id);
             string line = shift.Request(false);
             bool own = profile.Id == GuestId.Marian ? PassengerLines.MarianClip(line) == "Audio/Marian/marian_03" :
-                line == string.Format(profile.VisitLine, profile.Visit == 5 ? "piąte" : "szóste");
+                line == string.Format(profile.VisitLine, PassengerLines.InWords(profile.Visit));
             if (shift.Passenger != profile || !shift.Requesting || !shift.Speaking || shift.WrongStop || lift.State != Phase.Open ||
                 lift.Current != profile.Home || shift.Destination != profile.Visit || !own)
                 throw new InvalidOperationException($"Strona pasażerów, {profile.Name}, piętro {lift.Current}, „{line}”.");
@@ -129,7 +151,7 @@ namespace Winda
         static void CheckNote(TestEvent id, bool mirror)
         {
             var lift = new LiftMotion(Count, Spacing, 1f, 2f);
-            var shift = TestPlan.Begin(id, lift, null, null, false);
+            var shift = TestPlan.Begin(id, lift);
             var log = new NightLog();
             log.Begin(shift);
             for (int i = 0; i < 60 * 60 && shift.Completed == 0; ++i)
@@ -137,7 +159,7 @@ namespace Winda
                 lift.Tick(1f / 60f);
                 shift.Tick(1f / 60f);
                 log.Tick(shift, new Omen { Place = -1 }, mirror, false, false, 1f / 60f);
-                if (shift.Requesting) shift.Select(shift.Destination, 100, 100);
+                if (shift.Requesting) shift.Select(shift.Destination, (Beat)~0);
             }
             int expected = mirror || !RideScares.MirrorOnly(id) ? 2 : 1;
             if (shift.Completed != 1 || log.Count != expected || expected == 2 && log[1].Text != NightLog.Say(id))
@@ -155,7 +177,7 @@ namespace Winda
                 shift.Lift.Tick(dt);
                 shift.Tick(dt);
                 bool looking = watching && !(id == TestEvent.SpiderFreeze && wait % 3f > 1.5f);
-                brain.Tick(dt, shift, id, 100, true, false, looking, false, true, 0f, 0f, null);
+                brain.Tick(dt, shift, id, true, true, false, looking, false, true, 0f, 0f, null);
                 log.Tick(shift, new Omen { Place = -1 }, false, false, looking, dt);
                 wait = shift.Requesting ? wait + dt : 0f;
                 if (wait > (id == TestEvent.SpiderPassenger ? 4f : 14f)) shift.Select(shift.Destination);
@@ -166,7 +188,7 @@ namespace Winda
         static void CheckMeeting(TestEvent id, bool watching)
         {
             int trips = SpiderDirector.Series(id) ? 4 : 1;
-            var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f), null, null, false);
+            var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f));
             var log = new NightLog();
             log.Begin(shift);
             Meet(shift, log, id, watching, trips);
@@ -181,7 +203,7 @@ namespace Winda
         // The first notes in 80 and 81 describe cues that occur after the approach.
         static void CheckEarlyDeparture(TestEvent id)
         {
-            var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f), null, null, false);
+            var shift = TestPlan.Begin(id, new LiftMotion(Count, Spacing, 1f, 2f));
             var log = new NightLog();
             log.Begin(shift);
             Meet(shift, log, id, true, 1, () => shift.Spider.Progress >= .22f);
@@ -196,7 +218,7 @@ namespace Winda
         // Marian dragged away by the spider comes back for his next ride.
         static void CheckReturn()
         {
-            var shift = TestPlan.Begin(TestEvent.MarianRide, new LiftMotion(Count, Spacing, 1f, 2f), null, null, false);
+            var shift = TestPlan.Begin(TestEvent.MarianRide, new LiftMotion(Count, Spacing, 1f, 2f));
             var log = new NightLog();
             log.Begin(shift);
             Meet(shift, log, TestEvent.SpiderTake, true, 2, () => shift.Completed == 1 && shift.Requesting);

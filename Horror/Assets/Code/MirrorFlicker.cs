@@ -6,10 +6,11 @@ namespace Winda
     // pose cannot advance the sequence or roll another event.
     public sealed class MirrorFlicker
     {
-        readonly Random random = new Random();
+        readonly Random random;
         readonly float[] start = new float[4], end = new float[4], light = new float[4];
         int count;
 
+        public MirrorFlicker(Random random) => this.random = random;
         public bool Planned => count != 0;
         public int Pulse { get; private set; }
         public bool Visible => Pulse != 0;
@@ -20,11 +21,11 @@ namespace Winda
 
         // Only called for an accepted, occupied trip to the requested floor.
         // Keep this RNG independent of the roster, voice lines and mood.
-        internal void Plan(LiftMotion lift, int chance)
+        internal void Plan(LiftMotion lift)
         {
             Reset();
             float duration = lift.TravelDuration;
-            if (chance <= 0 || duration < 1.8f || random.Next(100) >= chance) return;
+            if (duration < 1.8f) return;
             count = duration < 3.4f ? 3 : random.Next(3, 5);
             float length = 0f;
             for (int i = 0; i < count; ++i)

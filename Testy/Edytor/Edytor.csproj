@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Folder Editor jest w Unity osobnym zestawem i nie widzi elementów internal z gry. -->
+  <PropertyGroup><AssemblyName>Edytor</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Projekt)/Assets/Editor/**/*.cs" />
+    <ProjectReference Include="../Unity/Unity.csproj" />
+    <ProjectReference Include="../Gra/Gra.csproj" />
+  </ItemGroup>
+</Project>

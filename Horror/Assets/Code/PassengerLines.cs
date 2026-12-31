@@ -105,7 +105,7 @@ namespace Winda
         internal static string MarianRequest(int floor, MarianState state, bool wrong)
         {
             int route = Route(floor);
-            if (route < 0) return Request(floor, 0, wrong);
+            if (route < 0) return Request(PassengerRoster.Profile(GuestId.Marian), floor, 0, wrong);
             if (wrong) return Marian[(state.RideMistakes > 1 ? 12 : 6) + route];
             if (state.LastRideWrong) return Marian[15 + route];
             if (state.Trips >= 2)
@@ -124,7 +124,7 @@ namespace Winda
             // His first trip may start in the lobby (test) or in his room (shift).
             // At home he alternates reception and the rooftop every other outing.
             int route = Route(floor);
-            if (route < 0) return Request(floor, 0, wrong);
+            if (route < 0) return Request(PassengerRoster.Profile(GuestId.Marian), floor, 0, wrong);
             if (wrong) return Marian[6 + route];
             int visit = floor == 2 ? (trips + 1) / 2 : trips / 4;
             return Marian[route + (visit % 2) * 3];
@@ -136,17 +136,32 @@ namespace Winda
             return index < 0 ? null : "Audio/Marian/marian_" + (index + 1).ToString("00");
         }
 
-        public static int Count => Lines.Length;
+        internal static string InWords(int floor) => Floors[floor];
 
-        public static string Request(int floor, int line, bool wrong)
+        // The recording of this sentence in Resources, null when nobody has recorded it.
+        internal static string Recording(PassengerProfile guest, string text)
         {
-            // The same wording reaches the subtitle and the speech preloader.
-            if (!wrong && line % 2 == 0)
-                foreach (var guest in PassengerRoster.Sorted)
-                    if (guest.Visit == floor) return string.Format(guest.VisitLine, Floors[floor]);
-            return string.Format(wrong ? Lines[line].reminder : Lines[line].request, Floors[floor]);
+            if (text == null) return null;
+            if (guest.Id == GuestId.Marian) return MarianClip(text);
+            foreach (var (line, clip) in guest.Recordings)
+                if (line == text) return clip;
+            return null;
         }
 
-        public static string Thanks(int line) => Lines[line].thanks;
+        public static int Count => Lines.Length;
+
+        // Sentences of this guest or the common ones. The number was drawn from Count.
+        static (string request, string reminder, string thanks) Set(PassengerProfile guest, int line) =>
+            guest.Lines != null ? guest.Lines[line % guest.Lines.Length] : Lines[line];
+
+        public static string Request(PassengerProfile guest, int floor, int line, bool wrong)
+        {
+            // The same wording reaches the subtitle and the speech preloader.
+            if (!wrong && line % 2 == 0 && guest.Visit == floor) return string.Format(guest.VisitLine, Floors[floor]);
+            var set = Set(guest, line);
+            return string.Format(wrong ? set.reminder : set.request, Floors[floor]);
+        }
+
+        public static string Thanks(PassengerProfile guest, int line) => Set(guest, line).thanks;
     }
 }

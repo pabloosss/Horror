@@ -1,12 +1,12 @@
 using UnityEngine;
 using UnityEngine.Rendering;
-using Phase = Winda.BusinessCue.Phase;
+using Phase = Winda.GuestCue.Phase;
 using Object = UnityEngine.Object;
 
 namespace Winda
 {
     // Both views share one passenger clock, gesture selection and voice.
-    sealed partial class MarianPassenger
+    sealed partial class MarianPassenger : IGuestView
     {
         const string Human = "Marian/MarianV2";
         const string ShaderPath = "Marian/MarianSkin";
@@ -66,7 +66,7 @@ namespace Winda
             this.cabin = cabin;
             material = MarianFace.Dress(Resources.Load<Shader>(ShaderPath), Human);
             real = new Figure(cabin, Human, material);
-            voice = new PassengerVoice(real.Head, marian: true);
+            voice = new PassengerVoice(real.Head, PassengerRoster.Profile(GuestId.Marian));
             shadow = new ContactShadow(cabin);
             heel = Resources.Load<AudioClip>("Audio/heel");
             steps = new GameObject("Marian — kroki").AddComponent<AudioSource>();
@@ -102,6 +102,9 @@ namespace Winda
             contacts = 0;
         }
 
+        // He always stands in front of the player.
+        void IGuestView.Present() { }
+
         public void Dispose()
         {
             voice.Stop();
@@ -114,7 +117,8 @@ namespace Winda
         public void Pose(NightShift shift)
         {
             var cue = shift?.Marian;
-            if (cue == null || !cue.Active && !shift.WaitingMarian)
+            bool waiting = shift?.Waits(GuestId.Marian) == true;
+            if (cue == null || !cue.Active && !waiting)
             {
                 if (previous != Phase.Quiet) Hide();
                 return;
@@ -122,8 +126,8 @@ namespace Winda
 
             // Hold the first entry frame as the doors open. The ten real
             // footfalls start at frame 16, then repeat every 15 frames at 30 Hz.
-            var phase = shift.WaitingMarian ? Phase.Boarding : cue.State;
-            float t = shift.WaitingMarian ? 0f : cue.Time;
+            var phase = waiting ? Phase.Boarding : cue.State;
+            float t = waiting ? 0f : cue.Time;
             if (previous != phase) contacts = 0;
             var pose = default(Gesture);
             if (phase == Phase.Riding)

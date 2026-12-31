@@ -72,10 +72,9 @@ namespace Winda
 
         // Rides ahead to the moment when the guest stands in the lift at home and asks for the
         // floor he usually visits. The menu then shows an ordinary shift, only without a driver.
-        internal static NightShift Ahead(LiftMotion lift, GuestId id, BusinessCue man, HelenaCue woman)
+        internal static NightShift Ahead(LiftMotion lift, GuestId id)
         {
-            var shift = new NightShift(lift, id == GuestId.Businessman ? man : null, id == GuestId.Helena ? woman : null,
-                new System.Random(Seeds[(int)id]), hasMarian: id == GuestId.Marian);
+            var shift = new NightShift(lift, new System.Random(Seed), TestEvent.None, id);
             for (int i = 0; i < 4000 && !(shift.Completed == 1 && shift.Requesting); ++i)
             {
                 if (shift.Requesting) shift.Select(shift.Destination);
@@ -86,7 +85,7 @@ namespace Winda
             return shift;
         }
 
-        // With these numbers the second request is the sentence from the guest's profile.
-        static readonly int[] Seeds = { 1, 1, 1 };
+        // With this number the second request of every guest is the sentence from his card.
+        const int Seed = 1;
     }
 }

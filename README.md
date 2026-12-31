@@ -49,5 +49,6 @@ git sparse-checkout set Horror
 | Katalog prób | [Kursy gości, kabina i korytarze](Horror/Zdarzenia.md) · [Pająk 40 i 44–86](Horror/Pajak.md) · [Dawne próby 01–23](Horror/Archiwum.md) |
 | Pasażerowie i potwory | [Karty postaci](Horror/Postacie.md) · [Marian i kwestie do nagrania](Horror/Marian.md) · [Gesty i pamięć](Horror/MarianV3.md) |
 | Ruch i grafika | [Animacje](ANIMACJE.md) · [Modele źródłowe](Modele/README.md) · [Generator korytarzy](Modele/Korytarze/README.md) |
-| Prace nad grą | [Historia i kolejne testy](Horror/Rozwoj.md) · [Mapa kodu i zasady zmian](AGENTS.md) · [Kod Pająka](Horror/Assets/Code/Pajak) |
+| Prace nad grą | [Historia i kolejne testy](Horror/Rozwoj.md) · [Mapa kodu i zasady zmian](AGENTS.md) · [Jak dodać pasażera](Horror/Postacie.md#nowy-pasażer) · [Kod Pająka](Horror/Assets/Code/Pajak) |
+| Sprawdzanie gry | [Testy, które GitHub uruchamia po każdej zmianie](Testy/README.md) · [Kontrola w Unity](Horror/README.md#kontrola-projektu) · [Kiedy gra straszy](Horror/README.md#kiedy-straszy) |
 | Poprzednie wersje | [Prototyp hotelu](Archiwum/Hotel/README.md) · [Gałąź dawnych zdarzeń](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) |

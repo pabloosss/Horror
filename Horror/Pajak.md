@@ -83,7 +83,7 @@ Po spotkaniu wybierz **G → Zapiski z tej nocy**. Operator zapisuje to, co zauw
 
 ## Zwykła zmiana
 
-Pająk pojawia się przy kursach Mariana, także gdy w [menu](README.md#menu) włączysz innych gości. Przy jego prośbie o piętro gra losuje spotkanie z domyślną szansą **26%** na dostępnym kursie. Po spotkaniu następują dwa kursy przerwy. W **63** i **86** cztery kolejne postoje z Marianem tworzą jedną serię. Przerwa zaczyna się po jej zakończeniu. Pole **Spider Chance** w komponencie `LiftStation` zmienia szansę losowania. Wartość **0** zostawia dostęp do prób ręcznych.
+Pająk pojawia się przy kursach Mariana, także gdy w [menu](README.md#menu) włączysz innych gości. Kiedy ma przyjść, wybiera [reżyser nocy](README.md#kiedy-straszy): najwcześniej o 22:30 i nie częściej niż co trzeci kurs. Po zwykłym spotkaniu następuje co najmniej jeden spokojny kurs, po ataku dwa. W **63** i **86** cztery kolejne postoje z Marianem tworzą jedną serię, a przerwa zaczyna się po jej zakończeniu. Jak często przychodzi, ustala wiersz `Beat.Spider` w tabeli `Rules` w [ScareDirector](Assets/Code/ScareDirector.cs). Próby pod **K** działają niezależnie od tego.
 
 Pająk zapamiętuje, czy operator go obserwuje, jak często zerka w lustro, jak szybko wybiera piętro i czy odjeżdża w połowie spotkania. Wpływa to na dobór kolejnych scen, tempo i reakcje. Kolejne losowania pomijają dwa ostatnie zdarzenia. Mocniejsze ataki i wspólny kurs stają się dostępne po wcześniejszych spotkaniach. Rozpoczęcie zmiany lub próby od nowa zeruje pamięć. Ręczne ustawienia cech pozostają do przywrócenia **Auto**.
 

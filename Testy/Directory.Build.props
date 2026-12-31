@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <!-- Ta sama biblioteka i wersja języka co w Unity 6. Nowsze funkcje .NET i C# są tu błędem, tak jak w edytorze. -->
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Optimize>true</Optimize>
+    <UseAppHost>false</UseAppHost>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Pola ustawiane w inspektorze Unity wyglądają dla kompilatora na puste. -->
+    <NoWarn>CS0649;CS0169;CS0414;CS0108;CS0660;CS0661;CA1416</NoWarn>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Kod gry. Można wskazać inną kopię: -p:Projekt=/ścieżka/Horror -->
+    <Projekt Condition="'$(Projekt)' == ''">$(MSBuildThisFileDirectory)../Horror</Projekt>
+    <!-- -p:Wydanie=tak kompiluje grę tak, jak robi to Unity przy budowaniu wersji dla Windows. -->
+    <BaseOutputPath Condition="'$(Wydanie)' == 'tak'">bin/wydanie/</BaseOutputPath>
+    <BaseIntermediateOutputPath Condition="'$(Wydanie)' == 'tak'">obj/wydanie/</BaseIntermediateOutputPath>
+    <DefineConstants Condition="'$(Wydanie)' == 'tak'">UNITY_STANDALONE_WIN;UNITY_6000_2_OR_NEWER</DefineConstants>
+    <DefineConstants Condition="'$(Wydanie)' != 'tak'">UNITY_EDITOR;UNITY_EDITOR_WIN;UNITY_STANDALONE_WIN;UNITY_6000_2_OR_NEWER</DefineConstants>
+  </PropertyGroup>
+</Project>

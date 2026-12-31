@@ -2,8 +2,9 @@ using System;
 
 namespace Winda
 {
-    // One memory per night. Does not borrow random numbers from the passenger
-    // schedule, and never needs to know which camera rendered the last frame.
+    // One memory per night. ScareDirector decides when the spider may come, this class which scene
+    // it is and how it goes. Does not borrow random numbers from the passenger schedule, and never
+    // needs to know which camera rendered the last frame.
     public sealed class SpiderDirector
     {
         public static int Count => SpiderCatalog.Count;
@@ -37,8 +38,8 @@ namespace Winda
         public float HuntSide { get; private set; }
         public float Pressure => Unit(.24f * Values[4] + .23f * Values[9] + .19f * Values[0] +
             .16f * Values[7] + .18f * heard + (Kind == TestEvent.SpiderHunt ? .15f * Pass : 0f));
-        int encounters, quietUntil, trip = -1, priorFloor = -1, pursuit;
-        bool departed, done, watched, facingGlass, learned;
+        int encounters, trip = -1, priorFloor = -1, pursuit;
+        bool departed, done, watched, facingGlass, learned, met;
         int origin;
         public int Origin => origin;
         float observed, ignored, hesitation, urgency, wait, clock, duration;
@@ -47,6 +48,11 @@ namespace Winda
         TestEvent previous, older;
         public TestEvent Kind { get; private set; }
         public bool Reserved => Kind != TestEvent.None;
+        // The lift left before anything could be seen.
+        public bool Missed => Reserved && done && !met;
+        // A series follows the lift to the next stop.
+        public bool Pursuing => pursuit > 0;
+        public bool Violent => Ambush(Kind);
         public bool Active { get; private set; }
         public float Time { get; private set; }
         public float Progress { get; private set; }
@@ -157,10 +163,10 @@ namespace Winda
             return choice;
         }
 
-        void NewStop(NightShift night, TestEvent test, int chance, bool glass, bool preview)
+        void NewStop(NightShift night, TestEvent test, bool invited, bool glass, bool preview)
         {
             trip = night.Completed;
-            learned = departed = done = watched = Frozen = Active = false;
+            learned = departed = done = watched = met = Frozen = Active = false;
             origin = night.Lift.Current;
             Time = Progress = Boarding = Leaving = clock = cover = 0f;
             Pass = 0;
@@ -172,15 +178,13 @@ namespace Winda
             Stage = Math.Min(7, encounters + (int)(Values[0] * 2f));
             if (Supports(test)) Kind = test;
             else if (pursuit > 0) Kind = pursuitKind;
-            else if (chance > 0 && trip >= quietUntil && random.Next(100) < chance)
-                Kind = Pick(night.Lift.Current,glass);
+            else if (invited) Kind = Pick(night.Lift.Current,glass);
             if (Series(Kind))
             {
                 if (pursuit == 0) { pursuitKind = Kind; pursuit = 4; }
                 Pass = 4 - pursuit--;
             }
             if (!Reserved) return;
-            quietUntil = trip + 3;
             observed = ignored = hesitation = 0;
             wait = preview ? 0f : Supports(test) ? .45f : .65f + Values[5] * 1.6f;
             duration = SpiderCatalog.Duration(Kind);
@@ -224,7 +228,7 @@ namespace Winda
 
         void Set(float seconds, float p)
         {
-            Active = true;
+            Active = met = true;
             Time = Math.Max(0f,seconds);
             Progress = Unit(p);
             if (Preview) return;
@@ -243,14 +247,14 @@ namespace Winda
 
         // All inputs are sampled once per game tick. Camera renders and GUI
         // redraws never advance the clock. Durations tied to motion use its time.
-        public void Tick(float dt, NightShift night, TestEvent test, int chance, bool mirror, bool preview,
+        public void Tick(float dt, NightShift night, TestEvent test, bool invited, bool mirror, bool preview,
                          bool looking, bool glass, bool atDoor, float turn, float tilt, float[] overrides)
         {
             if (!(dt > 0f)) return;
             Remember(dt,looking,glass,turn,tilt);
             for (int i = 0; i < Values.Length; ++i)
                 Values[i] = overrides != null && overrides[i] >= 0f ? Unit(overrides[i]) : memory[i];
-            if (night.Requesting && night.Completed != trip) NewStop(night,test,chance,mirror,preview);
+            if (night.Requesting && night.Completed != trip) NewStop(night,test,invited,mirror,preview);
             if (night.WrongStop)
             {
                 origin = night.Lift.Current;
@@ -285,7 +289,7 @@ namespace Winda
             }
             else if (OnExit(Kind))
             {
-                if (departed && night.Marian.State == BusinessCue.Phase.Exiting)
+                if (departed && night.Marian.State == GuestCue.Phase.Exiting)
                     Set(night.Marian.Time,night.Marian.Time / NightShift.MarianDuration);
             }
             else
@@ -296,7 +300,7 @@ namespace Winda
                 {
                     clock += dt;
                     Boarding = Unit(clock / 2.6f);
-                    if (night.Marian.State == BusinessCue.Phase.Exiting)
+                    if (night.Marian.State == GuestCue.Phase.Exiting)
                         Leaving = Unit((night.SpiderHeadStart + night.Marian.Time) / 3.75f);
                     else Leaving = Unit(night.SpiderHeadStart / 3.75f);
                     Set(clock,Leaving > 0f ? .7f + .3f * Leaving : departed ? .5f : .35f * Boarding);

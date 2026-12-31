@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><AssemblyName>AtrapaUnity</AssemblyName></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <!-- W zbudowanej grze nie ma przestrzeni UnityEditor. -->
+    <Compile Remove="Editor.cs" Condition="'$(Wydanie)' == 'tak'" />
+    <InternalsVisibleTo Include="Sprawdzian" />
+  </ItemGroup>
+</Project>

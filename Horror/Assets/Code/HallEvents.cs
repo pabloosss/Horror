@@ -6,8 +6,8 @@ namespace Winda
     // What a passenger could notice on the landing.
     public struct Omen
     {
-        // Seconds since the painting came to life, 0 for a calm one.
-        public float Painting;
+        // How much of the painting has visibly changed, 0 to 1, and for how many seconds it has been alive.
+        public float Change, Painting;
         // The dark corridor of test 29: lamps that are out and the place of the visitor.
         public bool Dark, Blackout;
         public int LampsOut, Place;
@@ -15,31 +15,26 @@ namespace Winda
         public Vector3 Point;
     }
 
-    // Decides what the landing does while the doors stand open: nothing, a painting
-    // that comes alive (test 28) or the lamps that go out (test 29).
+    // What the landing does while the doors stand open: a painting that comes alive (test 28) or the
+    // lamps that go out (test 29). ScareDirector decides whether anything happens at all.
     sealed class HallEvents
     {
-        enum Plan { Nothing, Painting, Dark }
-
-        // Stops that have to pass before the lights may go out again.
-        const int QuietStops = 3;
-
         readonly Corridor[] halls;
         readonly Transform cabin;
         readonly CabinFlicker fixture;
         readonly HallVisitor visitor = new HallVisitor();
         readonly PictureHaunt haunt = new PictureHaunt();
         readonly DarkHall dark = new DarkHall();
-        readonly System.Random random = new System.Random();
+        System.Random random;
         readonly List<int> choice = new List<int>();
         readonly GameObject speaker;
         readonly AudioSource sound;
         readonly AudioClip step, breath, slam, tap, latch;
         Corridor hall;
-        Plan plan;
+        Beat plan;
         TestEvent test;
         float wait, lean;
-        int painting = -1, quiet = 1;
+        int painting = -1;
         bool dimmed;
 
         public bool Busy => haunt.Active || dark.Active;
@@ -53,7 +48,7 @@ namespace Winda
                     return new Omen { Dark = true, Blackout = dark.Cabin < .5f, LampsOut = dark.LampsOut, Place = dark.Place,
                         Point = dark.Place >= 0 ? hall.Place(dark.Place) + Vector3.up * 1.6f : hall.LampPosition(Mathf.Max(0, dark.LampsOut - 1)) };
                 if (hall && haunt.Active)
-                    return new Omen { Place = -1, Painting = haunt.Lived, Point = hall.PaintingPosition(painting) };
+                    return new Omen { Place = -1, Change = haunt.Alive, Painting = haunt.Lived, Point = hall.PaintingPosition(painting) };
                 return new Omen { Place = -1 };
             }
         }
@@ -86,18 +81,14 @@ namespace Winda
             sound.PlayOneShot(clip, volume);
         }
 
-        void Arrive(int floor, TestEvent requested, int paintingChance, int darkChance)
+        void Arrive(int floor, TestEvent requested, Beat chosen, float patience)
         {
             hall = halls[floor];
             test = requested;
-            ++quiet;
-            if (requested == TestEvent.HauntedPaintings) plan = Plan.Painting;
-            else if (requested == TestEvent.DarkCorridor) plan = Plan.Dark;
-            else if (requested == TestEvent.MirrorFlicker || RideScares.Supports(requested) || SpiderDirector.Supports(requested)) plan = Plan.Nothing;
-            else if (quiet > QuietStops && random.Next(100) < darkChance) plan = Plan.Dark;
-            else plan = random.Next(100) < paintingChance ? Plan.Painting : Plan.Nothing;
             bool forced = requested == TestEvent.HauntedPaintings || requested == TestEvent.DarkCorridor;
-            wait = forced ? .8f : 1.6f + 3.2f * (float)random.NextDouble();
+            plan = requested == TestEvent.HauntedPaintings ? Beat.Painting :
+                requested == TestEvent.DarkCorridor ? Beat.DarkHall : chosen & Beat.Landing;
+            wait = forced ? .8f : patience * (.35f + .65f * (float)random.NextDouble());
         }
 
         // From the seat every painting can be seen, close to the mirror only those that hang behind the operator.
@@ -113,28 +104,28 @@ namespace Winda
 
         void Begin(bool mirror)
         {
-            if (plan == Plan.Dark)
+            if (plan == Beat.DarkHall)
             {
-                quiet = 0;
                 lean = (random.Next(2) == 0 ? -1f : 1f) * (14f + 12f * (float)random.NextDouble());
                 dark.Begin(hall.Lamps, GameSettings.CalmFlicker);
                 return;
             }
             painting = Pick(mirror);
-            if (painting < 0) plan = Plan.Nothing;
+            if (painting < 0) plan = Beat.Calm;
             else haunt.Begin(random);
         }
 
         // `waiting`: the doors are open and somebody in the lift looks at the landing.
+        // `chosen`: what the director wants from this landing, not later than after `patience` seconds.
         public void Tick(float dt, bool waiting, LiftMotion lift, bool mirror, TestEvent requested,
-                         int paintingChance, int darkChance)
+                         Beat chosen, float patience)
         {
             if (hall == null)
             {
                 if (!waiting || lift.Current >= halls.Length || !halls[lift.Current]) return;
-                Arrive(lift.Current, requested, paintingChance, darkChance);
+                Arrive(lift.Current, requested, chosen, patience);
             }
-            if (waiting && !Busy && plan != Plan.Nothing && (wait -= dt) <= 0f) Begin(mirror);
+            if (waiting && !Busy && plan != Beat.Calm && (wait -= dt) <= 0f) Begin(mirror);
 
             if (haunt.Active)
             {
@@ -153,7 +144,7 @@ namespace Winda
         void Repeat(float pause)
         {
             wait = pause;
-            if (test != TestEvent.HauntedPaintings && test != TestEvent.DarkCorridor) plan = Plan.Nothing;
+            if (test != TestEvent.HauntedPaintings && test != TestEvent.DarkCorridor) plan = Beat.Calm;
         }
 
         void Darken(float dt, LiftMotion lift)
@@ -194,11 +185,17 @@ namespace Winda
             if (!dark.Active) Repeat(5f);
         }
 
-        void Leave()
+        // The lift leaves before the change could be noticed. This landing stays ordinary.
+        public void Forget()
         {
             Calm();
+            plan = Beat.Calm;
+        }
+
+        void Leave()
+        {
+            Forget();
             hall = null;
-            plan = Plan.Nothing;
         }
 
         void Calm()
@@ -216,9 +213,11 @@ namespace Winda
         {
             Leave();
             painting = -1;
-            quiet = 1;
             if (sound) sound.Stop();
         }
+
+        // The details of the landings belong to the same night as everything else.
+        public void Follow(System.Random night) => random = night;
 
         public void Dispose()
         {

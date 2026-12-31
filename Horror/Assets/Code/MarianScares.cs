@@ -1,5 +1,5 @@
 using UnityEngine;
-using Phase = Winda.BusinessCue.Phase;
+using Phase = Winda.GuestCue.Phase;
 
 namespace Winda
 {

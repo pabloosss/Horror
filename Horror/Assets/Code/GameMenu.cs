@@ -28,6 +28,9 @@ namespace Winda
         }
 
         const float Height = Ui.Height, Left = 118f, PanelTop = 372f, PanelWidth = 770f, PanelHeight = 610f;
+        // More guests than this are divided into pages.
+        const int GuestsPerPage = 3;
+        const float GuestStep = 102f;
         const float ShutTime = .20f, OpenTime = .34f, FadeOut = .55f, FadeIn = 1.2f, RefusalTime = 3.2f;
         // Middle of every letter in Tytul.png as a part of its width. Modele/Korytarze/menu.py prints these numbers.
         static readonly float[] Letters = { .1244f, .2487f, .3502f, .4325f, .5535f, .6923f, .7910f, .8795f };
@@ -230,14 +233,29 @@ namespace Winda
         {
             var rows = pages[page];
             bool main = page == Page.Main || page == Page.Pause;
-            float step = main ? 118f : page == Page.Guests ? 102f : 62f, y = main ? 12f : 0f;
-            foreach (var row in rows)
+            float step = main ? 118f : page == Page.Guests ? GuestStep : 62f, y = main ? 12f : 0f;
+            for (int i = 0; i < rows.Count; ++i)
             {
+                // A guest from another page has no place on the panel.
+                if (rows[i].guest != null && i / GuestsPerPage != GuestPage)
+                {
+                    rows[i].area = default;
+                    continue;
+                }
                 // The way back is always in the same place.
-                bool back = !main && row.kind == Kind.Button;
-                row.area = new Rect(0f, back ? PanelHeight - 108f : y, PanelWidth, back ? 90f : step - 8f);
+                bool back = !main && rows[i].kind == Kind.Button;
+                rows[i].area = new Rect(0f, back ? PanelHeight - 108f : y, PanelWidth, back ? 90f : step - 8f);
                 y += step;
             }
+        }
+
+        int GuestPage => Mathf.Max(0, pages[Page.Guests].FindIndex(r => r.guest == chosen)) / GuestsPerPage;
+
+        void Choose(PassengerProfile guest)
+        {
+            if (guest == null || guest == chosen) return;
+            chosen = guest;
+            Layout();
         }
 
         public Action Handle()
@@ -273,7 +291,7 @@ namespace Winda
             if (Input.GetKeyDown(KeyCode.UpArrow) || Input.GetKeyDown(KeyCode.W)) selected = (selected + rows.Count - 1) % rows.Count;
             if (Input.GetKeyDown(KeyCode.DownArrow) || Input.GetKeyDown(KeyCode.S)) selected = (selected + 1) % rows.Count;
             if (selected != before && dragged < 0) Play(latch, .10f);
-            if (rows[selected].guest != null) chosen = rows[selected].guest;
+            Choose(rows[selected].guest);
             for (int i = 0; i < rows.Count; ++i)
                 rows[i].lit = Mathf.MoveTowards(rows[i].lit, i == selected ? 1f : 0f, dt / (i == selected ? .10f : .28f));
 
@@ -290,15 +308,18 @@ namespace Winda
                          (Input.GetKeyDown(KeyCode.LeftArrow) || Input.GetKeyDown(KeyCode.A) ? 1f : 0f);
             bool enter = Input.GetKeyDown(KeyCode.Return) || Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetKeyDown(KeyCode.Space);
             bool down = Input.GetMouseButtonDown(0) && over == selected;
-            for (int i = 0; i < rows.Count; ++i)
+            // Neighbours from one floor share a number. Every press calls the next of them.
+            for (int k = 1; k <= rows.Count; ++k)
             {
+                int i = (selected + k) % rows.Count;
                 if (rows[i].kind != Kind.Button && rows[i].kind != Kind.Guest) continue;
                 if (!Input.GetKeyDown((KeyCode)((int)KeyCode.Alpha0 + rows[i].digit)) && !Input.GetKeyDown((KeyCode)((int)KeyCode.Keypad0 + rows[i].digit))) continue;
                 selected = i;
                 row = rows[i];
                 // The number of a guest only calls him to the lift.
-                if (row.guest != null) chosen = row.guest;
+                if (row.guest != null) Choose(row.guest);
                 else enter = true;
+                break;
             }
 
             if (row.kind == Kind.Button)
@@ -445,6 +466,7 @@ namespace Winda
             if (page == Page.Guests) DrawGuest(chosen);
             for (int i = 0; i < rows.Count; ++i)
             {
+                if (rows[i].area.height <= 0f) continue;
                 float enter = shut >= 0f || page != Page.Main && page != Page.Pause ? 1f : Ui.Ease((age - .35f - .09f * i) / .45f);
                 DrawRow(rows[i], enter);
             }
@@ -529,7 +551,10 @@ namespace Winda
         // What the operator knows about the guest who stands in the lift.
         void DrawGuest(PassengerProfile guest)
         {
-            float y = 102f * PassengerRoster.Sorted.Count;
+            int count = PassengerRoster.Sorted.Count;
+            if (count > GuestsPerPage)
+                Ui.Write(new Rect(PanelWidth - 330f, PanelHeight - 108f, 310f, 90f), $"Strona {GuestPage + 1} z {(count + GuestsPerPage - 1) / GuestsPerPage}", 22, Ui.Muted, TextAnchor.MiddleRight);
+            float y = GuestStep * Mathf.Min(GuestsPerPage, count);
             Ui.Fill(new Rect(12f, y, PanelWidth - 40f, 1f), Ui.Fade(Ui.Brass, .45f));
             y = Fact(y + 13f, "W kabinie", guest.Habit);
             y = Fact(y, "Trasy", guest.Routine);

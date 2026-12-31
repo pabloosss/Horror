@@ -9,7 +9,8 @@ namespace Winda
     {
         public static void Check(Transform stage, Material material)
         {
-            HelenaPassenger.Check(stage, material);
+            foreach (var guest in PassengerRoster.Sorted)
+                if (guest.Figure != null) WalkingGuest.Check(guest, stage, material);
             BusinessPassenger.Check(stage, material);
             MarianChecks.Run();
             MarianPassenger.Check(stage);

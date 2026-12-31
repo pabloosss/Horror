@@ -88,10 +88,12 @@ Wybierz **K → Pająk → Zdarzenia**. Poniżej znajdziesz próby pogrupowane w
 
 ## Dlaczego scena nie wystąpiła podczas zwykłego kursu
 
-Wymuszenie próby przez **K** pomija losowanie. Na zwykłej zmianie w [LiftStation](Assets/Code/LiftStation.cs) każda szansa dotyczy osobnego etapu. Procentów z różnych etapów nie sumuje się.
+Wymuszenie próby przez **K** pomija losowanie. Na zwykłej zmianie o każdym kursie decyduje [reżyser nocy](README.md#kiedy-straszy). Wybiera najwyżej jedno zdarzenie, gdy pasażer prosi o piętro. Decyzję wypisuje konsola Unity.
 
-- **Po wejściu Mariana** gra może zarezerwować spotkanie z Pająkiem. Na takim kursie pomija zdarzenia korytarza, migotanie i próby 30–37.
-- **Podczas postoju** gra najpierw sprawdza, czy może wygasić korytarz. Po takim spotkaniu pomija je przez trzy postoje. Jeśli korytarz pozostaje jasny, może ożyć obraz. Wczesny odjazd może wyprzedzić początek sceny.
-- **Po wyborze właściwego piętra** gra sprawdza migotanie, a następnie pozostałe zdarzenia kabinowe. Trwające zdarzenie w korytarzu, ręczny pokaz gestu albo rozdzielone odbicie mogą wykluczyć to losowanie. Próby 31, 32 i 34 omijają pierwszy kurs, a −1 można wylosować przy odjeździe z pięter 0–2.
+- **Spokojny kurs jest zamierzony.** Pierwszy kurs nocy, kurs po dwóch strasznych z rzędu i dwa kursy po mocnym zdarzeniu są zawsze spokojne. Po trzech spokojnych coś dzieje się na pewno, jeśli jedzie Marian.
+- **Jest za wcześnie.** Pająk przychodzi od 22:30, gasnący korytarz od 23:00, a próby 31, 32 i 34 od 23:30. To samo zdarzenie wraca dopiero po kilku kursach.
+- **Jedzie inny gość.** Bez Mariana działają tylko obrazy i gasnący korytarz.
+- **Odjazd był szybszy.** Przy Marianie zdarzenie z postoju, które nie zdążyło się zacząć, zamienia się wtedy w zdarzenie podczas jazdy.
+- **Kurs jest wyłączony z losowania.** Dzieje się tak przy ręcznym pokazie gestu i rozdzielonym odbiciu. Zdarzenia w lustrze wymagają włączonego lustra, a −1 można wylosować tylko przy odjeździe z pięter 0–2.
 
-[Numery i konfiguracje](Assets/Code/TestEvent.cs) · [Korytarze](Assets/Code/HallEvents.cs) · [Zdarzenia w kabinie](Assets/Code/RideScares.cs) · [Reakcje Mariana](Assets/Code/MarianScares.cs) · [Dobór spotkań z Pająkiem](Assets/Code/Pajak/SpiderDirector.cs)
+[Reżyser nocy](Assets/Code/ScareDirector.cs) · [Numery i konfiguracje](Assets/Code/TestEvent.cs) · [Korytarze](Assets/Code/HallEvents.cs) · [Zdarzenia w kabinie](Assets/Code/RideScares.cs) · [Reakcje Mariana](Assets/Code/MarianScares.cs) · [Dobór spotkań z Pająkiem](Assets/Code/Pajak/SpiderDirector.cs)

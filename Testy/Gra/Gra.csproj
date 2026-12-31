@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Gra</AssemblyName>
+    <AllowUnsafeBlocks>false</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Projekt)/Assets/Code/**/*.cs" />
+    <!-- Głos Windows działa tylko w Windows. W symulacji zastępuje go buczenie. -->
+    <Compile Remove="$(Projekt)/Assets/Code/PolishSpeech.cs" Condition="'$(Wydanie)' != 'tak'" />
+    <Compile Include="Mowa.cs" Condition="'$(Wydanie)' != 'tak'" />
+    <ProjectReference Include="../Unity/Unity.csproj" />
+    <InternalsVisibleTo Include="Sprawdzian" />
+  </ItemGroup>
+</Project>

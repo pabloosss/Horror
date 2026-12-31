@@ -223,14 +223,14 @@ namespace Winda
         public static void CheckResources()
         {
             Ui.CheckResources();
-            foreach (string name in new[] { "Marian", "Helena", "Biznesmen", "Nieznany", "Kartka" })
+            var names = new System.Collections.Generic.List<string> { "Nieznany", "Kartka" };
+            foreach (var guest in PassengerRoster.Sorted) names.Add(guest.Name);
+            foreach (string name in names)
             {
-                var photo = Resources.Load<Texture2D>("Ksiega/" + name);
+                var photo = Ui.Portrait(name);
                 if (!photo || photo.width < 240 || photo.height < 300)
                     throw new System.InvalidOperationException("Brak obrazu w Resources/Ksiega/" + name + ".");
             }
-            foreach (var guest in PassengerRoster.Sorted)
-                if (!Ui.Portrait(guest.Name)) throw new System.InvalidOperationException("Brak portretu gościa w księdze — " + guest.Name);
         }
 #endif
     }

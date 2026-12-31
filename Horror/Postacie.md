@@ -43,7 +43,7 @@ Przy pełnej obsadzie biznesmen zaczyna na parterze. W księdze widać, z które
 
 **Do sprawdzenia w Play.** Wybierz **25**, zrób błędny przystanek, potem wybierz **3**. Sprawdź ponowienie prośby, rytm obcasów i zwolnienie progu przed zamknięciem drzwi.
 
-[Model](Assets/Resources/Helena/Helena.fbx) · [Animacja](Assets/Code/HelenaPassenger.cs) · [Przebieg kursu](Assets/Code/HelenaCue.cs)
+[Model](Assets/Resources/Helena/Helena.fbx) · [Karta](Assets/Code/PassengerRoster.cs) · [Animacja](Assets/Code/WalkingGuest.cs) · [Przebieg kursu](Assets/Code/GuestCue.cs)
 
 ### Biznesmen
 
@@ -54,6 +54,29 @@ Przy pełnej obsadzie biznesmen zaczyna na parterze. W księdze widać, z które
 **Do sprawdzenia w Play.** Naciśnij **T**, po czym wybierz **4**. Obserwuj, czy wzrok trafia na nadgarstek, a ręka opada przed wyjściem. Porównaj oba widoki klawiszami **F** i **R**.
 
 [Model](Assets/Resources/Guests/BiznesmenRuch.fbx) · [Animacja](Assets/Code/BusinessPassenger.cs) · [Zegarek](Assets/Code/WatchGesture.cs)
+
+### Nowy pasażer
+
+Gość, który wchodzi, prosi o piętro, jedzie i wysiada, potrzebuje tylko karty, modelu i zdjęcia. Menu, księga, karta kursu, konsola, rozkład, głos i testy czytają tę samą kartę. Wzorem jest Helena.
+
+1. **Numery.** Dopisz gościa na końcu `GuestId` w [PassengerRoster](Assets/Code/PassengerRoster.cs) i dodaj numer jego próby w [TestEvent](Assets/Code/TestEvent.cs). Dotychczasowe numery i kolejność zostają bez zmian.
+2. **Karta.** Skopiuj wpis Heleny w tablicy `Hotel` i wpisz nowe dane.
+
+   | Pola | Znaczenie |
+   | --- | --- |
+   | `Room`, `Home`, `Visit` | Numer pokoju, piętro pokoju i piętro, które gość odwiedza. Na parter zjeżdża każdy. |
+   | `FirstCall`, `RoomMinutes`, `VisitMinutes` | Minuta pierwszego wezwania po 22:00 oraz czas spędzany w pokoju i na wizycie. |
+   | `Description`, `Habit`, `Routine` | Teksty do księgi i menu. |
+   | `VisitLine`, `Lines`, `Recordings` | Własne kwestie i nagrania. W miejsce `{0}` gra wstawia piętro słowami. Bez własnych kwestii gość korzysta ze wspólnych, a bez nagrań mówi głosem Windows. |
+   | `Voice` | Głos żeński lub męski i jego wysokość. |
+   | `Walk` | Czas wejścia i wyjścia w sekundach. Trzecia liczba to końcówka wyjścia, w czasie której drzwi już się zamykają. |
+   | `Figure` | Model, miejsce w kabinie, rytm i dźwięk kroków. |
+
+3. **Model.** Plik FBX w `Assets/Resources` ma klipy Legacy `Wejscie`, `Postoj` i `Wyjscie`, a obok teksturę o tej samej nazwie z końcówką `_Kolor`. Długość wejścia i wyjścia musi zgadzać się z `Walk`. Gra szuka kości `LeftFoot`, `RightFoot`, `Chest`, `Neck`, `Head` i znaczników `Sole`, `Vertical`, `Forward`, `EyeCentre`, `EyeAxis`, `EyeUp`. [Generator Heleny](../Modele/Animacje/helena.py) pokazuje, jak je dodać.
+4. **Zdjęcie.** `Assets/Resources/Ksiega/Imię.jpg`, co najmniej 240 × 300 pikseli. Nazwa pliku jest taka sama jak `Name` na karcie.
+5. **Testy.** Dopisz numer próby do [katalogu zdarzeń](Zdarzenia.md) i model do listy `MODELE` w [eksport.py](../Testy/Dane/eksport.py), po czym uruchom ten skrypt w Blenderze. W Unity wybierz **Hotel → Sprawdź scenę windy**, **Sprawdź animacje szkieletowe** i **Sprawdź pasażerów i zapiski**.
+
+Przy nowym gościu działają obrazy i gasnący korytarz. Pozostałe zdarzenia są napisane dla Mariana. Kto ma zachowywać się w całkiem własny sposób, tak jak Marian lub biznesmen, dostaje osobną klasę z [IGuestView](Assets/Code/IGuestView.cs), podłączoną w `LiftStation.Build`.
 
 ## Potwory obecnej zmiany
 

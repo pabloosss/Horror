@@ -1,13 +1,14 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
-using Phase = Winda.BusinessCue.Phase;
+using Phase = Winda.GuestCue.Phase;
 
 namespace Winda
 {
-    // Both cameras see the same passenger, posed after the operator.
+    // The businessman. His model waits in the scene and wakes up when he is invited for the first
+    // time. LiftStation has to run its Awake before him, hence the order.
     [DefaultExecutionOrder(150), DisallowMultipleComponent]
-    public sealed class BusinessPassenger : MonoBehaviour
+    public sealed class BusinessPassenger : MonoBehaviour, IGuestView
     {
         [SerializeField] CabinMirror mirror;
         [SerializeField] Material suit;
@@ -15,11 +16,13 @@ namespace Winda
         [SerializeField] Vector2 interval = new Vector2(16f, 35f);
 
         const string Human = "Guests/BiznesmenRuch";
-        LiftStation station;
+        // Length of the clips, the same as in his card.
+        const float Duration = 4.4f;
         PassengerRig cabin;
         ContactShadow shadow;
         AudioSource steps;
         PassengerVoice voice;
+        GuestCue cue;
         AudioClip heel;
         WatchGesture gesture;
         Phase previous;
@@ -47,9 +50,8 @@ namespace Winda
                 enabled = false;
                 return;
             }
-            station = GetComponentInParent<LiftStation>();
             cabin = new PassengerRig(transform, suit);
-            voice = new PassengerVoice(cabin.HeadBone);
+            voice = new PassengerVoice(cabin.HeadBone, PassengerRoster.Profile(GuestId.Businessman));
             shadow = new ContactShadow(transform);
             heel = Resources.Load<AudioClip>("Audio/heel");
             steps = new GameObject("Biznesmen — kroki").AddComponent<AudioSource>();
@@ -61,14 +63,21 @@ namespace Winda
             steps.dopplerLevel = 0f;
         }
 
-        void Hide()
+        public void Hide()
         {
             voice?.Stop();
             cabin?.Hide();
             shadow?.Hide();
             if (steps) steps.Stop();
             previous = Phase.Quiet;
+            contacts = 0;
+            gesture = null;
         }
+
+        // He always stands in front of the player.
+        void IGuestView.Present() { }
+        // The scene owns him.
+        void IGuestView.Dispose() { }
 
         void OnDisable() => Hide();
         void OnDestroy()
@@ -77,20 +86,12 @@ namespace Winda
             cabin?.Blink.Dispose();
         }
 
-        internal void ResetForTest()
+        void IGuestView.Pose(NightShift shift)
         {
-            Hide();
-            contacts = 0;
-            gesture = null;
-        }
-
-        void LateUpdate()
-        {
-            if (station.Frozen) return;
-            var cue = station.Business;
+            cue = shift?.Cue(GuestId.Businessman);
             // Hold the first step until the doors finish opening.
-            bool waiting = station.Shift?.WaitingMan == true;
-            if (station.Shift == null || !cue.Active && !waiting)
+            bool waiting = shift?.Waits(GuestId.Businessman) == true;
+            if (cue == null || !cue.Active && !waiting)
             {
                 if (previous != Phase.Quiet) Hide();
                 return;
@@ -117,8 +118,8 @@ namespace Winda
                     contacts = count;
                 }
             }
-            else Ride(cue.ReservesHall(station.Motion));
-            voice.Tick(cue, station.Shift);
+            else Ride(shift, cue.ReservesHall(shift.Lift));
+            voice.Tick(cue, shift);
             shadow.Track(cabin.Left, cabin.Right, 0, Vector3.zero);
             previous = waiting ? Phase.Boarding : cue.State;
         }
@@ -127,11 +128,11 @@ namespace Winda
             Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(start, peak, t)) *
             Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(release, end, t));
 
-        void Ride(bool exitingSoon)
+        void Ride(NightShift shift, bool exitingSoon)
         {
-            float weight = exitingSoon ? 1f - station.Motion.DoorOpen : 1f;
-            float t = station.Business.Time, dt = Time.deltaTime;
-            int line = station.Shift.Line;
+            float weight = exitingSoon ? 1f - shift.Lift.DoorOpen : 1f;
+            float t = cue.Time, dt = Time.deltaTime;
+            int line = shift.Line;
             if (previous != Phase.Riding)
             {
                 gesture = new WatchGesture();
@@ -141,7 +142,7 @@ namespace Winda
                 wait = line == 0 || line == 3 || line == 6 ? 1.25f + .1f * line : Seconds(firstDelay);
             }
 
-            bool asking = station.Shift.Requesting;
+            bool asking = shift.Requesting;
             if (asking && !requesting) requestAt = t;
             requesting = asking;
             if (!exitingSoon && !gesture.Playing && (Input.GetKeyDown(KeyCode.T) || t >= wait))
@@ -231,7 +232,7 @@ namespace Winda
                 if (!bones.ContainsKey("Sole") || !bones.ContainsKey("Forward") || !bones.ContainsKey("Vertical"))
                     return false;
                 var clips = Resources.LoadAll<AnimationClip>(Human);
-                return Clip(clips, "Wejscie", BusinessCue.Duration) && Clip(clips, "Wyjscie", BusinessCue.Duration) &&
+                return Clip(clips, "Wejscie", Duration) && Clip(clips, "Wyjscie", Duration) &&
                     Clip(clips, "Stoi", 1f) && Clip(clips, "Zegarek", 1f);
             }
 
@@ -273,8 +274,8 @@ namespace Winda
                 Left = bones["LeftFoot"];
                 Right = bones["RightFoot"];
                 var clips = Resources.LoadAll<AnimationClip>(Human);
-                enter = Clip(clips, "Wejscie", BusinessCue.Duration);
-                exit = Clip(clips, "Wyjscie", BusinessCue.Duration);
+                enter = Clip(clips, "Wejscie", Duration);
+                exit = Clip(clips, "Wyjscie", Duration);
                 stand = Clip(clips, "Stoi", 1f);
                 Clip(clips, "Zegarek", 1f).SampleAnimation(model, 0);
                 watch = new ArmPose(this);
@@ -347,7 +348,7 @@ namespace Winda
                 Vector3 Head() => frame.parent.InverseTransformPoint(head.position);
                 Walk(false, 0);
                 float start = Head().z;
-                Walk(false, BusinessCue.Duration);
+                Walk(false, Duration);
                 Vector3 stop = head.position;
                 Pose(0, 0, 0);
                 Vector3 rest = hand.position;
@@ -379,7 +380,7 @@ namespace Winda
                 Walk(true, 0);
                 if (Vector3.Distance(stop, head.position) > .035f)
                     throw new System.InvalidOperationException("Skok pozycji przy wyjściu biznesmena.");
-                Walk(true, BusinessCue.Duration);
+                Walk(true, Duration);
                 // He must pass behind the right jamb (x=.51, z=1.30)
                 // as seen from the operator's seat (x=0, z=-.82).
                 Vector3 end = Head();

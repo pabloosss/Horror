@@ -8,7 +8,16 @@ namespace Winda
     {
         const string Key = "Zmiennik.Pasazerowie";
         // One bit for every guest, in the order of GuestId.
-        internal const int Everyone = 7, MarianAlone = 1 << (int)GuestId.Marian;
+        internal const int MarianAlone = 1 << (int)GuestId.Marian;
+        internal static int Everyone
+        {
+            get
+            {
+                int all = 0;
+                foreach (var profile in PassengerRoster.Sorted) all |= 1 << (int)profile.Id;
+                return all;
+            }
+        }
         internal static int Riding { get; set; } = MarianAlone;
 
         public static bool Rides(GuestId id) => (Riding & 1 << (int)id) != 0;
@@ -51,8 +60,7 @@ namespace Winda
                 var guests = Guests;
                 string line = "";
                 for (int i = 0; i < guests.Count; ++i)
-                    line += (i == 0 ? "" : i == guests.Count - 1 ? " i " : ", ") +
-                        (guests[i].Id == GuestId.Businessman ? "biznesmen" : guests[i].Name);
+                    line += (i == 0 ? "" : i == guests.Count - 1 ? " i " : ", ") + guests[i].Mention;
                 return line;
             }
         }

@@ -1,16 +1,17 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 using Door = Winda.LiftMotion.Phase;
-using Phase = Winda.HelenaCue.Phase;
+using Phase = Winda.GuestCue.Phase;
 using Object = UnityEngine.Object;
 
 namespace Winda
 {
-    // A single walking guest is visible to both cameras.
-    sealed class HelenaPassenger
+    // A guest made only of his card: the model, three clips, the voice and the sound of the shoes.
+    // He walks, looks at the operator when he asks, glances around and shifts his weight when the
+    // lift moves. Both cameras see the same figure. Helena was the first one.
+    sealed class WalkingGuest : IGuestView
     {
-        const string Human = "Helena/Helena";
-        static readonly Vector3 Mark = new Vector3(-.37f, 0, .02f);
+        readonly PassengerProfile guest;
         readonly CabinMirror mirror;
         readonly Figure real;
         readonly AnimationClip boarding, idle, exit;
@@ -18,44 +19,46 @@ namespace Winda
         readonly AudioClip heel;
         readonly AudioSource sound;
         readonly ContactShadow shadow;
+        readonly PassengerVoice voice;
         Phase previous;
         Door doors;
         bool requesting;
         float askedAt, movingAt;
         int contacts;
         bool presented;
-        // The passenger page of the menu: next to the panel, turned towards the player.
-        static readonly Vector3 Stage = new Vector3(.84f, 0f, .18f);
-        const float StageTurn = 116f;
-        public Transform VoiceAnchor => real.Eye;
 
-        static AnimationClip Clip(string path, string name, float duration)
+        // The clips of a walk last as long as the clock of the guest. The idle one may have any length.
+        static AnimationClip Clip(PassengerProfile guest, string name, float duration = 0f)
         {
-            foreach (var clip in Resources.LoadAll<AnimationClip>(path))
-                if (clip && clip.legacy && !clip.empty && !clip.name.StartsWith("__preview__") &&
-                    clip.name.Contains(name) && Mathf.Abs(clip.length - duration) < .035f) return clip;
+            foreach (var clip in Resources.LoadAll<AnimationClip>(guest.Figure.Model))
+                if (clip && clip.legacy && !clip.empty && !clip.name.StartsWith("__preview__") && clip.name.Contains(name) &&
+                    (duration == 0f || Mathf.Abs(clip.length - duration) < .035f)) return clip;
             return null;
         }
+        static AnimationClip Entry(PassengerProfile guest) => Clip(guest, "Wejscie", guest.Walk.Boarding);
+        static AnimationClip Idle(PassengerProfile guest) => Clip(guest, "Postoj");
+        static AnimationClip Exit(PassengerProfile guest) => Clip(guest, "Wyjscie", guest.Walk.Exiting + guest.Walk.Farewell);
 
-        public static bool Ready()
+        public static bool Ready(PassengerProfile guest)
         {
-            return Figure.Valid(Human) && Resources.Load<Shader>("Helena/Odbicie") &&
+            return guest.Figure != null && Figure.Valid(guest.Figure.Model) && Resources.Load<Shader>("Helena/Odbicie") &&
                 Resources.Load<Shader>("Monsters/Kontakt") && Resources.Load<AudioClip>("Audio/heel") &&
-                Clip(Human, "Wejscie", HelenaCue.BoardingSeconds) && Clip(Human, "Postoj", 6f) &&
-                Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f);
+                Entry(guest) && Idle(guest) && Exit(guest);
         }
 
-        public HelenaPassenger(Transform cabin, CabinMirror mirror)
+        public WalkingGuest(PassengerProfile guest, Transform cabin, CabinMirror mirror)
         {
+            this.guest = guest;
             this.mirror = mirror;
             material = new Material(Resources.Load<Shader>("Helena/Odbicie"));
-            real = new Figure(cabin, material);
-            boarding = Clip(Human, "Wejscie", HelenaCue.BoardingSeconds);
-            idle = Clip(Human, "Postoj", 6f);
-            exit = Clip(Human, "Wyjscie", HelenaCue.ExitSeconds + 1f);
+            real = new Figure(guest, cabin, material);
+            voice = new PassengerVoice(real.Eye, guest);
+            boarding = Entry(guest);
+            idle = Idle(guest);
+            exit = Exit(guest);
             shadow = new ContactShadow(cabin);
             heel = Resources.Load<AudioClip>("Audio/heel");
-            sound = new GameObject("Helena — obcasy").AddComponent<AudioSource>();
+            sound = new GameObject(guest.Name + " — kroki").AddComponent<AudioSource>();
             sound.transform.SetParent(cabin, false);
             sound.playOnAwake = false;
             sound.spatialBlend = .89f;
@@ -70,21 +73,29 @@ namespace Winda
         static float Pulse(float t, float begin, float peak, float relax, float end) =>
             Ramp(begin, peak, t) * (1f - Ramp(relax, end, t));
 
-        public void Pose(HelenaCue cue, LiftMotion ride, NightShift shift)
+        public void Pose(NightShift shift)
         {
-            Phase phase = cue.State;
+            var cue = shift?.Cue(guest.Id);
+            // Without a Farewell he does not come before the door is open. He is already visible, though.
+            bool waiting = shift?.Waits(guest.Id) == true;
+            if (cue == null || !cue.Active && !waiting)
+            {
+                if (previous != Phase.Quiet) Hide();
+                return;
+            }
+            Phase phase = waiting ? Phase.Reserved : cue.State;
             bool changed = previous != phase;
             if (changed && phase != Phase.Farewell) contacts = 0;
             previous = phase;
             bool riding = phase == Phase.Riding;
             bool leaving = phase == Phase.Exiting || phase == Phase.Farewell;
-            float t = phase == Phase.Farewell ? HelenaCue.ExitSeconds + cue.Time :
+            float t = phase == Phase.Farewell ? guest.Walk.Exiting + cue.Time :
                 phase == Phase.Reserved ? 0f : cue.Time;
             var clip = leaving ? exit : riding ? idle : boarding;
             real.Sample(clip, riding ? Mathf.Repeat(t, clip.length) : Mathf.Min(t, clip.length));
             if (riding)
             {
-                Ride(ride, t, shift.Line, changed, shift.Requesting);
+                Ride(shift.Lift, t, shift.Line, changed, shift.Requesting);
                 if (presented) real.Gesture(mirror.Viewer.transform.position, .78f + .12f * Mathf.Sin(.43f * t), 0f, 0f);
             }
             else if (leaving && t < .52f)
@@ -94,7 +105,8 @@ namespace Winda
                     (6f + shift.Line % 3) * thanks, 1.4f * thanks);
             }
             shadow.Track(real.Left, real.Right, 0, Vector3.zero);
-            if (phase == Phase.Boarding || leaving) StepSound(t, leaving, 10);
+            if (phase == Phase.Boarding || leaving) StepSound(t, leaving, Mathf.RoundToInt(clip.length / guest.Figure.StepSeconds));
+            voice.Tick(cue, shift);
         }
 
         void Ride(LiftMotion ride, float time, int line, bool boarded, bool asking)
@@ -136,27 +148,29 @@ namespace Winda
 
         void StepSound(float time, bool walkingOut, int length)
         {
-            int count = Mathf.Clamp(Mathf.FloorToInt((time-.015f)/.44f), 0, length);
+            var shoes = guest.Figure;
+            int count = Mathf.Clamp(Mathf.FloorToInt((time-.015f)/shoes.StepSeconds), 0, length);
             if (count > contacts)
             {
                 var foot = ((count & 1) == 1) == walkingOut ? real.Left : real.Right;
                 sound.transform.position = foot.position;
-                sound.pitch = (count & 1) == 0 ? 1.12f : 1.04f;
-                sound.PlayOneShot(heel, .28f);
+                sound.pitch = (count & 1) == 0 ? shoes.StepPitch + .08f : shoes.StepPitch;
+                sound.PlayOneShot(heel, shoes.StepVolume);
             }
             contacts = count;
         }
 
-        // On the passenger page of the menu she stands where the others do and looks at the player.
+        // On the passenger page of the menu everybody stands in the same place and looks at the player.
         public void Present()
         {
             presented = true;
-            real.Place(Stage, StageTurn);
+            real.Place(guest.Figure.Stage, guest.Figure.StageTurn);
         }
 
         public void Hide()
         {
-            if (presented) real.Place(Mark, 0f);
+            voice.Stop();
+            if (presented) real.Place(guest.Figure.Mark, 0f);
             presented = false;
             real.Hide();
             shadow.Hide();
@@ -167,6 +181,7 @@ namespace Winda
 
         public void Dispose()
         {
+            voice.Stop();
             shadow.Dispose();
             Object.Destroy(material);
         }
@@ -174,34 +189,34 @@ namespace Winda
 #if UNITY_EDITOR
         // Runs from the preview scene. Detect dropped clips, wrong orientation
         // and a lost eye hierarchy even if a model still opens in the Inspector.
-        public static void Check(Transform stage, Material material)
+        public static void Check(PassengerProfile guest, Transform stage, Material material)
         {
-            if (!Ready()) throw new System.InvalidOperationException("Sprawdź model i trzy klipy Heleny.");
-            var guest = new Figure(stage, material);
-            Vector3 Eyes(Figure actor) => stage.InverseTransformPoint(actor.Eye.position);
-            guest.Sample(Clip(Human, "Wejscie", HelenaCue.BoardingSeconds), 0);
-            float start = Eyes(guest).z;
-            guest.Sample(Clip(Human, "Wejscie", HelenaCue.BoardingSeconds), HelenaCue.BoardingSeconds-.01f);
-            var stop = Eyes(guest);
-            var stand = Clip(Human, "Postoj", 6f);
-            guest.Sample(stand, 0f);
-            if (start - stop.z < 2.3f || stop.y < 1.4f || stop.y > 1.62f ||
-                (Eyes(guest)-stop).magnitude > .025f)
-                throw new System.InvalidOperationException("Sprawdź wejście, wzrost i kierunek Heleny.");
-            var still = guest.Eye.rotation;
-            var shoe = guest.Right.position;
-            guest.Gesture(stage.TransformPoint(0, 1.54f, -.82f), .4f, 6f, 1.2f);
-            if ((guest.Right.position - shoe).magnitude > .001f ||
-                Quaternion.Angle(guest.Eye.rotation, still) < 10f)
-                throw new System.InvalidOperationException("Sprawdź zwrot głowy Heleny podczas prośby.");
-            guest.Sample(stand, 0f);
-            if (Quaternion.Angle(guest.Eye.rotation, still) > .1f)
-                throw new System.InvalidOperationException("Gest Heleny zmienia pozycję spoczynkową.");
-            var walk = Clip(Human, "Wyjscie", HelenaCue.ExitSeconds+1f);
-            guest.Sample(walk, HelenaCue.ExitSeconds);
-            if (Eyes(guest).z < 2f)
-                throw new System.InvalidOperationException("Helena pozostała w drzwiach.");
-            guest.Hide();
+            void Expect(bool ok, string what)
+            {
+                if (!ok) throw new System.InvalidOperationException($"{guest.Name}. {what}");
+            }
+            Expect(Ready(guest), "Sprawdź model, teksturę i klipy Wejscie, Postoj i Wyjscie. Długość wejścia i wyjścia musi zgadzać się z kartą gościa.");
+            var figure = new Figure(guest, stage, material);
+            Vector3 Eyes() => stage.InverseTransformPoint(figure.Eye.position);
+            var walk = guest.Walk;
+            figure.Sample(Entry(guest), 0f);
+            float start = Eyes().z;
+            figure.Sample(Entry(guest), walk.Boarding - .01f);
+            var stop = Eyes();
+            var stand = Idle(guest);
+            figure.Sample(stand, 0f);
+            Expect(start - stop.z > 2.3f && (Eyes() - stop).magnitude < .025f, "Sprawdź wejście i kierunek chodu.");
+            Expect(stop.y > 1.35f && stop.y < 1.85f, "Sprawdź wzrost.");
+            var still = figure.Eye.rotation;
+            var shoe = figure.Right.position;
+            figure.Gesture(stage.TransformPoint(0, 1.54f, -.82f), .4f, 6f, 1.2f);
+            Expect((figure.Right.position - shoe).magnitude < .001f && Quaternion.Angle(figure.Eye.rotation, still) > 10f,
+                "Sprawdź zwrot głowy podczas prośby.");
+            figure.Sample(stand, 0f);
+            Expect(Quaternion.Angle(figure.Eye.rotation, still) < .1f, "Gest zmienia pozycję spoczynkową.");
+            figure.Sample(Exit(guest), walk.Exiting);
+            Expect(Eyes().z > 2f, "Postać została w drzwiach.");
+            figure.Hide();
         }
 #endif
 
@@ -229,13 +244,14 @@ namespace Winda
                 return true;
             }
 
-            public Figure(Transform cabin, Material material)
+            public Figure(PassengerProfile guest, Transform cabin, Material material)
             {
-                root = new GameObject("Helena").transform;
-                root.localPosition = Mark;
+                string path = guest.Figure.Model;
+                root = new GameObject(guest.Name).transform;
+                root.localPosition = guest.Figure.Mark;
                 root.SetParent(cabin, false);
                 Hide();
-                model = Object.Instantiate(Resources.Load<GameObject>(Human), root, false);
+                model = Object.Instantiate(Resources.Load<GameObject>(path), root, false);
                 foreach (var animation in model.GetComponentsInChildren<Animation>(true))
                 {
                     animation.playAutomatically = false;
@@ -264,7 +280,7 @@ namespace Winda
                 skin.shadowCastingMode = ShadowCastingMode.Off;
                 skin.updateWhenOffscreen = true;
                 var block = new MaterialPropertyBlock();
-                block.SetTexture("_MainTex", Resources.Load<Texture2D>(Human + "_Kolor"));
+                block.SetTexture("_MainTex", Resources.Load<Texture2D>(path + "_Kolor"));
                 skin.SetPropertyBlock(block);
             }
 

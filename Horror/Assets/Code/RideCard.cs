@@ -86,7 +86,7 @@ namespace Winda
         {
             var lift = shift.Lift;
             bool late = shift.WrongStop && !shift.Speaking, astray = shift.Aboard && !shift.Requesting && lift.Target != shift.Destination;
-            int now = ((((shift.Completed * 8 + (int)shift.Passenger.Id) * 8 + shift.Destination) * 8 + lift.Target) * 8 +
+            int now = ((((shift.Completed * 32 + (int)shift.Passenger.Id) * 8 + shift.Destination) * 8 + lift.Target) * 8 +
                 (shift.AnsweringCall ? 1 : shift.Boarding ? 2 : shift.Aboard ? 3 : shift.Leaving ? 4 : 5)) * 8 +
                 (shift.Requesting ? 1 : 0) + (shift.WrongStop ? 2 : 0) + (late ? 4 : 0);
             if (now == key) return;

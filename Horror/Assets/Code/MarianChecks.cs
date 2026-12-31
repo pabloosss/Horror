@@ -249,7 +249,7 @@ namespace Winda
         static void Fright(int fps)
         {
             var alarm = new MarianAlarm();
-            var quiet = new MirrorFlicker();
+            var quiet = new MirrorFlicker(new System.Random(7));
             for (int test = 0; test < 2; ++test)
             {
                 alarm.Reset();
@@ -280,7 +280,7 @@ namespace Winda
         static void Ride(int fps)
         {
             var lift = new LiftMotion(8, 3.2f, 1f, 2f);
-            var shift = TestPlan.Begin(TestEvent.MarianRide, lift, null, null, false);
+            var shift = TestPlan.Begin(TestEvent.MarianRide, lift);
             float step = 1f / fps;
             void Tick(bool manual = false) { lift.Tick(step); shift.Tick(step, manual); }
             for (int i = 0; i < 12 * fps && !shift.Requesting; ++i) Tick();

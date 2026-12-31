@@ -75,7 +75,7 @@ namespace Winda
             return Mathf.Abs(hit.x+.22f) < .73f * doors && hit.y < 2.16f;
         }
 
-        public void Tick(float dt,NightShift night,TestEvent test,int chance,bool glass,bool atDoor,
+        public void Tick(float dt,NightShift night,TestEvent test,bool invited,bool glass,bool atDoor,
                          float yaw,float pitch,Transform button)
         {
             var brain = night.Spider;
@@ -84,7 +84,7 @@ namespace Winda
             props.Mark(night.Completed,0f);
             bool looking = shown && !glass && Sees(Point,Mathf.Min(lift.DoorOpen,DoorLimit),
                 brain.Kind == TestEvent.SpiderHide || brain.Kind == TestEvent.SpiderHunt);
-            brain.Tick(dt,night,test,chance,available,lab.Preview,looking,glass,atDoor,yaw,pitch,lab.Overrides);
+            brain.Tick(dt,night,test,invited,available,lab.Preview,looking,glass,atDoor,yaw,pitch,lab.Overrides);
             System.Array.Copy(brain.Values,lab.Values,brain.Values.Length);
             if (lift.State != LiftMotion.Phase.Closing) cap = 1f;
             if (!brain.Active)

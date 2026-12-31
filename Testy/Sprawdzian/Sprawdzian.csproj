@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Sam program działa na zainstalowanym .NET, od wersji 8. -->
+    <TargetFramework>net$([System.Environment]::Version.Major).0</TargetFramework>
+    <AssemblyName>Sprawdzian</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <ProjectReference Include="../Unity/Unity.csproj" />
+    <ProjectReference Include="../Gra/Gra.csproj" />
+    <ProjectReference Include="../Edytor/Edytor.csproj" />
+  </ItemGroup>
+</Project>

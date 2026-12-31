@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Winda
@@ -35,30 +36,22 @@ namespace Winda
         static bool WithMarian(TestEvent id) =>
             SpiderDirector.Supports(id) || RideScares.Supports(id) || id == TestEvent.MirrorFlicker || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
 
-        public static NightShift Begin(TestEvent id, LiftMotion lift, BusinessCue man, HelenaCue woman, bool hasMan,
-                                       bool hasMarian = true)
+        // `comes` tells whether the guest has a model and can walk into the lift. `seed` changes the details
+        // of the event, never the guests or their lines.
+        public static NightShift Begin(TestEvent id, LiftMotion lift, Func<GuestId, bool> comes = null, int seed = 0)
         {
-            // K24 runs the full schedule with Marian as its sole occupant.
-            if (id == TestEvent.MarianRide && hasMarian)
-                return new NightShift(lift, null, null, new System.Random(24), hasMarian: true);
-            if (SpiderDirector.Supports(id) && hasMarian)
-            {
-                // The wall and room scenes use the landing on the second floor.
-                if (SpiderDirector.Rooms(id) && lift.Count > 2 && lift.Current != 2)
-                    lift.StartAt(2);
-                return new NightShift(lift, null, null, new System.Random((int)id),
-                    SpiderDirector.Series(id) ? TestEvent.None : id, hasMarian: true);
-            }
-            // The landing events need open doors, so Marian rides his whole schedule.
-            if ((id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) && hasMarian)
-                return new NightShift(lift, null, null, new System.Random((int)id), hasMarian: true);
-            if ((id == TestEvent.MirrorFlicker || RideScares.Supports(id)) && hasMarian)
-                return new NightShift(lift, null, null, new System.Random((int)id), id, hasMarian: true);
-            if (id == TestEvent.HelenaRide && woman != null)
-                return new NightShift(lift, null, woman, new System.Random(25), id);
-            if (id == TestEvent.SuitRide && hasMan && man != null)
-                return new NightShift(lift, man, null, new System.Random(26), id);
-            return null;
+            bool Comes(GuestId who) => comes == null || comes(who);
+            // K24 runs the full schedule with Marian as its sole occupant. The others ride once.
+            foreach (var guest in PassengerRoster.Sorted)
+                if (guest.Test == id)
+                    return !Comes(guest.Id) ? null :
+                        new NightShift(lift, new Random((int)id), guest.Id == GuestId.Marian ? TestEvent.None : id, new[] { guest.Id }, seed);
+            if (!WithMarian(id) || !Comes(GuestId.Marian)) return null;
+            // The wall and room scenes use the landing on the second floor.
+            if (SpiderDirector.Rooms(id) && lift.Count > 2 && lift.Current != 2) lift.StartAt(2);
+            // The landing events need open doors and a series needs several stops, so Marian rides his whole schedule.
+            bool whole = SpiderDirector.Series(id) || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
+            return new NightShift(lift, new Random((int)id), whole ? TestEvent.None : id, new[] { GuestId.Marian }, seed);
         }
     }
 }

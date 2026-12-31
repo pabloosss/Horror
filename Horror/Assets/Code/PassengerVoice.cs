@@ -9,35 +9,29 @@ using System.Threading.Tasks;
 namespace Winda
 {
     // Attach to the human only. Steps and the mirror have separate clocks.
+    // A recorded sentence is played, any other is spoken by Windows or left to the subtitles.
     sealed class PassengerVoice
     {
-        static readonly string Greeting = PassengerLines.Request(4, 0, false);
+        readonly PassengerProfile guest;
         readonly AudioSource source;
-        readonly AudioClip greeting;
         readonly bool marian;
         bool interrupted;
         string warning;
 #if WINDOWS_SPEECH
-        readonly bool female;
-        readonly string speaker;
         Task<(PolishSpeech wave, string error)> pending;
         string prepared;
-        bool play, warned, spoke;
+        bool play, warned;
         AudioClip clip; // Only the runtime speech buffer is ours to destroy.
 #endif
 
-        public PassengerVoice(Transform head, bool female = false, bool marian = false)
+        public PassengerVoice(Transform head, PassengerProfile guest)
         {
-            this.marian = marian;
-            if (!female && !marian) greeting = Resources.Load<AudioClip>("Audio/biz_01");
-#if WINDOWS_SPEECH
-            this.female = female;
-            speaker = female ? "Helena" : marian ? "Marian" : "Biznesmen";
-#else
-            if (!greeting && !marian) return;
-            string speaker = marian ? "Marian" : "Biznesmen";
+            this.guest = guest;
+            marian = guest.Id == GuestId.Marian;
+#if !WINDOWS_SPEECH
+            if (guest.Recordings.Length == 0 && !marian) return;
 #endif
-            source = new GameObject(speaker + " — głos").AddComponent<AudioSource>();
+            source = new GameObject(guest.Name + " — głos").AddComponent<AudioSource>();
             source.transform.SetParent(head, false);
             source.playOnAwake = false;
             source.spatialBlend = .64f;
@@ -50,10 +44,8 @@ namespace Winda
 
         AudioClip Recording(string line)
         {
-            if (line == null) return null;
-            if (!marian) return line == Greeting ? greeting : null;
-            string path = PassengerLines.MarianClip(line);
-            return path == null ? null : Resources.Load<AudioClip>(path);
+            string path = PassengerLines.Recording(guest, line);
+            return path == null || !source ? null : Resources.Load<AudioClip>(path);
         }
 
         void PlayRecording(string line, AudioClip recording)
@@ -77,9 +69,9 @@ namespace Winda
             else { Stop(); MarianSpeech.Begin(line); }
         }
 
-        public void Tick(BusinessCue cue, NightShift shift, string spiderLine = null)
+        public void Tick(GuestCue cue, NightShift shift, string spiderLine = null)
         {
-            if (!cue.Active || shift == null) { Stop(); return; }
+            if (cue == null || !cue.CanTalk || shift == null) { Stop(); return; }
             if (marian && shift.Scare.Is(TestEvent.BehindYou) && shift.Scare.Progress >= RideScares.SilenceAt)
             {
                 if (!interrupted) Stop();
@@ -112,7 +104,7 @@ namespace Winda
                 ForgetPending();
                 Prepare(PassengerLines.Interrupted);
             }
-            if (cue.State == BusinessCue.Phase.Boarding && prepared == null)
+            if (cue.State == GuestCue.Phase.Boarding && prepared == null)
             {
                 var request = shift.Request(false);
                 if (Recording(request)) prepared = request;
@@ -131,29 +123,9 @@ namespace Winda
             prepared = text;
             pending = Task.Run<(PolishSpeech, string)>(() =>
             {
-                try { return (PolishSpeech.Render(text, female), null); }
+                try { return (PolishSpeech.Render(text, guest.Voice.Female), null); }
                 catch (System.Exception error) { return (null, error.Message); }
             });
-        }
-
-        public void Tick(HelenaCue cue, NightShift shift)
-        {
-            if (shift == null || cue == null || (cue.State != HelenaCue.Phase.Boarding &&
-                cue.State != HelenaCue.Phase.Riding && cue.State != HelenaCue.Phase.Exiting))
-            {
-                Stop();
-                return;
-            }
-            if (cue.State == HelenaCue.Phase.Boarding && pending == null)
-                Prepare(shift.Request(false));
-
-            bool ask = cue.State == HelenaCue.Phase.Riding && shift.Requesting;
-            bool thanks = cue.State == HelenaCue.Phase.Exiting && shift.SayingThanks;
-            string line = null;
-            if (!spoke && ask) line = shift.Request(shift.WrongStop);
-            if (!spoke && thanks) line = shift.Thanks;
-            spoke = ask || thanks; // Doors closing reset the latch for the next stop.
-            Speak(line, shift.Speaking || thanks);
         }
 
         void Speak(string line, bool canStart)
@@ -175,16 +147,16 @@ namespace Winda
             if (ready.wave == null)
             {
                 if (marian) MarianSpeech.Begin(utterance);
-                if (!warned) Debug.LogWarning(speaker + " korzysta z napisów. " + ready.error);
+                if (!warned) Debug.LogWarning(guest.Name + " korzysta z napisów. " + ready.error);
                 warned = true;
                 return;
             }
             var wave = ready.wave;
             ClearClip();
-            clip = AudioClip.Create(speaker + " — kwestia", wave.Samples.Length / wave.Channels,
+            clip = AudioClip.Create(guest.Name + " — kwestia", wave.Samples.Length / wave.Channels,
                 wave.Channels, wave.Rate, false);
             clip.SetData(wave.Samples, 0);
-            source.pitch = female ? 1f : marian ? (wave.Male ? .93f : .83f) : (wave.Male ? .98f : .86f);
+            source.pitch = guest.Voice.Female || wave.Male ? guest.Voice.Pitch : guest.Voice.SparePitch;
             source.clip = clip;
             if (marian) MarianSpeech.Begin(utterance, source, wave.Samples);
             source.Play();
@@ -209,8 +181,6 @@ namespace Winda
             play = false;
         }
 
-#else
-        public void Tick(HelenaCue cue, NightShift shift) { }
 #endif
 
         public void Stop()
@@ -218,7 +188,6 @@ namespace Winda
             warning = null;
             if (marian) MarianSpeech.Stop();
 #if WINDOWS_SPEECH
-            spoke = false;
             ForgetPending();
             if (clip) ClearClip();
 #endif

@@ -29,6 +29,21 @@ Zmiana zaczyna się o **22:00**. Na parterze czeka biznesmen, a jeśli dziś nie
 
 Podczas jazdy z Marianem może wystąpić [migotanie światła](#27-migotanie-światła) lub jedno z [ośmiu zdarzeń w kabinie](#zdarzenia-w-kabinie). Na postoju czasem [ożywa obraz](#28-żywe-obrazy) albo [gaśnie korytarz](#29-gasnący-korytarz). [Poprzednie zdarzenia](https://github.com/pabloosss/Horror/tree/archiwum/eventy-windy) mają osobną gałąź.
 
+## Kiedy straszy
+
+O tym, czy w kursie coś się wydarzy, decyduje jedno miejsce: [ScareDirector](Assets/Code/ScareDirector.cs), nazywany tu reżyserem nocy. Wybiera raz na kurs, w chwili gdy pasażer prosi o piętro. Obrazy, lampy, kabina i Pająk tylko wykonują jego decyzję.
+
+- **Spokojny początek** · W pierwszym kursie nic się nie dzieje.
+- **Równe tempo** · Z samym Marianem coś dzieje się w mniej więcej czterech kursach na dziesięć, niezależnie od tego, jak szybko wybierasz piętro.
+- **Bez serii i bez nudy** · Zdarzają się najwyżej dwa straszne kursy z rzędu i najwyżej trzy spokojne. Wyjątkiem są spotkania **63** i **86**, które zajmują cztery postoje.
+- **Jedno zdarzenie na kurs** · Jeśli odjedziesz z Marianem, zanim na postoju coś się zacznie, reżyser przenosi zdarzenie do jazdy.
+- **Im później, tym gorzej** · Pająk może przyjść od 22:30, gasnący korytarz od 23:00, a najmocniejsze zdarzenia w kabinie (31, 32 i 34) od 23:30. Po mocnym zdarzeniu następują dwa spokojne kursy.
+- **Inni goście** · Przy Helenie i biznesmenie działają tylko obrazy i gasnący korytarz, więc straszy trochę rzadziej.
+
+Tempo ustawisz w Inspektorze komponentu `LiftStation`. **Scares** równe 0 wyłącza zdarzenia, 1 to zwykła noc, a przy 2 straszna jest około połowa kursów. Wagi, godziny i przerwy poszczególnych zdarzeń są w tabeli `Rules` w `ScareDirector`.
+
+**Powtórzenie nocy** · Przy każdej prośbie konsola Unity wypisuje decyzję, na przykład „Reżyser nocy 48213, kurs 3, 22:24: żywy obraz, wcześniej spokojnych kursów 1.” Wpisz ten numer w polu **Night**, a gra powtórzy te same losowania. Przebieg zależy też od tego, jak szybko wybierasz piętra. Wartość 0 losuje każdą noc od nowa.
+
 ## Karta kursu
 
 Lewy dolny róg ekranu przypomina to, co operator i tak wie.
@@ -105,7 +120,7 @@ Po prośbie o piętro naciśnij **K**. Gra zatrzyma się na podglądzie Mariana.
 3. Podczas jazdy plafon przygaśnie 3 lub 4 razy. Każdemu przygaszeniu towarzyszy trzask. Marian w kabinie wzdryga się, patrzy na plafon, a potem na operatora. W lustrze coraz dłużej widać Negatyw, który za ostatnim razem patrzy prosto na operatora. Między mignięciami i przed otwarciem drzwi wraca zwykłe odbicie.
 4. **Backspace** powtarza próbę z nowym rytmem mignięć. **K → 24 Marian** przywraca zwykłą serię kursów.
 
-W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra, jeśli minęła przerwa między zdarzeniami i lustro działa. W Inspektorze komponentu `LiftStation` można zmienić **Flicker Chance** w zakresie 0–100. Przy 0 działa tylko próba wymuszona. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
+W zwykłej zmianie światło migocze, gdy wybierze to [reżyser nocy](#kiedy-straszy) i lustro jest włączone. Losowanie omija puste przejazdy, ręczne pokazy gestów i zdjęć, osobne odbicie z panelu oraz ręcznie włączoną przemianę.
 
 ### 28 Żywe obrazy
 
@@ -115,7 +130,7 @@ W zwykłej serii szansa wynosi **20%** przy wyborze właściwego piętra, jeśli
 4. Wpatruj się w ruszający się obraz. Po chwili Marian też się obejrzy, a obraz natychmiast znieruchomieje.
 5. Wybierz dowolne piętro. Zdarzenie działa na wszystkich ośmiu, także po pomyłce. **Backspace** powtarza próbę.
 
-W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` jako **Painting Chance**.
+W zwykłej zmianie obraz ożywa, gdy wybierze to [reżyser nocy](#kiedy-straszy).
 
 ### 29 Gasnący korytarz
 
@@ -123,7 +138,7 @@ W zwykłej grze szansa wynosi **35%** na postój. Zmienisz ją w `LiftStation` j
 2. Lampy gasną po kolei w stronę windy. W ciemności zapalają się oczy ▲▼. Przy każdym błysku postać stoi bliżej, aż dojdzie do progu. Potem gaśnie kabina, a gdy światło wraca, korytarz jest pusty. Marian ogląda się przez ramię, chwyta aparat i zastyga ze strachu.
 3. Powtórz próbę klawiszem **Backspace** i wybierz piętro, gdy zgaśnie pierwsza lampa. Postać dobiegnie do zamykających się drzwi i zastuka.
 
-W zwykłej grze szansa wynosi **12%** na postój (**Dark Chance**), a między takimi zdarzeniami mijają co najmniej trzy postoje.
+W zwykłej zmianie korytarz gaśnie, gdy wybierze to [reżyser nocy](#kiedy-straszy), najwcześniej o 23:00. Potem wraca najszybciej po sześciu kursach.
 
 ## Zdarzenia w kabinie
 
@@ -140,7 +155,7 @@ W **K → Wszystkie próby** wybierz numer. Zaczekaj na prośbę Mariana i naci�
 | 36 · Usterka odbicia | Naciśnij **F**. Odbicie powtarza gest, spojrzenie i ruch ust z opóźnieniem około 0,58 s. Pod koniec dogania Mariana. |
 | 37 · Nieproszone piętro | Patrz na przyciski. Przez 3,1 s przed odjazdem zapalają się kolejno i gasną w odwrotnej kolejności. Wybrany cel jest zablokowany i pozostaje prawidłowy. |
 
-W próbie 24 po losowaniu migotania gra losuje jedno z nowych zdarzeń z szansą **26%** (**Scare Chance** w komponencie `LiftStation`). Pusty kurs, pomyłka, pokaz ręczny i trwające zdarzenie w korytarzu wykluczają losowanie. Po zdarzeniu w kabinie co najmniej jeden kolejny prawidłowy kurs jest wolny od takich zdarzeń. Po 31, 32 i 34 przerwa obejmuje dwa kursy. Te trzy próby nie wypadają na pierwszym kursie. Automat może wybrać −1 tylko przy odjeździe z piętra 0–2. Zdarzenia 31, 33 i 36 wymagają włączonego lustra.
+W zwykłej zmianie o tych zdarzeniach decyduje [reżyser nocy](#kiedy-straszy). Zdarzenia 31, 32 i 34 traktuje jako mocne: przychodzą najwcześniej o 23:30 i dają potem dwa spokojne kursy. Pusty kurs, pomyłka, pokaz ręczny i spotkanie na postoju wykluczają zdarzenie w kabinie. Dwa ostatnie zdarzenia się nie powtarzają, dopóki jest z czego wybierać. Automat może wybrać −1 tylko przy odjeździe z piętra 0–2. Zdarzenia 31, 33 i 36 wymagają włączonego lustra.
 
 ## Pomiar wydajności
 
@@ -206,7 +221,11 @@ Modele, tekstury i światło zmieniaj w [Modele/Korytarze](../Modele/Korytarze/R
 
 ## Kontrola projektu
 
-**Hotel → Sprawdź pasażerów i zapiski** sprawdza siedem składów, podgląd gości oraz wpisy po obejrzeniu i pominięciu scen. W próbach 80 i 81 kontroluje też odjazd przed odgłosem zza drzwi lub drapaniem.
+**Na GitHubie** wszystkie poniższe sprawdzenia uruchamiają się same po każdej zmianie, razem z próbnymi nocami w prawdziwej scenie. Wynik jest w zakładce **Actions**. [Jak działają testy](../Testy/README.md). W Unity sprawdzenia wybierasz z menu **Hotel**.
+
+**Hotel → Sprawdź tempo straszenia** rozgrywa kilkaset nocy i sprawdza [reżysera](#kiedy-straszy): udział strasznych kursów dla szybkiego i wolnego operatora, przerwy, kolejność i powtarzalność nocy o tym samym numerze.
+
+**Hotel → Sprawdź pasażerów i zapiski** sprawdza wszystkie składy, próbnego czwartego gościa, podgląd w menu oraz wpisy po obejrzeniu i pominięciu scen. W próbach 80 i 81 kontroluje też odjazd przed odgłosem zza drzwi lub drapaniem.
 
 **Hotel → Sprawdź spotkania z Pająkiem** symuluje 44 próby przy trzech częstotliwościach aktualizacji. [Lista kontroli w Play](Rozwoj.md#przed-kolejnym-wydaniem) obejmuje też wygląd sceny, sterowanie, dźwięk i wydajność.
 

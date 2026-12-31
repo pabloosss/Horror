@@ -2,8 +2,9 @@ using System;
 
 namespace Winda
 {
-    // One director per shift. The sound, passenger and both cameras sample the
-    // same clock. A missed frame cannot add a pulse or advance a second timer.
+    // The events of the ride itself. ScareDirector decides when, this class which one and how long.
+    // The sound, passenger and both cameras sample the same clock. A missed frame cannot add a pulse
+    // or advance a second timer.
     public sealed class RideScares
     {
         public const int Count = (int)TestEvent.RoguePanel - (int)TestEvent.RoofSteps + 1;
@@ -11,7 +12,6 @@ namespace Winda
         const float PanelHold = 3.1f;
         readonly Random random;
         TestEvent previous, older;
-        int quietTrips;
         float start, duration;
 
         public RideScares(Random random) => this.random = random;
@@ -34,45 +34,37 @@ namespace Winda
         public static bool Major(TestEvent id) => id == TestEvent.Blackout ||
             id == TestEvent.Basement || id == TestEvent.ExtraPassenger;
 
-        // Start gently and keep the last two choices out of the new pool.
-        TestEvent Pick(int completed, bool mirror, int floor)
+        // Keep the last two choices out of the new pool, as long as something else is left.
+        TestEvent Pick(bool major, bool mirror, int floor)
         {
-            TestEvent choice = TestEvent.None;
-            int choices = 0;
-            for (TestEvent id = TestEvent.RoofSteps; id <= TestEvent.RoguePanel; id++)
+            for (int memory = 2; ; --memory)
             {
-                if (id == previous || id == older || !mirror && MirrorOnly(id)) continue;
-                if (id == TestEvent.Basement && floor > 2) continue;
-                if (completed == 0 && Major(id)) continue;
-                if (random.Next(++choices) == 0) choice = id;
+                TestEvent choice = TestEvent.None;
+                int choices = 0;
+                for (TestEvent id = TestEvent.RoofSteps; id <= TestEvent.RoguePanel; id++)
+                {
+                    if (Major(id) != major || !mirror && MirrorOnly(id)) continue;
+                    if (id == TestEvent.Basement && floor > 2) continue;
+                    if (memory > 0 && id == previous || memory > 1 && id == older) continue;
+                    if (random.Next(++choices) == 0) choice = id;
+                }
+                if (choice != TestEvent.None || memory == 0) return choice;
             }
-            return choice;
         }
 
-        internal void Plan(LiftMotion lift, MirrorFlicker flicker, TestEvent forced,
-                           int completed, int flickerChance, int chance, bool mirror)
+        // beat comes from the director. A forced rehearsal does not ask him.
+        internal void Plan(LiftMotion lift, MirrorFlicker flicker, TestEvent forced, Beat beat, bool mirror)
         {
             Reset();
             flicker.Reset();
-            if (forced == TestEvent.MirrorFlicker) flicker.Plan(lift, 100);
+            if (forced != TestEvent.None) beat = Beat.Calm;
+            if (forced == TestEvent.MirrorFlicker || beat == Beat.Flicker) flicker.Plan(lift);
             else if (Supports(forced)) Kind = forced;
-            else
+            else if (beat == Beat.Cabin || beat == Beat.Shock)
             {
-                // Optional probabilities are supplied by the station. A forced
-                // rehearsal never depends on these or on another guest's RNG.
-                bool ready = previous == TestEvent.None || quietTrips >= (Major(previous) ? 2 : 1);
-                if (ready && mirror && (previous != TestEvent.MirrorFlicker || quietTrips >= 2))
-                    flicker.Plan(lift, flickerChance);
-                if (ready && !flicker.Planned && chance > 0 && random.Next(100) < chance)
-                    Kind = Pick(completed, mirror, lift.Current);
-                if (!flicker.Planned && Kind == TestEvent.None)
-                {
-                    ++quietTrips;
-                    return;
-                }
+                Kind = Pick(beat == Beat.Shock, mirror, lift.Current);
                 older = previous;
-                previous = flicker.Planned ? TestEvent.MirrorFlicker : Kind;
-                quietTrips = 0;
+                previous = Kind;
             }
             if (Kind == TestEvent.None) return;
             if (Kind == TestEvent.RoguePanel)

@@ -8,6 +8,8 @@ namespace Winda
     {
         public const int LastChange = 19, LoopStart = 20, LoopLength = 12;
         public const float Change = 2.2f, Back = .55f, Rate = 10f;
+        // Nobody can notice the first part of the change.
+        public const float Hidden = .35f * Change;
 
         float time, living, lean;
 
@@ -77,7 +79,7 @@ namespace Winda
             else Set(LastChange * (1f - Smooth((t - Change - living) / Back)));
 
             float leaving = Smooth((t - Change - living) / Back);
-            Alive = Smooth((t / Change - .35f) / .65f) * (1f - leaving);
+            Alive = Smooth((t - Hidden) / (Change - Hidden)) * (1f - leaving);
             // The frame swings to one side, trembles and does not quite come back.
             float s = t - Change * .62f;
             float fall = s <= 0f ? 0f : 1f - (float)(Math.Exp(-3.2 * s) * Math.Cos(9.5 * s));
