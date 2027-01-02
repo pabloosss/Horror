@@ -4,16 +4,14 @@
 
 ## Najnowsza zmiana
 
-**Reżyser nocy** · Obrazy, lampy, kabina i Pająk losowały się osobno, więc wolny operator miał straszne kursy bez przerwy, a szybki prawie wcale. Teraz [jedno miejsce](README.md#kiedy-straszy) decyduje, kiedy straszyć. Pilnuje przerw, tempa i tego, żeby najmocniejsze sceny przychodziły później. Noc o tym samym numerze można powtórzyć.
-
-**Wspólny system pasażerów** · Goście byli wpisani na sztywno w wielu plikach. Teraz każdy ma [kartę](Postacie.md#nowy-pasażer), którą czytają menu, księga, konsola, rozkład, głos i testy. Dotychczasowi goście zachowują się tak samo jak przedtem.
-
-**Testy na GitHubie** · Po każdej zmianie [gra kompiluje się i rozgrywa próbne noce](../Testy/README.md) bez Unity.
+**[Odnóże](Postacie.md#odnóże)** trzyma się ścian nad windą i opuszcza czaszkę na wysokość oczu operatora. W **K → Wszystkie próby → Odnóże** są [trzy spotkania](Zdarzenia.md#spotkania-z-odnóżem). W 87 przyjrzyj się dłoniom, w 88 zaczekaj na skok, a w 89 odwróć wzrok i nasłuchuj, jak blisko słychać pazury.
 
 ## Przed kolejnym wydaniem
 
 | Priorytet | Co sprawdzić w Play | Kryterium |
 | --- | --- | --- |
+| 1 | **87 i 88** na drugim piętrze i spotkanie na siódmym w zwykłej zmianie | Dłonie opierają się o ściany, szyja i żebra omijają tablicę na piętrze 2 i przejście na piętrze 7. Sprawdź położenie głowy w świetle z kabiny. |
+| 1 | **89** z krótkimi spojrzeniami w lustro, potem **Backspace** i odjazd przez **0** | Podczas obserwacji potwór przerywa marsz. Po powrocie z lustra widać, ile przeszedł. Dźwięki milkną po odjeździe i przy powtórce. |
 | 1 | Zwykła zmiana z Marianem przez 15 kursów | Straszne i spokojne kursy przeplatają się. Decyzje reżysera w konsoli Unity zgadzają się z tym, co widać. |
 | 1 | **24, 25, 26** i **00** z całą obsadą | Goście wchodzą, mówią, wysiadają i brzmią tak jak przed przebudową. Drzwi czekają na zwolnienie progu. |
 | 1 | **40, 55, 75, 78 i 82** z fotela operatora | Przy zmianie powierzchni dłonie utrzymują podparcie. Palce, szata i stopy nie przenikają podłogi ani sufitu. |
@@ -37,6 +35,8 @@
 
 | Etap | Zakres |
 | --- | --- |
+| [Testy na GitHubie](https://github.com/pabloosss/Horror/commit/6df5658c868906c7bde44bfb540891fce0d47a94) | Po każdej zmianie [gra kompiluje się i rozgrywa próbne noce](../Testy/README.md) bez Unity. |
+| [Reżyser nocy i pasażerowie](https://github.com/pabloosss/Horror/commit/b732de034788d861c0dfca32f939d0df4525a591) | [Reżyser](README.md#kiedy-straszy) pilnuje tempa i przerw między zdarzeniami. Menu, księga, konsola i rozkład korzystają ze wspólnej [karty pasażera](Postacie.md#nowy-pasażer). |
 | [Limit 60 klatek](https://github.com/pabloosss/Horror/commit/61177d5fb0d694f1cab28478b5be9d614f3cbc50) | Gra nie obciąża już bez przerwy karty graficznej. Limit zmienisz w [opcjach](README.md#menu), a na czas [pomiaru](README.md#pomiar-wydajności) pod **K → Wydajność**. |
 | [Pająk V2](https://github.com/pabloosss/Horror/commit/1ddeebfe1c94fd4dca51fae48825499c4af2c888) | [12 spotkań](Pajak.md#nowe-spotkania), poprawione podparcie kończyn, praca szyi, palców, szczęki i oczu oraz filtry w konsoli. |
 | [Pasażerowie i zapiski](https://github.com/pabloosss/Horror/commit/be6f85050f6bd0fa4570054e2d22e6df13273b31) | Wybór gości w menu, karta kursu, zapiski w księdze i raport na pauzie. |

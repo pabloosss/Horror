@@ -7,15 +7,19 @@ namespace Winda
     // Unity can deliver several GUI events per frame. Consume a choice once, in Update.
     sealed class AdminConsole
     {
-        // Tabs with the characters: everybody, Marian, the spider and then the other guests from the book.
-        const int All = 0, Lead = 1, Spiders = 2, Others = 3;
+        // Character tabs keep both monsters next to Marian, followed by the other guests.
+        const int All = 0, Lead = 1, Spiders = 2, Ceiling = 3, Others = 4;
         static string[] Names()
         {
             var names = new List<string> { "Wszyscy" };
             foreach (var guest in PassengerRoster.Sorted)
             {
                 names.Add(guest.Name);
-                if (names.Count == Spiders) names.Add("Pająk");
+                if (names.Count == Spiders)
+                {
+                    names.Add("Pająk");
+                    names.Add("Odnóże");
+                }
             }
             return names.ToArray();
         }
@@ -24,6 +28,7 @@ namespace Winda
         {
             if (id == TestEvent.None) return All;
             if (SpiderDirector.Supports(id)) return Spiders;
+            if (OdnozeEvent.Supports(id)) return Ceiling;
             for (int i = 1; i < PassengerRoster.Sorted.Count; ++i)
                 if (PassengerRoster.Sorted[i].Test == id) return Others + i - 1;
             return Lead;
@@ -38,7 +43,7 @@ namespace Winda
             if (RideScares.MirrorOnly(id) || SpiderDirector.Mirror(id)) return Category.Mirror;
             if (SpiderDirector.SoundOnly(id)) return Category.Sound;
             if (RideScares.Supports(id)) return Category.Cabin;
-            if (id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) return Category.Hall;
+            if (OdnozeEvent.Supports(id) || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) return Category.Hall;
             if (!SpiderDirector.Supports(id)) return Category.Guests;
             // Group mixed encounters by where the player needs to look first.
             return id switch
@@ -107,6 +112,13 @@ namespace Winda
                 TestEvent id = SpiderCatalog.Event(i);
                 list.Add(new Entry(id, SpiderCatalog.Title(id), SpiderCatalog.Hint(id)));
             }
+            const string ceiling = "ODNÓŻE  ·  2 → 0";
+            list.Add(new Entry(TestEvent.OdnozeCeiling, "Pod sufitem",
+                "Poczekaj przy otwartych drzwiach. Patrz na sufit\nw głębi korytarza. Wybierz 0, żeby odjechać.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeRush, "Skok do drzwi",
+                "Obserwuj pazury na ścianach i szczękę przy progu.\nOdjedź na 0 po skoku albo spróbuj uciec wcześniej.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeBlind, "Martwy punkt",
+                "Gdy znieruchomieje, patrz w lustro (F) przez 4 s.\nWróć do drzwi (R). Wybierz 0, żeby odjechać.", ceiling));
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));
@@ -128,7 +140,7 @@ namespace Winda
         }
 
         // Guest routes follow the menu selection. Forced scenes with Marian
-        // and the spider stay available even if Marian was not selected.
+        // and both monsters stay available even if Marian was not selected.
         void Refresh()
         {
             if (riding == Cast.Riding) return;

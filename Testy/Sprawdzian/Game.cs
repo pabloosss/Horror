@@ -24,6 +24,7 @@ namespace Winda.Testy
             yield return ("strona pasażerów", () => Guests(project));
             yield return ("konsola uruchamia każdą próbę", () => Console(project));
             yield return ("każda próba pokazuje swoje zdarzenie", () => Trials(project));
+            yield return ("Odnóże po zmianie obsady i odwróceniu wzroku", () => Ceiling(project));
             yield return ("zwykłe noce z każdym składem gości", () => Nights(project));
             yield return ("nowy pasażer opisany samą kartą", () => Newcomer(project));
             yield return ("tempo straszenia w prawdziwej scenie", () => Pacing(project));
@@ -205,11 +206,85 @@ namespace Winda.Testy
         {
             var shift = play.Shift;
             if (SpiderDirector.Supports(id)) return shift.Spider.Active && shift.Spider.Kind == id;
+            if (OdnozeEvent.Supports(id)) return shift.Odnoze.Active && shift.Odnoze.Kind == id;
             if (RideScares.Supports(id)) return shift.Scare.Is(id);
             if (id == TestEvent.MirrorFlicker) return shift.Flicker.Visible;
             if (id == TestEvent.HauntedPaintings) return play.Lift.Omen.Painting > 0f;
             if (id == TestEvent.DarkCorridor) return play.Lift.Omen.Dark;
             return shift.Leaving;
+        }
+
+        // The same console is rebuilt after a cast change. Run the three new trials
+        // through their character tab, including when Marian stayed in his room.
+        static void Ceiling(Project project)
+        {
+            var play = new Player(project) { Step = 1f / 30f };
+            int skins() => play.Visible(s => s.enabled && s.sharedMesh.name == "Monsters/Odnoze").Length;
+            int dim = Shader.PropertyToID("_CabinDim");
+            bool dark() => Shader.Global.TryGetValue(dim, out var value) && (float)value > 0f;
+            play.Begin();
+            int before = Cast.Riding;
+            bool calm = GameSettings.CalmFlicker;
+            try
+            {
+                for (Cast.Riding = 1; Cast.Riding <= Cast.Everyone; ++Cast.Riding)
+                {
+                    var tab = List(play);
+                    Call(tab, "ShowAll");
+                    for (int i = 0; i < 3; ++i) play.Press(KeyCode.Tab);
+                    int row = (Cast.Riding - 1) % 3;
+                    for (int i = 0; i < row; ++i) play.Press(KeyCode.DownArrow);
+                    var id = TestEvent.OdnozeCeiling + row;
+                    play.Press(KeyCode.Return);
+                    if (play.Lift.TestEvent != id || play.Shift.Passenger.Id != GuestId.Marian ||
+                        play.Lift.Motion.Current != 2 || play.Shift.Destination != 0)
+                        throw play.Fail($"Po zmianie obsady na {Cast.Names} zniknęła próba {(int)id}.");
+                    if (skins() != 0) throw play.Fail("Odnóże czekało w windzie przed rozpoczęciem spotkania.");
+                    play.Until(() => Happens(play, id) && play.Shift.Odnoze.Progress > .1f, 20f, "Odnóże na drugim piętrze");
+                    if (skins() != 1) throw play.Fail("W czasie spotkania musi być widoczny jeden model Odnóża.");
+                    var log = (NightLog)Peek(play.Lift, "log");
+                    int notes = log.Count;
+                    if (id == TestEvent.OdnozeBlind)
+                    {
+                        var encounter = play.Shift.Odnoze;
+                        play.Wait(3f);
+                        if (encounter.Progress != OdnozeEvent.StopAt) throw play.Fail("Odnóże podeszło na oczach operatora.");
+                        play.Press(KeyCode.F);
+                        play.Wait(4f);
+                        if (encounter.Progress != OdnozeEvent.RevealAt || encounter.Watching) throw play.Fail("Odnóże nie zaczekało na powrót z lustra.");
+                        play.Press(KeyCode.R);
+                        play.Wait(.6f);
+                        if (encounter.Progress <= OdnozeEvent.RevealAt) throw play.Fail("Odnóże nie ruszyło po powrocie do drzwi.");
+                        play.Until(() => !encounter.Active, 5f, "koniec spotkania");
+                        if (log.Count != notes + 1 || !log[notes].Text.StartsWith(NightLog.Say(id)) || log[notes].Text == NightLog.Say(id))
+                            throw play.Fail("Księga nie odnotowała powrotu do drzwi.");
+                    }
+                    else if (id == TestEvent.OdnozeRush)
+                    {
+                        // Leave halfway through the dip in brightness, then try with reduced flicker.
+                        bool reduced = Cast.Riding > 3;
+                        GameSettings.SetCalmFlicker(reduced);
+                        play.Until(() => play.Shift.Odnoze.Progress >= .49f, 5f, "skok do drzwi");
+                        if (dark() == reduced) throw play.Fail("Światło przy skoku nie odpowiada ustawieniu migotania.");
+                        play.Floor(0);
+                        if (dark()) throw play.Fail("Przyciemnienie nie zniknęło po odjeździe.");
+                        if (log.Count != notes + 1 || log[notes].Text != NightLog.Say(id))
+                            throw play.Fail("Zapisek zdradził skok przerwany odjazdem.");
+                        GameSettings.SetCalmFlicker(calm);
+                    }
+                    else
+                    {
+                        play.Floor(0);
+                        if (play.Shift.Odnoze.Active || log.Count != notes) throw play.Fail("Przedwczesny zapisek po szybkim odjeździe.");
+                    }
+                    if (skins() != 0) throw play.Fail("Model Odnóża nie zniknął po spotkaniu.");
+                }
+            }
+            finally
+            {
+                Cast.Riding = before;
+                GameSettings.SetCalmFlicker(calm);
+            }
         }
 
         static void Trials(Project project)
@@ -363,12 +438,13 @@ namespace Winda.Testy
                     row = calm = 0;
                     for (int ride = 0; ride < 14; ++ride)
                     {
-                        bool painting = false, dark = false, spider = false, cabin = false, flicker = false, series = false;
+                        bool painting = false, dark = false, spider = false, ceiling = false, cabin = false, flicker = false, series = false;
                         play.Watch = () =>
                         {
                             painting |= play.Lift.Omen.Change > 0f;
                             dark |= play.Lift.Omen.Dark;
                             spider |= play.Shift.Spider.Active;
+                            ceiling |= play.Shift.Odnoze.Active;
                             // Four stops in a row belong together.
                             series |= play.Shift.Spider.Active && SpiderDirector.Series(play.Shift.Spider.Kind);
                             cabin |= play.Shift.Scare.Active;
@@ -376,7 +452,7 @@ namespace Winda.Testy
                         };
                         play.Ride(patience);
                         play.Watch = () => { };
-                        int kinds = new[] { painting, dark, spider, cabin, flicker }.Count(seen => seen);
+                        int kinds = new[] { painting, dark, spider, ceiling, cabin, flicker }.Count(seen => seen);
                         if (kinds > 1) throw play.Fail("Dwa różne zdarzenia w jednym kursie.");
                         ++rides;
                         events += kinds;
@@ -414,6 +490,7 @@ namespace Winda.Testy
                 play.Watch = () =>
                 {
                     if (play.Shift.Spider.Active) scene = play.Shift.Spider.Kind.ToString();
+                    else if (play.Shift.Odnoze.Active) scene = play.Shift.Odnoze.Kind.ToString();
                     else if (play.Shift.Scare.Active) scene = play.Shift.Scare.Kind.ToString();
                 };
                 play.Until(() => play.Shift.Requesting, 60f, "prośba pasażera");
@@ -430,7 +507,7 @@ namespace Winda.Testy
             var play = new Player(project) { Step = 1f / 30f };
             play.Wait(.5f);
             var random = new System.Random(3);
-            foreach (var id in new[] { TestEvent.MarianRide, TestEvent.MirrorFlicker, TestEvent.DarkCorridor, TestEvent.ExtraPassenger, TestEvent.MirrorDelay, TestEvent.SpiderPassenger, TestEvent.SpiderScars })
+            foreach (var id in new[] { TestEvent.MarianRide, TestEvent.MirrorFlicker, TestEvent.DarkCorridor, TestEvent.ExtraPassenger, TestEvent.MirrorDelay, TestEvent.SpiderPassenger, TestEvent.SpiderScars, TestEvent.OdnozeRush })
             {
                 Start(play, id);
                 // The first two runs may build models that stay for the rest of the game.

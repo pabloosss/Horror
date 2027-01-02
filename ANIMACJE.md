@@ -1,6 +1,16 @@
-# Zmiennik — ruch pasażerów
+# Zmiennik — ruch pasażerów i potworów
 
 [Instrukcja gry](Horror/README.md) · [Dawne sceny i klipy w archiwum](https://github.com/pabloosss/Horror/blob/archiwum/eventy-windy/ANIMACJE.md)
+
+## Odnóże
+
+[Próby 87–89 i sterowanie](Horror/Zdarzenia.md#spotkania-z-odnóżem) · [Karta postaci](Horror/Postacie.md#odnóże)
+
+[OdnozePose](Horror/Assets/Code/Odnoze/OdnozePose.cs) prowadzi cztery chwyty po ścianach. Pozycja tułowia wzdłuż korytarza wyznacza kolejność ruchu. Podczas podparcia palce pozostają w miejscu, a łokieć dopasowuje się do przesunięcia barku. Dwanaście odcinków szyi łączy tułów z czaszką. Obie połówki szczęki rozchylają się osobno.
+
+[OdnozeEvent](Horror/Assets/Code/Odnoze/OdnozeEvent.cs) rozróżnia czas od początku spotkania i postęp ruchu. W próbie **89** obserwacja zatrzymuje podejście, ale żebra nadal poruszają się przy oddychaniu. W **Play** porównaj pierwszy chwyt po naciśnięciu **F** i po powrocie przez **R**. Na piętrze 2 sprawdź przejście pod tablicą, na 7 przed przewężeniem korytarza.
+
+Model powstaje w Unity przy pierwszym użyciu. Jedna siatka ma 11 917 wierzchołków, 22 692 trójkąty, 48 kości i jeden materiał. Kolejne spotkania korzystają z tego samego modelu. **Hotel → Sprawdź animacje szkieletowe** sprawdza wagi, podparcie dłoni, zasięg ataku i prześwit przy drzwiach, tablicy, przewężeniu oraz lampach na obu piętrach.
 
 ## Pająk · Naśladowca
 

@@ -265,7 +265,7 @@ namespace Winda
                         CanNod = station.CanAcknowledge, AtMirror = station.MirrorFocused,
                         Selected = selected, Leaving = shift.ExitBlend > 0f,
                         Fixed = gazing, Home = shift.Destination == shift.Passenger.Home,
-                        Busy = talking || spider || scare.Active || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
+                        Busy = talking || spider || shift.Odnoze.Active || scare.Active || alarm.Busy(t) || (beforeReminder && !PreviewingGesture) || shot >= 0f || shift.Lift.BrakeGrip > 0f ||
                                shift.Lift.State == LiftMotion.Phase.Opening ||
                                shift.Lift.State == LiftMotion.Phase.Closing ||
                                (moving && t - movedAt < 1.96f) || (sinceKey < 3.5f && astray) ||
@@ -330,13 +330,15 @@ namespace Winda
             }
             if (phase != Phase.Riding) pose.Walk(phase == Phase.Exiting, t, state);
             if (!replay) SpiderReaction(phase,t,ref pose,ref shot);
+            if (phase == Phase.Riding && shift.Odnoze.Active && !replay)
+                WatchCeiling(shift.Odnoze, station.OdnozePoint, ref pose);
             Dazzle = snap ? pose.weight * MarianCameraV2.Glare(shot) * Mathf.InverseLerp(.3f, .8f,
                 Vector3.Dot(viewer.forward, (real.Eyes.position - viewer.position).normalized)) : 0f;
             int trip = state.Trips;
             if (phase == Phase.Riding && scare.Active && !replay) React(shift, viewer, ref pose);
             else nearEyes = behind = default;
             bool precise = previous != phase || paused || PreviewingGesture || PreviewingVoice ||
-                MarianPanel.CustomReflection || spider || taken || scare.Active || flicker.Visible || shot >= 0f || shift.ExitBlend > 0f;
+                MarianPanel.CustomReflection || spider || taken || shift.Odnoze.Active || scare.Active || flicker.Visible || shot >= 0f || shift.ExitBlend > 0f;
             real.Sample(phase, t, shift.ExitBlend, viewer.position, pose, shot, trip, precise);
             if (delay) Delay(scare, t, viewer.position, pose, shot, trip, shift.ExitBlend);
             else historyCount = 0;

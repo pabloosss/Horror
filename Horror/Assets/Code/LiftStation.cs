@@ -85,6 +85,8 @@ namespace Winda
         CabinFlicker fixture;
         CabinScares effects;
         SpiderScene spider;
+        OdnozeScene odnoze;
+        internal Vector3 OdnozePoint => odnoze?.Point ?? Vector3.zero;
         internal TestEvent SpiderEvent => Shift?.Spider.Active == true ? Shift.Spider.Kind : TestEvent.None;
         internal bool SpiderPreview => Shift?.Spider.Preview == true;
         internal float SpiderTime => Shift?.Spider.Time ?? 0f;
@@ -170,6 +172,7 @@ namespace Winda
             else Debug.LogWarning("Korytarze działają bez zdarzeń. Sprawdź komponenty Corridor i BakedRoom na piętrach.", this);
             if (mirror) mirror.Visitor = halls?.Visitor;
             effects = new CabinScares(cabin, mirror, fixture, faces[3].transform);
+            odnoze = new OdnozeScene(cabin,fixture);
             spider = new SpiderScene(cabin,eyes,mirror,fixture,console.Spider,player ? player.transform : null);
             GameSettings.Load(eyes);
             menu = new GameMenu(eyes);
@@ -298,6 +301,12 @@ namespace Winda
                 ApplyPose();
                 spider.Warm(TestEvent);
             }
+            if (OdnozeEvent.Supports(TestEvent))
+            {
+                if (TestEvent == TestEvent.OdnozeBlind) console.Performance.EnsureMirror();
+                ApplyPose();
+                odnoze.Warm();
+            }
             card.Clear();
             log.Begin(Shift);
         }
@@ -335,6 +344,7 @@ namespace Winda
             if (TestEvent != TestEvent.None && TestEvent != TestEvent.MarianRide ||
                 MarianPanel.CustomReflection || marian?.PreviewingGesture == true) return Beat.Calm;
             var beats = halls != null ? Beat.Landing : Beat.Calm;
+            if (halls != null && OdnozeEvent.Floor(motion.Current)) beats |= Beat.Odnoze;
             if (Glass && CanFlicker()) beats |= Beat.Flicker;
             if (Shift.Marian?.Active == true) beats |= Beat.Spider | Beat.Cabin | Beat.Shock;
             return beats;
@@ -372,6 +382,7 @@ namespace Winda
         void Rewind()
         {
             title = null;
+            odnoze?.Stop();
             spider?.Stop();
             effects?.Reset();
             console.Performance.Restart();
@@ -508,8 +519,14 @@ namespace Winda
                 {
                     var possible = Possible();
                     Shift.Direct(possible);
+                    if (director.Wants(Beat.Odnoze)) odnoze.Warm();
                     if (possible != Beat.Calm) Report(director);
                 }
+                // Do not trigger the return lunge until the mirror camera move
+                // has brought the opening back into view.
+                bool facingDoor = focus < .17f && Mathf.Abs(yaw) <= 35f && Mathf.Abs(pitch) <= 32f;
+                Shift.Odnoze.Tick(Time.deltaTime, Shift, facingDoor);
+                odnoze.Tick(Time.deltaTime, Shift.Odnoze, motion.Current);
                 float limit = spider.DoorLimit;
                 spider.Tick(Time.deltaTime,Shift,TestEvent,director.Wants(Beat.Spider),lookingAtMirror,
                     !lookingAtMirror && Mathf.Abs(yaw + 24f) <= 29f && Mathf.Abs(pitch) <= 23f,
@@ -607,6 +624,7 @@ namespace Winda
         {
             console.Close();
             console.Performance.Reset();
+            odnoze?.Stop();
             spider?.Stop();
             effects?.Reset();
             Shift?.Scare.Reset();
@@ -621,6 +639,7 @@ namespace Winda
         }
         void OnDestroy()
         {
+            odnoze?.Dispose();
             spider?.Dispose();
             effects?.Dispose();
             if (mirror) mirror.Visitor = null;

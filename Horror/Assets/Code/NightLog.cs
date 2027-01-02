@@ -16,7 +16,10 @@ namespace Winda
         }
 
         readonly List<Entry> entries = new List<Entry>();
-        TestEvent kind, monster;
+        TestEvent kind, monster, ceiling;
+        int ceilingAt;
+        float ceilingSeen;
+        bool seenFar, seenClose;
         int started, floor = -1, met, pass;
         float seen, stared, alive, dark, sight, reached;
         bool visitor, taken;
@@ -28,7 +31,7 @@ namespace Winda
         public void Begin(NightShift shift)
         {
             entries.Clear();
-            kind = monster = TestEvent.None;
+            kind = monster = ceiling = TestEvent.None;
             seen = stared = alive = dark = sight = reached = 0f;
             visitor = taken = false;
             floor = -1;
@@ -50,6 +53,7 @@ namespace Winda
         {
             Cabin(shift, mirror, dt);
             Meeting(shift, spider, dt);
+            Ceiling(shift, dt);
             Landing(shift, omen, watching, dt);
             string line = shift.SmallTalk;
             if (line == null || line == story) return;
@@ -116,6 +120,39 @@ namespace Winda
             Add(shift.Minute, SpiderNotes.Return);
         }
 
+        // Looking away during Martwy punkt does not reveal what moved. The operator
+        // notices the change of distance only if he saw both ends of the approach.
+        void Ceiling(NightShift shift, float dt)
+        {
+            var encounter = shift.Odnoze;
+            if (encounter.Active)
+            {
+                if (!encounter.Watching || encounter.Progress < .08f || encounter.Progress > .90f) return;
+                if (ceiling == TestEvent.None)
+                {
+                    ceiling = encounter.Kind;
+                    ceilingAt = shift.Minute;
+                    ceilingSeen = 0f;
+                    seenFar = seenClose = false;
+                }
+                ceilingSeen += dt;
+                seenFar |= encounter.Progress <= OdnozeEvent.StopAt;
+                seenClose |= encounter.Progress >= OdnozeEvent.RevealAt && encounter.Progress <= .78f;
+                return;
+            }
+            if (ceiling == TestEvent.None) return;
+            if (ceilingSeen > .5f)
+            {
+                string first = Say(ceiling);
+                string later = !seenClose ? "" :
+                    ceiling == TestEvent.OdnozeCeiling ? " Opuściło łeb w moją stronę." :
+                    ceiling == TestEvent.OdnozeRush ? " Skoczyło pod same drzwi." :
+                    seenFar ? " Wystarczyło odwrócić wzrok i była tuż przy mnie." : "";
+                Add(ceilingAt, first + later, first);
+            }
+            ceiling = TestEvent.None;
+        }
+
         void Landing(NightShift shift, Omen omen, bool watching, float dt)
         {
             if (omen.Painting > 0f || omen.Dark)
@@ -155,6 +192,9 @@ namespace Winda
                 case TestEvent.BehindYou: return "Marian urwał w pół zdania. Patrzył na coś za moimi plecami.";
                 case TestEvent.MirrorDelay: return "Odbicie Mariana spóźniało się za jego ruchami.";
                 case TestEvent.RoguePanel: return "Przyciski zapalały się same, od zera do siódemki.";
+                case TestEvent.OdnozeCeiling: return "Coś trzymało się ścian tuż pod sufitem.";
+                case TestEvent.OdnozeRush: return "Coś czepiało się pazurami ścian korytarza.";
+                case TestEvent.OdnozeBlind: return "Pod sufitem wisiała biała czaszka.";
                 default: return null;
             }
         }

@@ -2,12 +2,12 @@
 
 [Start](../README.md) · [Katalog zdarzeń](Zdarzenia.md) · [Animacje i testy](../ANIMACJE.md) · [Źródła modeli](../Modele/README.md) · [Archiwum 01–23](Archiwum.md)
 
-**Domyślnie jeździ tylko Marian.** Podczas jego kursów można spotkać Negatyw, Gościa z ciemności i Pająka. **Pielęgniarka i Pająk są dwoma osobnymi potworami.** Ich wspólne sceny należą do archiwum.
+**Domyślnie jeździ tylko Marian.** Podczas jego kursów można spotkać Negatyw, Gościa z ciemności, Pająka i Odnóże. **Pielęgniarka i Pająk są dwoma osobnymi potworami.** Ich wspólne sceny należą do archiwum.
 
 | Dostępność | Postacie | Jak je znaleźć |
 | --- | --- | --- |
 | Domyślna zmiana | [Operator](#operator), [Marian](#marian) | **24** i próby z Marianem |
-| Obecne zdarzenia | [Negatyw](#negatyw), [Gość z ciemności](#gość-z-ciemności), [Pająk](#pająk) | **27**, **29 i 31**, **40 i 44–86** |
+| Obecne zdarzenia | [Negatyw](#negatyw), [Gość z ciemności](#gość-z-ciemności), [Pająk](#pająk), [Odnóże](#odnóże) | **27**, **29 i 31**, **40 i 44–86**, **87–89** |
 | Dodatkowi pasażerowie | [Helena](#helena), [Biznesmen](#biznesmen) | **00**, **25**, **26** |
 | Archiwalne odbicia | [Uśmiech](#uśmiech), [Demon biznesmena](#demon-biznesmena) | [Sceny lustrzane](Archiwum.md) |
 | Archiwalne potwory | [Pielęgniarka](#pielęgniarka), [Zmiennik](#zmiennik), [Nasłuchujący](#nasłuchujący), [Zszyty](#zszyty) | [Poprzednie spotkania](Archiwum.md) |
@@ -120,6 +120,16 @@ W **48** Pająk zastyga pod Twoim spojrzeniem. W **58** naśladuje Mariana, a w 
 **Do sprawdzenia w Play.** W **40** śledź dłonie na przejściu ze ściany na sufit. W **46** obserwuj chwyt obu skrzydeł, w **55** palce pod drzwiami, w **78** zmianę chodu, a w **85** powrót widoku po szarpnięciu. Po **81** powtórz próbę i sprawdź reset rys.
 
 [Wszystkie spotkania](Pajak.md#jak-wywołać-każde-spotkanie) · [Model](Assets/Resources/Monsters/Pajeczak.fbx) · [Szkielet](Assets/Code/Pajak/SpiderRig.cs) · [Zachowanie](Assets/Code/Pajak/SpiderDirector.cs) · [Dźwięki](Assets/Code/Pajak/SpiderAudio.cs)
+
+### Odnóże
+
+**Piętra 2 i 7 · [próby 87–89](Zdarzenia.md#spotkania-z-odnóżem).** Najpierw widać bladą czaszkę bez oczu. Nad nią biegnie długa, wygięta szyja. Czarny tułów z wystającymi żebrami trzyma się blisko sufitu. Cztery kończyny opierają się o ściany korytarza. Odnóże jest osobnym potworem i ma własny szkielet.
+
+**Ruch i dźwięk.** Każda dłoń ma własne źródło dźwięku w miejscu chwytu. Wdech i trzask rozchylających się zębów słychać tam, gdzie jest czaszka. Przy szybkim skoku i odwrocie położenie źródła zmienia się razem z głową.
+
+**Do sprawdzenia w Play.** W **87** obserwuj podparcie palców. W **88** przerwij skok przez **Backspace** i posłuchaj, czy dźwięk ucichł. W **89** porównaj odległość od drzwi przed spojrzeniem w lustro i po powrocie.
+
+[Model](Assets/Code/Odnoze/OdnozeModel.cs) · [Ruch](Assets/Code/Odnoze/OdnozePose.cs) · [Przebieg spotkań](Assets/Code/Odnoze/OdnozeEvent.cs) · [Dźwięki](Assets/Code/Odnoze/OdnozeAudio.cs)
 
 ## Operator
 

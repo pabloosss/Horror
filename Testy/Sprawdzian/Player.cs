@@ -133,7 +133,7 @@ namespace Winda.Testy
             if (Shift != null && motion.State == Phase.Moving && motion.DoorOpen > 0f) throw Fail("Winda jedzie z otwartymi drzwiami.");
             // One image for the reflection and one for its smooth edges.
             if (RenderTexture.Borrowed > 2) throw Fail("Lustro nie oddaje obrazów.");
-            bool busy = Shift == null || Lift.AdminOpen || Shift.Flicker.Visible || Shift.Scare.Active || Shift.Spider.Active || Lift.Omen.Dark;
+            bool busy = Shift == null || Lift.AdminOpen || Shift.Flicker.Visible || Shift.Scare.Active || Shift.Spider.Active || Shift.Odnoze.Active || Lift.Omen.Dark;
             quiet = busy ? 0f : quiet + Step;
             if (quiet > 1f && Shader.Global.TryGetValue(Dim, out var dim) && (float)dim > 0f) throw Fail("Światło w kabinie nie wróciło.");
         }

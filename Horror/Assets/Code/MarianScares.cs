@@ -15,6 +15,28 @@ namespace Winda
             historyCount = 0;
         }
 
+        // Follow the skull over the shoulder. In Martwy punkt he keeps breathing
+        // while the creature holds its position. He recoils only when the jaws open.
+        void WatchCeiling(OdnozeEvent encounter, Vector3 head, ref Gesture pose)
+        {
+            float p = encounter.Progress;
+            float notice = Pulse(p, .06f, .22f, .79f, 1f);
+            float flinch = encounter.Kind == TestEvent.OdnozeRush ? Pulse(p, .54f, .61f, .65f, .79f) :
+                encounter.Kind == TestEvent.OdnozeBlind ? Pulse(p, OdnozeEvent.RevealAt, .665f, .71f, .83f) : 0f;
+            pose.rest *= 1f - notice;
+            pose.mirrorLook *= 1f - notice;
+            pose.keyLook *= 1f - notice;
+            pose.Frighten(new MarianAlarm.Fright
+            {
+                back = notice * (1f - .42f * flinch),
+                fear = Mathf.Max(.64f * notice, flinch),
+                jolt = flinch,
+                relief = Pulse(p, .79f, .89f, .92f, 1f)
+            }, head, Further(cabin.InverseTransformPoint(head)), encounter.Time);
+            pose.blink = Mathf.Max(pose.blink, flinch);
+            pose.lean.z += 4f * flinch;
+        }
+
         void React(NightShift shift, Transform viewer, ref Gesture pose)
         {
             var scare = shift.Scare;

@@ -8,6 +8,10 @@ Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma w�
 
 [Skrypty i kolejność pracy](Korytarze/README.md). Osiem pięter, wnętrze windy, tapety, obrazy i światło powstają z kodu w Pythonie i Blenderze. Gotowe pliki trafiają do [Horror/Assets/Korytarze](../Horror/Assets/Korytarze).
 
+## Odnóże
+
+Gra buduje [model Odnóża](../Horror/Assets/Code/Odnoze/OdnozeModel.cs) bezpośrednio w Unity. Kształt kończyn i sterowanie chwytami zależą od wymiarów korytarza. [Opis ruchu](../ANIMACJE.md#odnóże) · [Próby 87–89](../Horror/Zdarzenia.md#spotkania-z-odnóżem)
+
 ## Marian i Negatyw
 
 **V2 używana w grze** · [Projekt Blendera](Meshy/MarianV2/MarianV2.blend) · [Podgląd](Meshy/MarianV2/Podglad.jpg) · [Źródłowy FBX](Meshy/MarianV2/Zrodlo.fbx) · [Sylwetka](Meshy/MarianV2/Sylwetka.png) · [Portret](Meshy/MarianV2/Portret.png) · [Edycja, eksport i testy](../Horror/MarianV2.md)

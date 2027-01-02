@@ -4,21 +4,22 @@
 
 **Horror psychologiczny w Unity 6** · Nocna zmiana w polskim hotelu lat 90. Obsługujesz windę. Marian prosi na drugie piętro. Zanim zamkniesz drzwi, sprawdź, czy jego odbicie też czeka na odjazd.
 
-[Uruchom grę](#uruchom-grę) · [Katalog zdarzeń](Horror/Zdarzenia.md) · [Postacie](Horror/Postacie.md) · [Pająk V2](Horror/Pajak.md) · [Zmiany i plany](Horror/Rozwoj.md)
+[Uruchom grę](#uruchom-grę) · [Katalog zdarzeń](Horror/Zdarzenia.md) · [Postacie](Horror/Postacie.md) · [Pająk V2](Horror/Pajak.md) · [Odnóże](Horror/Postacie.md#odnóże) · [Zmiany i plany](Horror/Rozwoj.md)
 
 ## Co sprawdzić w obecnej wersji
 
-**55 zdarzeń**, w tym **44 spotkania z Pająkiem**. Domyślnie jeździ tylko Marian. Jego trasa to **0 → 2 → 7 → 2 → 0**. Pod **K** masz też osobną próbę całej trasy, czyli łącznie **56 pozycji**. Z całą obsadą masz **59 pozycji**.
+**58 zdarzeń**, w tym **44 spotkania z Pająkiem** i **3 z Odnóżem**. Domyślnie jeździ tylko Marian. Jego trasa to **0 → 2 → 7 → 2 → 0**. Pod **K** masz też osobną próbę całej trasy, czyli łącznie **59 pozycji**. Z całą obsadą masz **62 pozycje**.
 
 | Chcę zobaczyć | Wybieram pod K | W trakcie gry |
 | --- | --- | --- |
+| [Jak Odnóże zbliża się poza polem widzenia](Horror/Zdarzenia.md#spotkania-z-odnóżem) | **89** Martwy punkt | Kiedy zastygnie, naciśnij **F**. Po 4 sekundach wróć do drzwi przez **R**. |
 | [Przemianę Mariana](Horror/Zdarzenia.md#27-migotanie-światła) | **27** Migotanie światła | Wybierz **2**, naciśnij **F** i obserwuj twarz w lustrze. |
 | [Jak Pająk naśladuje pasażera](Horror/Pajak.md) | **58** Naśladowca | Poczekaj z odjazdem. Najpierw poruszy się Marian. |
 | [Jak Pająk naśladuje mnie](Horror/Pajak.md#nowe-spotkania) | **77** Żywe lustro | Przytrzymaj **PPM**. Przekręć głowę i przytaknij. |
 | [Co zostaje po potworze](Horror/Pajak.md#nowe-spotkania) | **81** Ślady pazurów | Patrz na lewą ścianę. Obejrzyj rysy po jego odejściu. |
 | [Polowanie przez cztery kursy](Horror/Pajak.md#polowanie) | **86** Polowanie | Poczekaj na każdym postoju. Zmieniaj stronę, którą obserwujesz. |
 
-**Wszystkie nowości** znajdziesz przez **K → Wszystkie próby → Wszyscy → Nowe 75–86**. Na liście **Tab** zmienia postać, **Spacja** rodzaj sceny, a **Enter** ją uruchamia. W grze **Backspace** powtarza próbę. Żeby wrócić do zwykłej zmiany, ustaw **Wszyscy → Wszystkie** i wybierz **24** przy samym Marianie albo **00** przy innym składzie.
+**K → Wszystkie próby → Odnóże** otwiera [próby 87–89](Horror/Zdarzenia.md#spotkania-z-odnóżem). Filtr **Nowe 75–86** dotyczy Pająka. Na liście **Tab** zmienia postać, **Spacja** rodzaj sceny, a **Enter** ją uruchamia. W grze **Backspace** powtarza próbę. Żeby wrócić do zwykłej zmiany, ustaw **Wszyscy → Wszystkie** i wybierz **24** przy samym Marianie albo **00** przy innym składzie.
 
 ## Uruchom grę
 
@@ -48,7 +49,7 @@ git sparse-checkout set Horror
 | Obszar | Gdzie zajrzeć |
 | --- | --- |
 | Scena i rozgrywka | [Instrukcja gry](Horror/README.md) · [Winda.unity](Horror/Assets/Scenes/Winda.unity) · [Kod gry](Horror/Assets/Code) |
-| Katalog prób | [Kursy gości, kabina i korytarze](Horror/Zdarzenia.md) · [Pająk 40 i 44–86](Horror/Pajak.md) · [Dawne próby 01–23](Horror/Archiwum.md) |
+| Katalog prób | [Kursy gości, kabina i korytarze](Horror/Zdarzenia.md) · [Pająk 40 i 44–86](Horror/Pajak.md) · [Odnóże 87–89](Horror/Zdarzenia.md#spotkania-z-odnóżem) · [Dawne próby 01–23](Horror/Archiwum.md) |
 | Pasażerowie i potwory | [Karty postaci](Horror/Postacie.md) · [Marian i kwestie do nagrania](Horror/Marian.md) · [Gesty i pamięć](Horror/MarianV3.md) |
 | Ruch i grafika | [Animacje](ANIMACJE.md) · [Modele źródłowe](Modele/README.md) · [Generator korytarzy](Modele/Korytarze/README.md) |
 | Prace nad grą | [Historia i kolejne testy](Horror/Rozwoj.md) · [Mapa kodu i zasady zmian](AGENTS.md) · [Jak dodać pasażera](Horror/Postacie.md#nowy-pasażer) · [Kod Pająka](Horror/Assets/Code/Pajak) |

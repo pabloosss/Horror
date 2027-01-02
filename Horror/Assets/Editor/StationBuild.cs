@@ -102,7 +102,7 @@ namespace Winda
                     if (!shader || ShaderUtil.ShaderHasError(shader))
                         throw new InvalidOperationException("Sprawdź shader korytarzy " + name + ".");
                 }
-                foreach (string name in new[] { "Korytarz/Zjawa", "Menu/Jasnosc", "Monsters/PajeczakSkora" })
+                foreach (string name in new[] { "Korytarz/Zjawa", "Menu/Jasnosc", "Monsters/PajeczakSkora", "Monsters/Odnoze" })
                 {
                     var shader = Resources.Load<Shader>(name);
                     if (!shader || ShaderUtil.ShaderHasError(shader))

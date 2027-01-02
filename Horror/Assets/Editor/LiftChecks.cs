@@ -358,11 +358,13 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź scenariusze panelu testowego")]
         public static void CheckTestPlans()
         {
-            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count + SpiderDirector.Count ||
-                (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29)
+            if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count + SpiderDirector.Count + OdnozeEvent.Count ||
+                (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29 ||
+                (int)TestEvent.OdnozeCeiling != 87 || (int)TestEvent.OdnozeRush != 88 || (int)TestEvent.OdnozeBlind != 89)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
             CheckSpider();
+            CheckOdnoze();
             // Keep validating every route, even when the station only offers Marian.
             foreach (int fps in new[] { 24, 60, 144 })
             {
@@ -560,12 +562,63 @@ namespace Winda
         [MenuItem("Hotel/Sprawdź pasażerów i zapiski")]
         public static void CheckCast() => CastChecks.Run();
 
+        [MenuItem("Hotel/Sprawdź spotkania z Odnóżem")]
+        public static void CheckOdnoze()
+        {
+            foreach (int fps in new[] { 24, 60, 144 })
+            foreach (var id in new[] { TestEvent.OdnozeCeiling, TestEvent.OdnozeRush, TestEvent.OdnozeBlind })
+            foreach (bool escape in new[] { true, false })
+            {
+                void Check(bool ok)
+                {
+                    if (!ok) throw new InvalidOperationException($"Próba {(int)id}, {fps} FPS, odjazd w trakcie spotkania {escape}.");
+                }
+                float dt = 1f / fps;
+                var lift = new LiftMotion(Count, Spacing, 1f, 2f);
+                var night = TestPlan.Begin(id, lift);
+                Check(!SpiderDirector.Supports(id) && OdnozeEvent.Supports(id));
+                Check(lift.Current == 2 && night.Destination == 0);
+                var encounter = night.Odnoze;
+                bool seen = false, ended = false, frozen = false, near = false, released = false;
+                float waited = 0f;
+                for (int i = 0; i < fps * 75 && night.Completed == 0; ++i)
+                {
+                    lift.Tick(dt);
+                    night.Tick(dt);
+                    if (night.NeedsDirection) night.Direct(Beat.Calm);
+                    if (night.Requesting) waited += dt;
+                    bool watching = waited < 3.6f || waited > 7.6f;
+                    encounter.Tick(dt, night, watching);
+                    if (encounter.Active)
+                    {
+                        Check(!ended && encounter.Kind == id && night.Requesting && !night.WrongStop);
+                        seen = true;
+                        if (id == TestEvent.OdnozeBlind)
+                        {
+                            if (waited > 3f && waited < 3.5f) { Check(encounter.Progress == OdnozeEvent.StopAt); frozen = true; }
+                            if (waited > 7f && waited < 7.5f) { Check(encounter.Progress == OdnozeEvent.RevealAt); near = true; }
+                            released |= encounter.Progress > OdnozeEvent.RevealAt;
+                        }
+                    }
+                    else if (seen) ended = true;
+                    if (night.Requesting && (night.WrongStop || (escape ? encounter.Progress > .18f : ended)))
+                    {
+                        Check(night.Select(escape && !night.WrongStop ? 1 : 0));
+                        Check(!encounter.Active);
+                    }
+                }
+                Check(seen && ended && night.Completed == 1 && lift.Current == 0 && night.Mistakes == (escape ? 1 : 0));
+                if (!escape && id == TestEvent.OdnozeBlind) Check(frozen && near && released);
+            }
+            Debug.Log("Sprawdzono spotkania z Odnóżem, zmianę kierunku patrzenia i wcześniejszy odjazd przy 24, 60 i 144 FPS.");
+        }
+
         // How the director divides the night between calm and fear, for a quick and a slow operator.
         // The landings need the scene, so here only their clock runs, see HallEvents.
         [MenuItem("Hotel/Sprawdź tempo straszenia")]
         public static void CheckPacing()
         {
-            var kinds = new int[7];
+            var kinds = new int[Index(Beat.Odnoze) + 1];
             foreach (float stay in new[] { .6f, 1.5f, 3f, 6f, 12f })
             {
                 int rides = 0, events = 0;
@@ -579,7 +632,7 @@ namespace Winda
                 if (share < .38f || share > .56f)
                     throw new InvalidOperationException($"Reżyser straszy w {share:P0} kursów, gdy operator czeka {stay} s.");
             }
-            foreach (Beat beat in new[] { Beat.Painting, Beat.DarkHall, Beat.Spider, Beat.Flicker, Beat.Cabin, Beat.Shock })
+            foreach (Beat beat in new[] { Beat.Painting, Beat.DarkHall, Beat.Spider, Beat.Flicker, Beat.Cabin, Beat.Shock, Beat.Odnoze })
                 if (kinds[Index(beat)] < 60) throw new InvalidOperationException($"Reżyser prawie nie wybiera zdarzenia {beat}.");
 
             for (int seed = 0; seed < 40; ++seed)
@@ -598,7 +651,7 @@ namespace Winda
             Debug.Log("Sprawdzono spokojny początek, przerwy, liczbę zdarzeń z rzędu i udział wszystkich rodzajów straszenia.");
         }
 
-        const Beat Everything = Beat.Landing | Beat.Journey | Beat.Spider;
+        const Beat Everything = Beat.Landing | Beat.Journey | Beat.Spider | Beat.Odnoze;
 
         static int Index(Beat beat)
         {
@@ -618,6 +671,8 @@ namespace Winda
             var luck = new System.Random(seed);
             string story = "";
             int calm = 0, row = 0, events = 0, rest = 0;
+            int ceilingTrip = -6;
+            TestEvent lastCeiling = TestEvent.None;
             void Check(bool ok, string what)
             {
                 if (!ok) throw new InvalidOperationException($"Reżyser, noc {seed}, kurs {night.Completed + 1}, postój {stay} s. {what} Przebieg: {story}");
@@ -632,7 +687,8 @@ namespace Winda
                 {
                     lift.Tick(dt);
                     night.Tick(dt);
-                    var here = night.Passenger.Id == GuestId.Marian ? possible : possible & Beat.Landing;
+                    var here = night.Passenger.Id == GuestId.Marian ? possible : possible & (Beat.Landing | Beat.Odnoze);
+                    if (!OdnozeEvent.Floor(lift.Current)) here &= ~Beat.Odnoze;
                     if (night.NeedsDirection)
                     {
                         pursued = night.Spider.Pursuing;
@@ -640,6 +696,20 @@ namespace Winda
                         Check(night.Director.Trip == trip && !director.Played, "Reżyser nie zaczął kursu od nowa.");
                     }
                     night.Spider.Tick(dt, night, TestEvent.None, director.Wants(Beat.Spider), true, false, true, false, true, 0f, 0f, null);
+                    night.Odnoze.Tick(dt, night, asked < 2f || asked > 6f);
+                    if (night.Odnoze.Active)
+                    {
+                        Check(director.Wants(Beat.Odnoze) && OdnozeEvent.Floor(lift.Current), "Odnóże bez zgody reżysera albo na niewłaściwym piętrze.");
+                        Check(!night.Spider.Active && !night.Scare.Active && !night.Flicker.Planned && !begun, "Odnóże i inne zdarzenie naraz.");
+                        if (ceilingTrip != trip)
+                        {
+                            Check(night.Minute >= 60 && trip - ceilingTrip >= 6, "Odnóże przyszło za wcześnie.");
+                            Check(lastCeiling != night.Odnoze.Kind, "Dwa takie same spotkania z Odnóżem.");
+                            lastCeiling = night.Odnoze.Kind;
+                            ceilingTrip = trip;
+                        }
+                        strong |= night.Odnoze.Attacked;
+                    }
                     if (director.Landing != Beat.Calm && lift.DoorOpen > 0f)
                     {
                         if (night.Requesting && !begun && (wait += dt) > delay * director.Patience)

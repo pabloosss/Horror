@@ -2,13 +2,13 @@ using System;
 
 namespace Winda
 {
-    // What may happen on one ride. Painting, DarkHall and Spider begin at an open door, the others
+    // What may happen on one ride. Painting, DarkHall, Odnoze and Spider begin at an open door, the others
     // between the floors. Shock is the strong part of the cabin events, see RideScares.Major.
     [Flags]
     public enum Beat
     {
         Calm = 0, Painting = 1, DarkHall = 2, Spider = 4, Flicker = 8, Cabin = 16, Shock = 32,
-        Landing = Painting | DarkHall, Journey = Flicker | Cabin | Shock
+        Odnoze = 64, Landing = Painting | DarkHall, Journey = Flicker | Cabin | Shock
     }
 
     // The only place that decides when the night frightens and when it lets go. It speaks once per
@@ -43,7 +43,8 @@ namespace Winda
             new Rule(Beat.Cabin,    2.0f, 1.6f,  0, 2, 0),
             new Rule(Beat.Spider,   2.2f, 3.6f, 30, 3, 1),
             new Rule(Beat.DarkHall, 0.8f, 1.6f, 60, 6, 2),
-            new Rule(Beat.Shock,    0.8f, 2.0f, 90, 4, 2)
+            new Rule(Beat.Shock,    0.8f, 2.0f, 90, 4, 2),
+            new Rule(Beat.Odnoze,   1.1f, 2.0f, 60, 6, 1)
         };
         // Chance of an event after 0, 1, 2 and 3 calm rides, at 22:00 and at 4:00. After three it is certain.
         static readonly float[] Evening = { .2f, .6f, .8f, 1f }, Dawn = { .5f, .8f, .95f, 1f };
@@ -131,7 +132,7 @@ namespace Winda
             int since = Trip - seen[i];
             if ((possible & rule.Beat) == 0 || minute < rule.From || since < rule.Gap) return 0f;
             float weight = (rule.Early + (rule.Late - rule.Early) * Late) * Math.Min(3f, (float)since / rule.Gap);
-            return (rule.Beat & Beat.Landing) != 0 ? weight * Math.Min(1f, pace / 3f) : weight;
+            return (rule.Beat & (Beat.Landing | Beat.Odnoze)) != 0 ? weight * Math.Min(1f, pace / 3f) : weight;
         }
 
         float Sum(Beat possible)
@@ -185,6 +186,7 @@ namespace Winda
                 case Beat.Painting: return "żywy obraz";
                 case Beat.DarkHall: return "gasnący korytarz";
                 case Beat.Spider: return "Pająk";
+                case Beat.Odnoze: return "Odnóże";
                 case Beat.Flicker: return "migotanie światła";
                 case Beat.Cabin: return "zdarzenie w kabinie";
                 case Beat.Shock: return "mocne zdarzenie w kabinie";

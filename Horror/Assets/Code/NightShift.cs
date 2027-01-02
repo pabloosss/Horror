@@ -23,10 +23,12 @@ namespace Winda
         string marianRequest, marianCorrection, marianThanks, conversation;
 
         public LiftMotion Lift => lift;
-        // The director decides when to frighten, the three below carry it out.
+        internal TestEvent Trial => trial;
+        // The director decides when to frighten, the individual scenes carry it out.
         public ScareDirector Director { get; }
         public MirrorFlicker Flicker { get; }
         public SpiderDirector Spider { get; }
+        public OdnozeEvent Odnoze { get; }
         public RideScares Scare { get; }
         public int Destination { get; private set; }
         public int Completed { get; private set; }
@@ -36,7 +38,7 @@ namespace Winda
         // The clock of the guest who rides now and the clock of any other, null when he stays in his room.
         public GuestCue PassengerCue => cues[Passenger.Id];
         public GuestCue Cue(GuestId id) => cues.TryGetValue(id, out var cue) ? cue : null;
-        // The monsters and the scares know only Marian.
+        // The spider and cabin scares know only Marian.
         public GuestCue Marian => Cue(GuestId.Marian);
         public MarianState MarianState { get; }
         // He has called the lift and stands at the opening door.
@@ -115,6 +117,7 @@ namespace Winda
             Flicker = new MirrorFlicker(Director.Fork());
             Spider = new SpiderDirector(Director.Fork());
             Scare = new RideScares(Director.Fork());
+            Odnoze = new OdnozeEvent(Director.Fork());
             roster = new PassengerRoster(guests);
             if (lift.Count < 2) throw new ArgumentException("Potrzebne są co najmniej dwa piętra.");
             this.lift = lift;
@@ -173,6 +176,7 @@ namespace Winda
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
             Spider.Selected(this,floor,requestTime);
+            Odnoze.Depart();
             if (wrong) ++Mistakes;
             else
             {
@@ -233,7 +237,7 @@ namespace Winda
                 case Stage.Riding:
                     // A manually requested rehearsal should not trigger a late
                     // reminder while the hands are busy. Let any current line finish.
-                    if (Requesting && (!Spider.Active || Speaking) && (!previewGesture || !Photographer || Speaking || WaitingReminder))
+                    if (Requesting && (!(Spider.Active || Odnoze.Active) || Speaking) && (!previewGesture || !Photographer || Speaking || WaitingReminder))
                         requestTime += dt;
                     if (conversation != null && lift.State == Door.Moving) travelTime += dt;
                     if (cue.State == Phase.Exiting) Enter(Stage.Exiting);

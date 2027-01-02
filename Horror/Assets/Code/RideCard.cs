@@ -45,7 +45,7 @@ namespace Winda
             // With the doors open the floor stays readable, because leaving is one of the ways out.
             var scare = shift.Scare;
             var spider = shift.Spider;
-            bool strange = scare.Active || spider.Active, shared = spider.Active && spider.Kind == TestEvent.SpiderPassenger && !spider.Preview;
+            bool strange = scare.Active || spider.Active || shift.Odnoze.Active, shared = spider.Active && spider.Kind == TestEvent.SpiderPassenger && !spider.Preview;
             bool wrong = scare.Is(TestEvent.Basement) || scare.Is(TestEvent.RoguePanel) || shared;
             float goal = !GameSettings.RideCard || mirror ? 0f : wrong ? 1f :
                 strange ? (shift.Requesting ? .82f : .22f) : ridden > 3.2f ? .58f : 1f;

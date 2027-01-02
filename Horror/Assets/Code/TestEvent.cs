@@ -20,7 +20,8 @@ namespace Winda
         SpiderThreshold = 75, SpiderTrail = 76, SpiderEcho = 77,
         SpiderLimp = 78, SpiderHide = 79, SpiderEavesdrop = 80,
         SpiderScars = 81, SpiderInverted = 82, SpiderFlee = 83,
-        SpiderBackwards = 84, SpiderPull = 85, SpiderHunt = 86
+        SpiderBackwards = 84, SpiderPull = 85, SpiderHunt = 86,
+        OdnozeCeiling = 87, OdnozeRush = 88, OdnozeBlind = 89
     }
 
     public static class TestPlan
@@ -34,7 +35,7 @@ namespace Winda
 
         // Events that need only Marian in the lift.
         static bool WithMarian(TestEvent id) =>
-            SpiderDirector.Supports(id) || RideScares.Supports(id) || id == TestEvent.MirrorFlicker || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
+            OdnozeEvent.Supports(id) || SpiderDirector.Supports(id) || RideScares.Supports(id) || id == TestEvent.MirrorFlicker || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
 
         // `comes` tells whether the guest has a model and can walk into the lift. `seed` changes the details
         // of the event, never the guests or their lines.
@@ -48,7 +49,7 @@ namespace Winda
                         new NightShift(lift, new Random((int)id), guest.Id == GuestId.Marian ? TestEvent.None : id, new[] { guest.Id }, seed);
             if (!WithMarian(id) || !Comes(GuestId.Marian)) return null;
             // The wall and room scenes use the landing on the second floor.
-            if (SpiderDirector.Rooms(id) && lift.Count > 2 && lift.Current != 2) lift.StartAt(2);
+            if ((SpiderDirector.Rooms(id) || OdnozeEvent.Supports(id)) && lift.Count > 2 && lift.Current != 2) lift.StartAt(2);
             // The landing events need open doors and a series needs several stops, so Marian rides his whole schedule.
             bool whole = SpiderDirector.Series(id) || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor;
             return new NightShift(lift, new Random((int)id), whole ? TestEvent.None : id, new[] { GuestId.Marian }, seed);
