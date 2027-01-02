@@ -303,7 +303,8 @@ namespace Winda
             }
             if (OdnozeEvent.Supports(TestEvent))
             {
-                if (TestEvent == TestEvent.OdnozeBlind) console.Performance.EnsureMirror();
+                if (TestEvent == TestEvent.OdnozeBlind || TestEvent == TestEvent.OdnozeMirror)
+                    console.Performance.EnsureMirror();
                 ApplyPose();
                 odnoze.Warm();
             }
@@ -525,8 +526,8 @@ namespace Winda
                 // Do not trigger the return lunge until the mirror camera move
                 // has brought the opening back into view.
                 bool facingDoor = focus < .17f && Mathf.Abs(yaw) <= 35f && Mathf.Abs(pitch) <= 32f;
-                Shift.Odnoze.Tick(Time.deltaTime, Shift, facingDoor);
-                odnoze.Tick(Time.deltaTime, Shift.Odnoze, motion.Current);
+                Shift.Odnoze.Tick(Time.deltaTime, Shift, facingDoor, Glass, MirrorFocused);
+                odnoze.Tick(Time.deltaTime, Shift.Odnoze, motion.DoorOpen, yaw, pitch, focus);
                 float limit = spider.DoorLimit;
                 spider.Tick(Time.deltaTime,Shift,TestEvent,director.Wants(Beat.Spider),lookingAtMirror,
                     !lookingAtMirror && Mathf.Abs(yaw + 24f) <= 29f && Mathf.Abs(pitch) <= 23f,

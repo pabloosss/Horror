@@ -54,8 +54,30 @@ namespace Winda
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
         }
 
-        public void Show(OdnozePose pose)
+        // The same mesh and hand contacts are reused in the reflected cabin.
+        // Mirroring is handled by CabinMirror's camera, not negative bone scales.
+        internal const float CabinScale = .76f;
+        internal static readonly Vector3 CabinMount = new Vector3(1.54f,.49f,-.05f);
+        internal static readonly Quaternion ToMirror = Quaternion.Euler(0,-90,0);
+        bool inGlass;
+
+        public Vector3 World(Vector3 point) => root.transform.TransformPoint(point);
+
+        public void Show(OdnozePose pose, bool glass)
         {
+            if (inGlass != glass)
+            {
+                inGlass = glass;
+                root.layer = glass ? CabinMirror.ReflectionOnly : 0;
+                root.transform.SetLocalPositionAndRotation(glass ? CabinMount : OdnozeScene.Origin,
+                    glass ? ToMirror : Quaternion.identity);
+                root.transform.localScale = Vector3.one*(glass ? CabinScale : 1);
+            }
+            if (pose.Opacity <= 0)
+            {
+                if (root.activeSelf) root.SetActive(false);
+                return;
+            }
             for (int i=0;i<Count;++i)
             {
                 var joint=bones[i];

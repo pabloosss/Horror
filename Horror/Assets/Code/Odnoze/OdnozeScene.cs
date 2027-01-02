@@ -12,6 +12,7 @@ namespace Winda
         OdnozeRig rig;
         OdnozeAudio audio;
         bool playing, dimmed;
+        float lookX, lookY;
         public Vector3 Point { get; private set; }
 
         public OdnozeScene(Transform cabin, CabinFlicker lamp)
@@ -26,7 +27,7 @@ namespace Winda
             if (audio==null) audio=new OdnozeAudio(cabin);
         }
 
-        public void Tick(float dt, OdnozeEvent encounter, int floor)
+        public void Tick(float dt, OdnozeEvent encounter, float opening, float yaw, float pitch, float focus)
         {
             if (!encounter.Active)
             {
@@ -36,9 +37,18 @@ namespace Winda
             if (dt<=0) return;
             Warm();
             float p=encounter.Progress;
-            pose.Sample(encounter.Kind,p,encounter.Time,floor,encounter.Watching);
-            rig.Show(pose);
-            Vector3 head=cabin.TransformPoint(Origin+pose.Head);
+            if (encounter.Kind == TestEvent.OdnozeWatcher)
+            {
+                // A short delay separates the operator's turn and the answering
+                // tilt. Saturate before the yaw wraps when looking behind.
+                float catchUp = 1-Mathf.Exp(-11*dt);
+                float horizontal = Mathf.Lerp(yaw,49,focus);
+                lookX = Mathf.Lerp(lookX,Mathf.Clamp(horizontal/40,-1,1),catchUp);
+                lookY = Mathf.Lerp(lookY,Mathf.Clamp(pitch/32,-1,1),catchUp);
+            }
+            pose.Sample(encounter.Kind,p,encounter.Time,encounter.Landing,encounter.Watching,lookX,lookY,opening);
+            rig.Show(pose,encounter.Kind == TestEvent.OdnozeMirror);
+            Vector3 head=rig.World(pose.Head);
             float speed=playing ? (head-Point).magnitude/dt : 0f;
             Point=head;
             int step=-1;
@@ -48,8 +58,8 @@ namespace Winda
                 airborne[i]=pose.Lift[i]>.01f;
             }
             Vector3 contact=step<0 ? head :
-                cabin.TransformPoint(Origin+pose.Place[OdnozePose.Arm+step*OdnozePose.HandBones+2]);
-            audio.Tick(dt,head,pose.Jaw,speed,step,contact,pose.Strike,pose.Retreat);
+                rig.World(pose.Place[OdnozePose.Arm+step*OdnozePose.HandBones+2]);
+            audio.Tick(dt,head,pose.Jaw,speed,step,contact,pose.Strike,pose.Retreat,encounter.Kind,p);
             // One fall and recovery of light before the lunge. The reflection
             // sees the same dimmer. No change at all in reduced-flicker mode.
             bool dark=encounter.Kind==TestEvent.OdnozeRush && p>.35f && p<.606f && !GameSettings.CalmFlicker;
@@ -70,6 +80,7 @@ namespace Winda
             audio?.Stop();
             Point=Vector3.zero;
             playing=dimmed=false;
+            lookX=lookY=0;
             for (int i=0;i<4;++i) airborne[i]=false;
         }
 

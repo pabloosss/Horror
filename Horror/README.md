@@ -36,9 +36,9 @@ O tym, czy w kursie coś się wydarzy, decyduje jedno miejsce: [ScareDirector](A
 - **Spokojny początek** · W pierwszym kursie nic się nie dzieje.
 - **Równe tempo** · Z samym Marianem coś dzieje się w mniej więcej czterech kursach na dziesięć, niezależnie od tego, jak szybko wybierasz piętro.
 - **Bez serii i bez nudy** · Zdarzają się najwyżej dwa straszne kursy z rzędu i najwyżej trzy spokojne. Wyjątkiem są spotkania **63** i **86**, które zajmują cztery postoje.
-- **Jedno zdarzenie na kurs** · Jeśli odjedziesz z Marianem, zanim na postoju coś się zacznie, reżyser przenosi zdarzenie do jazdy.
+- **Jedno zdarzenie na kurs** · Jeśli odjedziesz z Marianem, zanim na postoju coś się zacznie, reżyser może przenieść zdarzenie do jazdy. W 91 i 94 odjazd jest częścią spotkania.
 - **Im później, tym gorzej** · Pająk może przyjść od 22:30. Od 23:00 może zgasnąć światło w korytarzu. Od tej samej godziny na piętrach 2 i 7 można spotkać [Odnóże](Postacie.md#odnóże). Najmocniejsze zdarzenia w kabinie (31, 32 i 34) są możliwe od 23:30. Po mocnym zdarzeniu następują dwa spokojne kursy.
-- **Inni goście** · Przy Helenie i biznesmenie działają tylko obrazy i gasnący korytarz, więc straszy trochę rzadziej.
+- **Inni goście** · Na trasach Heleny i biznesmena mogą poruszyć się obrazy lub zgasnąć lampy w korytarzu. Spośród obecnych gości tylko Marian odwiedza piętra 2 i 7.
 
 Tempo ustawisz w Inspektorze komponentu `LiftStation`. **Scares** równe 0 wyłącza zdarzenia, 1 to zwykła noc, a przy 2 straszna jest około połowa kursów. Wagi, godziny i przerwy poszczególnych zdarzeń są w tabeli `Rules` w `ScareDirector`.
 
@@ -84,7 +84,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 
 **[K → Pająk](Pajak.md)** otwiera 44 spotkania, 54 animacje, 16 efektów dźwiękowych i podgląd zachowania. Wejście do tego panelu znajdziesz u Mariana oraz w widoku wszystkich prób.
 
-**Wszystkie próby** mają dwie grupy filtrów. **Tab** zmienia postać, **Spacja** typ, a **← →** stronę. **↑ ↓** wybiera wiersz, **Enter** go uruchamia. Filtr **Odnóże** obejmuje [próby 87–89](Zdarzenia.md#spotkania-z-odnóżem). **Wszyscy → Nowe 75–86** pokazuje [12 spotkań z Pająkiem](Pajak.md#nowe-spotkania). **Wszyscy → Wszystkie** przywraca pełną listę.
+**Wszystkie próby** mają dwie grupy filtrów. **Tab** zmienia postać, **Spacja** typ, a **← →** stronę. **↑ ↓** wybiera wiersz, **Enter** go uruchamia. Filtr **Odnóże** obejmuje [próby 87–95](Zdarzenia.md#spotkania-z-odnóżem). **Wszyscy → Nowe 75–86** pokazuje [12 spotkań z Pająkiem](Pajak.md#nowe-spotkania). **Wszyscy → Wszystkie** przywraca pełną listę.
 
 **K** zatrzymuje grę i dźwięk. W próbie 24 otwiera panel Mariana, z którego przycisk **Wszystkie próby** prowadzi do listy. W próbach 27–37 otwiera listę bezpośrednio. W obu widokach jest przycisk **Wydajność**. Lista pokazuje próby 24–26 tych gości, którzy dziś jeżdżą, a **00** przy każdym składzie poza samym Marianem. Zmienisz go w **menu → Pasażerowie**. Opis próby w lewym górnym rogu widać tylko po wybraniu jej z konsoli. **K**, **Esc** lub **Wznów** zamyka menu. **Backspace** rozpoczyna aktywną próbę od nowa.
 
@@ -96,7 +96,7 @@ Goście czekają na ostatnim piętrze, na którym wysiedli. Winda wybiera najsta
 | 29 Gasnący korytarz | Kursy Mariana. Na każdym postoju gasną lampy i ktoś podchodzi do windy. |
 | 30–37 Zdarzenia w kabinie | [Osiem osobnych prób](#zdarzenia-w-kabinie) z Marianem na trasie 0 → 2. |
 | 40, 44–86 Pająk | [Lista spotkań z instrukcjami](Pajak.md). W 48 sprawdź reakcję na spojrzenie, w 58 naśladowanie Mariana, w 77 ruchy operatora, a w 86 polowanie przez cztery postoje. |
-| 87–89 Odnóże | [Trzy spotkania pod sufitem](Zdarzenia.md#spotkania-z-odnóżem). Poczekaj z odjazdem na parter. W 89 spójrz na 4 s w lustro przez **F**, po czym wróć przez **R**. |
+| 87–95 Odnóże | [Dziewięć spotkań](Zdarzenia.md#spotkania-z-odnóżem) na trasie 2 → 0. W 91 wybierz **0** i patrz na drzwi, w 94 wybierz **0** i naciśnij **F**. W pozostałych poczekaj z odjazdem. |
 | 25 Helena | Jeden kurs z parteru na 3. |
 | 26 Biznesmen | Jeden kurs z parteru na 4. |
 | 00 Nowa nocna zmiana | Zwykła zmiana z gośćmi wybranymi w menu. |
@@ -228,7 +228,7 @@ Modele, tekstury i światło zmieniaj w [Modele/Korytarze](../Modele/Korytarze/R
 
 **Hotel → Sprawdź pasażerów i zapiski** sprawdza wszystkie składy, próbnego czwartego gościa, podgląd w menu oraz wpisy po obejrzeniu i pominięciu scen. W próbach 80 i 81 kontroluje też odjazd przed odgłosem zza drzwi lub drapaniem.
 
-**Hotel → Sprawdź spotkania z Odnóżem** sprawdza próby 87–89 przy 24, 60 i 144 aktualizacjach na sekundę. Obejmuje obserwację korytarza, odwracanie wzroku, pomyłkę piętra i wczesny odjazd.
+**Hotel → Sprawdź spotkania z Odnóżem** sprawdza próby 87–95 przy 24, 60 i 144 aktualizacjach na sekundę. Obejmuje zatrzymanie i powrót po odwróceniu wzroku, ponowne rozwarcie drzwi w 91, czas jazdy w 94, pauzę, pomyłkę piętra i wczesny odjazd.
 
 **Hotel → Sprawdź spotkania z Pająkiem** symuluje 44 próby przy trzech częstotliwościach aktualizacji. [Lista kontroli w Play](Rozwoj.md#przed-kolejnym-wydaniem) obejmuje też wygląd sceny, sterowanie, dźwięk i wydajność.
 

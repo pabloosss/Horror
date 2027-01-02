@@ -176,12 +176,12 @@ namespace Winda
             if (!CanSelect || !lift.Select(floor)) return false;
             wrong = floor != Destination;
             Spider.Selected(this,floor,requestTime);
-            Odnoze.Depart();
+            bool reserved = Odnoze.Selected(this, !wrong, mirror);
             if (wrong) ++Mistakes;
             else
             {
-                // A spider that is still to come needs the journey for itself.
-                if (Spider.Reserved && !Spider.Missed) possible = Beat.Calm;
+                // A pending encounter needs the doors or the journey for itself.
+                if (reserved || Spider.Reserved && !Spider.Missed) possible = Beat.Calm;
                 Scare.Plan(lift, Flicker, trial, Director.Depart(possible, requestTime), mirror);
             }
             if (Photographer)
@@ -193,7 +193,7 @@ namespace Winda
                 }
                 travelTime = 0f;
                 // Leave room for a longer replacement recording before any aside.
-                conversation = wrong || Spider.Reserved || Scare.Kind != TestEvent.None || requestSeconds - requestTime > 3.8f
+                conversation = wrong || reserved || Spider.Reserved || Scare.Kind != TestEvent.None || requestSeconds - requestTime > 3.8f
                     ? null : MarianState.Conversation(lift.Current, floor);
                 marianThanks = PassengerLines.MarianThanks(MarianState);
             }

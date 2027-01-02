@@ -27,19 +27,35 @@ namespace Winda
                         throw new InvalidOperationException("Odnóże — nieprawidłowe wagi kości.");
 
                 foreach (int floor in new[] {2,7})
-                for (var kind = TestEvent.OdnozeCeiling; kind <= TestEvent.OdnozeBlind; ++kind)
+                for (var kind = TestEvent.OdnozeCeiling; kind <= TestEvent.OdnozeWatcher; ++kind)
                 {
                     bool attacked = false;
+                    bool glass = kind == TestEvent.OdnozeMirror;
+                    bool pry = kind == TestEvent.OdnozePry;
+                    var lift = new LiftMotion(8,3.2f,1f,2f);
+                    lift.StartAt(floor);
+                    lift.Select(0);
+                    if (pry) lift.CatchDoors();
                     for (int frame = 0; frame <= 100; ++frame)
                     {
                         float p = frame / 100f;
+                        if (pry && frame > 0) lift.Tick(LiftMotion.PryDuration/100);
+                        float look = floor == 2 ? -1 : 1;
                         pose.Sample(kind,p,p*OdnozeEvent.Duration(kind),floor,
-                            kind != TestEvent.OdnozeBlind || p <= OdnozeEvent.StopAt || p > OdnozeEvent.RevealAt);
+                            kind != TestEvent.OdnozeBlind || p <= OdnozeEvent.StopAt || p > OdnozeEvent.RevealAt,
+                            look,look,lift.DoorOpen);
                         attacked |= pose.Strike && pose.Jaw > .9f && pose.Head.z < .1f;
                         for (int hand = 0; hand < 4; ++hand)
                         {
-                            float x = Mathf.Abs(pose.Place[Arm+hand*HandBones+2].x);
-                            if (pose.Lift[hand] == 0 && Mathf.Abs(Wall-x-.059f) > .001f)
+                            bool holding = kind == TestEvent.OdnozeWatcher && p >= .25f && p <= .78f ||
+                                kind == TestEvent.OdnozeDead && p < .44f || pose.Strike && pose.Head.z < .1f;
+                            if (holding && pose.Lift[hand] > .001f)
+                                throw new InvalidOperationException($"Odnóże {kind} — łapa {hand} w powietrzu przy {frame}%.");
+                            var wrist = pose.Place[Arm+hand*HandBones+2];
+                            float offset = glass ? Mathf.Abs(wrist.y-2.573f) : pry && hand < 2 ?
+                                Mathf.Abs(.73f*lift.DoorOpen-Mathf.Abs(wrist.x)-.066f) :
+                                Mathf.Abs(Wall-Mathf.Abs(wrist.x)-.059f);
+                            if (pose.Lift[hand] == 0 && offset > .001f)
                                 throw new InvalidOperationException($"Odnóże {kind} — brak podparcia dłoni {hand}.");
                         }
                         for (int i = 0; i < Count; ++i) skin[i] = pose.Matrix(i)*bind[i];
@@ -49,16 +65,28 @@ namespace Winda
                             var w = weights[i];
                             var point = skin[w.boneIndex0].MultiplyPoint3x4(v)*w.weight0 +
                                         skin[w.boneIndex1].MultiplyPoint3x4(v)*w.weight1;
-                            if (!Fits(point,floor))
+                            if (pry && point.z > 1.264f && point.z < 1.406f &&
+                                Mathf.Abs(point.x) > .73f*lift.DoorOpen-.0065f)
+                                throw new InvalidOperationException($"Odnóże — palce przecinają drzwi przy {frame}%.");
+                            if (glass ? !FitsCabin(point) : !Fits(point,floor))
                                 throw new InvalidOperationException(
                                     $"Odnóże {kind} — piętro {floor}, postęp {frame}%, punkt {i} poza korytarzem {point}.");
                         }
                     }
-                    if (attacked != (kind != TestEvent.OdnozeCeiling))
+                    bool lunge = kind == TestEvent.OdnozeRush || kind == TestEvent.OdnozeBlind ||
+                        kind == TestEvent.OdnozeDrop || kind == TestEvent.OdnozeFlee;
+                    if (attacked != lunge)
                         throw new InvalidOperationException($"Odnóże {kind} — sprawdź zasięg skoku i rozwarcie szczęk.");
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(mesh); }
+        }
+
+        static bool FitsCabin(Vector3 point)
+        {
+            var q = OdnozeRig.CabinMount + OdnozeRig.ToMirror*(point*OdnozeRig.CabinScale);
+            if (Mathf.Abs(q.x) < .81f && Mathf.Abs(q.z+.06f) < .724f && q.y > 2.455f) return false;
+            return Mathf.Abs(q.x) < 1.30f && q.z > -1.285f && q.z < 1.1f && q.y > .4f && q.y < 2.491f;
         }
 
         // Metres from the door centre. The floor 2 sign and floor 7 arch differ.

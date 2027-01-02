@@ -9,7 +9,7 @@ namespace Winda
     // describes each anatomical part. Built once by OdnozeRig, never in LateUpdate.
     sealed class OdnozeModel
     {
-        const int Capacity = 12288;
+        const int Capacity = 17000;
         readonly List<Vector3> vertices = new List<Vector3>(Capacity);
         readonly List<Color> colors = new List<Color>(Capacity);
         readonly List<BoneWeight> weights = new List<BoneWeight>(Capacity);
@@ -20,11 +20,11 @@ namespace Winda
         static readonly Color Hide = new Color(.148f,.126f,.11f,.41f);
         static readonly Color Ash = new Color(.225f,.193f,.163f,.53f);
         static readonly Color Tendon = new Color(.102f,.077f,.065f,.57f);
-        static readonly Color Horn = new Color(.081f,.063f,.051f,.85f);
-        static readonly Color Ivory = new Color(.84f,.749f,.61f,.41f);
+        static readonly Color Horn = new Color(.43f,.364f,.287f,.81f);
+        static readonly Color Ivory = new Color(.87f,.775f,.657f,.48f);
         static readonly Color Fang = new Color(.79f,.672f,.51f,.72f);
-        static readonly Color Gum = new Color(.207f,.105f,.068f,.8f);
-        static readonly Color Void = new Color(.026f,.011f,.013f,.04f);
+        static readonly Color Gum = new Color(.283f,.119f,.079f,.89f);
+        static readonly Color Void = new Color(.026f,.011f,.013f,.09f);
 
         public Mesh Make(OdnozePose bind)
         {
@@ -62,13 +62,18 @@ namespace Winda
 
         static Color Tone(Color c, float k) => new Color(c.r*k,c.g*k,c.b*k,c.a);
 
+        // Unity reads influences in descending order of weight.
+        static BoneWeight Pair(int a, int b, float t) => t <= .5f
+            ? new BoneWeight { boneIndex0=a, weight0=1f-t, boneIndex1=b, weight1=t }
+            : new BoneWeight { boneIndex0=b, weight0=t, boneIndex1=a, weight1=1f-t };
+
         void Vertex(int b, Vector3 local, Color color, float mix = 0)
         {
             Vector3 p = rest[b].MultiplyPoint3x4(local);
             if (mix > 0) p = Vector3.Lerp(p,rest[b+1].MultiplyPoint3x4(local),mix);
             vertices.Add(p);
             colors.Add(color);
-            weights.Add(new BoneWeight { boneIndex0=b, weight0=1f-mix, boneIndex1=mix>0 ? b+1 : b, weight1=mix });
+            weights.Add(Pair(b,mix>0 ? b+1 : b,mix));
         }
 
         void Triangle(int a,int b,int c)
@@ -201,6 +206,24 @@ namespace Winda
                 Sweep(Neck+k,Ash,8,At(0,-w*.7f,-.01f,.029f),At(0,-w-.012f,0,.022f),
                     At(0,-w-.05f,-.035f,.002f));
             }
+            // Tendons stretch through all twelve segments, winding towards
+            // the mask. Keep the centre of each strand just inside the neck.
+            for (int j=0; j<7; ++j)
+            {
+                for (int k=0; k<Links; ++k)
+                {
+                    float a=2*PI*j/7 + .13f*k + .084f*Sin(.64f*k+j);
+                    float r=.074f+.015f*Cos(.51f*k);
+                    for (int q=0; q<6; ++q)
+                    {
+                        float turn=PI*q/3;
+                        float thick=.011f+.003f*Sin(2.42f*j+.98f*k);
+                        var p=new Vector3(r*Cos(a)+thick*Cos(turn),r*Sin(a)+thick*Sin(turn),0);
+                        Vertex(Neck+k,p,Tone(Ash,.64f+.31f*Cos(turn-a)+.09f*Sin(k*.78f)));
+                    }
+                    if (k>0) Stitch(6);
+                }
+            }
         }
 
         void Leg(int b)
@@ -218,6 +241,9 @@ namespace Winda
             {
                 Sweep(b-1,Ash,7,At(.037f*s,0,.06f,.032f),At(.056f*s,-.03f,.25f,.015f),
                     At(.035f*s,-.019f,.69f,.009f),At(.043f*s,-.025f,.97f,.018f));
+                Sweep(b,Tone(Ash,.98f),7,At(.012f*s,-.057f,.033f,.016f),
+                    At(.012f*s,-.044f,.274f,.008f),At(-.002f+.01f*s,-.028f,.53f,.007f),
+                    At(-.011f*s,-.019f,.74f,.005f),At(-.03f*s,-.006f,.966f,.011f));
                 Sweep(b,Tone(Ash,.79f),7,At(.026f*s,0,.054f,.012f),
                     At(.033f*s,-.026f,.32f,.011f),At(.027f*s,-.014f,.62f,.009f),
                     At(.022f*s,-.012f,.82f,.006f),At(.027f*s,0,.98f,.016f));
@@ -240,89 +266,172 @@ namespace Winda
             }
         }
 
-        // Two separate shell halves hinge just below the neck. Each half
-        // turns inward at the cut, concealing the bases of its own teeth.
-        static Vector3 Shell(float u, float angle, int side)
+        static float Ridge(float distance, float width)
+        {
+            float t=Clamp01(1-Abs(distance)/width);
+            return t*t*(3-2*t);
+        }
+
+        // A winding suture runs down the mask. Each side is carved separately,
+        // but the same cut locates the roots of the teeth and the soft tissue.
+        static Vector3 Shell(float u, float angle, int side, out float age)
         {
             float bulb=Pow(Max(.0001f,Sin(PI*u)),.51f)*(1.28f-.67f*u);
-            float seam=.001f+.012f*SmoothStep(0,1,(u-.21f)*3.3f)*(1.06f-.46f*u);
-            float x=Sin(angle)*.175f*bulb + seam*(1f-u*.73f);
-            float z=-.012f-.212f*u*u-Cos(angle)*.194f*bulb;
-            float grain=Sin(12*angle+5*u)+.5f*Sin(19*angle-13*u);
-            float crack=.0019f*grain*bulb;
-            return new Vector3(side*(x+crack),.044f-.567f*u,z-crack);
+            float front=1-SmoothStep(0,1,angle*.61f);
+            float seam=.0017f+.015f*SmoothStep(0,1,(u-.21f)*4.1f)*(1.05f-.59f*u);
+            float split=.008f*Sin(u*14)+.0045f*Sin(31*u)+.0023f*Sin(76*u);
+            float cut=angle+.13f*Sin(u*9+side*.4f)+.034f*Cos(43*u)+side*.063f;
+            float lip=Ridge(angle-.103f,.125f);
+            float furrow=Ridge(cut-.47f,.116f);
+            float brow=Ridge(cut-.65f,.2f);
+            float temple=Ridge(u-.44f+.095f*Cos(4*angle+side),.162f)*Ridge(angle-1.08f,.75f);
+            float crack=u-.24f-.123f*angle+.026f*Sin(5*angle+side)+.011f*Sin(17*angle);
+            float fracture=Ridge(crack,.025f)+.8f*Ridge(crack-.26f-.065f*Sin(4*angle+2*side),.022f);
+            float grit=Sin(12*angle+5*u)+.5f*Sin(19*angle-13*u)+.4f*Cos(57*u+21*angle);
+            float relief=.00195f*grit + .006f*lip - .012f*furrow + .009f*brow
+                       - .021f*temple - .006f*fracture + .0021f*Sin(69*u+side)*front;
+            float x=Sin(angle)*(.175f+relief)*bulb + seam*(1f-u*.73f);
+            float z=-.012f-.212f*u*u-Cos(angle)*(.19f+relief)*bulb;
+            float stain=Sin(26*u+3*angle+side)+.65f*Sin(52*u+13*angle);
+            age=(.88f+.073f*grit+.053f*stain+.122f*lip+.103f*brow
+                -.32f*furrow-.27f*temple-.39f*fracture)*(1-.29f*u*u);
+            return new Vector3(side*x+bulb*split*front,.044f-.567f*u,z);
+        }
+
+        // Skin folds stretch between the jaws. The folds tighten around a
+        // recessed gullet; its centre stays dark even when facing the light.
+        static Vector3 Lining(float u, float f, Vector3 left, Vector3 right, out Color tissue)
+        {
+            float x=2*f-1;
+            float valley=1-x*x;
+            float arch=(.126f+.012f*Cos(23*f))*Pow(valley,.48f)*Pow(u,4);
+            float y=4.2f*(u-.56f)+.046f*Sin(8*x);
+            float r=Sqrt(x*x+y*y);
+            float pulse=Cos(21*r+Sin(9*x+2*y)+.35f*Sin(27*x));
+            float folds=Ridge(r-.55f,.5f);
+            float wet=folds*(.55f+.45f*pulse);
+            float throat=Ridge(r,.44f);
+            float flesh=Clamp01(.17f+.63f*wet+.51f*(1-valley)-throat);
+            tissue=Tone(Color.Lerp(Void,Gum,flesh),1+.145f*Sin(32*x+4*y)+.12f*Sin(27*y+4*x));
+            return Vector3.Lerp(left,right,f)+new Vector3(.003f*x,arch,
+                .028f+valley*(.096f+.074f*throat-.022f*wet)*Sin(PI*u));
+        }
+
+        void Span(Vector3 pos, float f, Color color)
+        {
+            vertices.Add(Vector3.Lerp(rest[LeftJaw].MultiplyPoint3x4(pos),
+                rest[RightJaw].MultiplyPoint3x4(pos),f));
+            colors.Add(color);
+            weights.Add(Pair(LeftJaw,RightJaw,f));
+        }
+
+        void Palate()
+        {
+            const int strips=26, rows=54;
+            for (int k=0;k<=rows;++k)
+            {
+                float u=.035f+.864f*k/rows;
+                Vector3 left=Shell(u,0,-1,out _), right=Shell(u,0,1,out _);
+                for (int j=0;j<=strips;++j)
+                {
+                    float f=(float)j/strips;
+                    Vector3 pos=Lining(u,f,left,right,out var tissue);
+                    Span(pos,f,tissue);
+                }
+                if (k>0) Stitch(strips+1,false,true);
+            }
+            // Smaller throat hooks emerge only as the palate unfurls.
+            for (int i=0;i<18;++i)
+            {
+                float angle=i*PI/9+.071f*Cos(3.21f*i);
+                float r=.425f+.04f*Sin(1.48f*i);
+                float x=r*Cos(angle);
+                float u=.56f+(r*Sin(angle)-.046f*Sin(8*x))/4.2f;
+                Vector3 root=Lining(u,.5f+x*.5f,Shell(u,0,-1,out _),Shell(u,0,1,out _),out _);
+                float length=.155f+.049f*Sin(2.6f*i);
+                for (int k=0;k<=3;++k)
+                {
+                    float t=k/3f;
+                    float radius=.063f*(1.025f-t*t);
+                    float bend=angle+.35f*t*Sin(3*i);
+                    for (int j=0;j<7;++j)
+                    {
+                        float a=2*PI*j/7;
+                        float dx=radius*Cos(a)-length*t*Cos(bend);
+                        float dy=radius*Sin(a)-length*t*Sin(bend);
+                        var p=root+new Vector3(dx*.012f,-dy*.127f,.009f-.031f*t*(2-t));
+                        Span(p,.5f*(1+x+dx),Color.Lerp(Gum,Tone(Fang,.72f),t));
+                    }
+                    if (k>0) Stitch(7);
+                }
+            }
         }
 
         void Mask()
         {
-            // The dark lining folds with the two plates. Both edges are pinned
-            // to the jaws. No rigid tongue can poke through the bone as it closes.
-            const int strips=12;
-            for (int k=0;k<=32;++k)
-            {
-                float u=.035f+.883f*k/32;
-                for (int j=0;j<=strips;++j)
-                {
-                    float f=(float)j/strips;
-                    var lip=Shell(u,0,1);
-                    float valley=4*f*(1-f);
-                    float fold=.007f*Sin(3.2f*k+.35f*j);
-                    float arch=(.118f+.011f*Cos(25*f))*Pow(valley,.48f)*Pow(u,4);
-                    var pos=new Vector3((lip.x+.004f)*(2*f-1),lip.y+arch,
-                        lip.z+.028f+valley*(.12f+fold)*Sin(PI*u));
-                    var local=Vector3.Lerp(rest[LeftJaw].MultiplyPoint3x4(pos),
-                        rest[RightJaw].MultiplyPoint3x4(pos),f);
-                    vertices.Add(local);
-                    colors.Add(Tone(Color.Lerp(Gum,Void,Pow(valley,.52f)),1+.19f*Cos(2.4f*k)));
-                    weights.Add(new BoneWeight { boneIndex0=LeftJaw,boneIndex1=RightJaw,weight0=1f-f,weight1=f });
-                }
-                if (k>0) Stitch(strips+1,false,true);
-            }
+            Palate();
             for (int s=-1; s<=1; s+=2)
             {
                 int b=s<0?LeftJaw:RightJaw;
-                const int n=34, rings=39;
+                const int n=42, rings=54;
                 for (int k=0;k<=rings;++k)
                 {
                     float u=.001f+.998f*k/rings;
                     for (int j=0;j<=n;++j)
                     {
-                        float angle=PI*j/n;
-                        float age=.91f+.058f*Sin(7*angle+11*u)+.039f*Sin(18*angle-u*31);
-                        // Darker hairline sutures radiate from the edge of each plate.
-                        float line=Abs(Sin(19*u+2.7f*angle+.21f*Sin(27*angle)));
-                        age*=1f-.23f*(1-SmoothStep(0,.27f,line))*Max(0,1-angle);
-                        float edge=SmoothStep(.52f,1f,j*.45f);
-                        Vertex(b,Shell(u,angle,s),Tone(Ivory,age*edge*(1f-.22f*u*u)));
+                        // Concentrate the profile samples at the fractured rim.
+                        float v=(float)j/n;
+                        float angle=PI*v*(.59f+.41f*v);
+                        Vector3 point=Shell(u,angle,s,out var age);
+                        float bone=SmoothStep(.13f,1f,j*.46f);
+                        // Charred mineral patches collect around the torn rim and
+                        // the joint where each ivory plate grows from the spine.
+                        float weather=Sin(23*u+7*angle+s)+.56f*Cos(51*u-19*angle+s);
+                        float crust=SmoothStep(0,1,angle-1.09f+.15f*weather)
+                            + .86f*Ridge(angle-.165f,.23f)*Clamp01(weather-.12f)
+                            + .5f*Ridge(u-.19f-.17f*angle,.065f)*Clamp01(.34f-weather);
+                        var enamel=Color.Lerp(Ivory,Ash,Clamp01(crust));
+                        Vertex(b,point,Tone(Color.Lerp(Gum,enamel,bone),Max(.11f,age)));
                         if (u < .36f)
                         {
                             float hinge=SmoothStep(0,1,u/.36f);
-                            weights[weights.Count-1]=new BoneWeight
-                            { boneIndex0=b,boneIndex1=Skull,weight0=hinge,weight1=1-hinge };
+                            weights[weights.Count-1]=Pair(Skull,b,hinge);
                         }
                     }
-                    Vector3 rim=Shell(u,0,s);
-                    Vertex(b,new Vector3(s*.004f,rim.y,-.014f-.2f*u*u),Void);
-                    Vertex(b,rim+new Vector3(s*.003f,0,.021f),Gum);
+                    Vector3 rim=Shell(u,0,s,out _);
+                    Vertex(b,new Vector3(rim.x,rim.y,-.014f-.2f*u*u),Void);
+                    Vertex(b,rim+new Vector3(s*.003f,0,.026f),Gum);
                     if (k>0) Stitch(n+3,s<0);
                 }
-                // Uneven, interlocking teeth and a second shorter recessed row.
-                for (int j=0; j<22; ++j)
-                {
-                    float u=.37f+.0254f*j+(s>0?.011f:0);
-                    var gum=Shell(u,.054f,s);
-                    float l=.017f+.024f*Pow(Sin(8.9f*j+s),2);
-                    if (j==4 || j==11 || j==16) l+=.021f;
-                    float curve=.006f*Sin(1.38f*j);
-                    Sweep(b,Fang,8,At(gum.x+s*.007f,gum.y,gum.z+.018f,.006f),
-                        At(gum.x-s*.003f,gum.y,gum.z+.014f,.008f),
-                        At(gum.x-s*l*.71f,gum.y+curve,gum.z+.009f,.004f),
-                        At(gum.x-s*l,gum.y+curve-.005f,gum.z+.003f,.0006f));
-                    if ((j&1)==0)
-                        Sweep(b,Tone(Fang,.72f),6,At(gum.x,gum.y, gum.z+.043f,.007f),
-                            At(gum.x-s*.008f,gum.y+.004f,gum.z+.038f,.005f),
-                            At(gum.x-s*.024f,gum.y+.008f,gum.z+.024f,.0005f));
-                }
+                Teeth(b,s);
+            }
+        }
+
+        void Teeth(int b,int s)
+        {
+            // Alternating long recurved canines and shorter hooks. The tips
+            // turn back into the cavity so they disappear as the plates meet.
+            for (int j=0; j<21; ++j)
+            {
+                float u=.355f+.027f*j+(s>0?.012f:0);
+                var gum=Shell(u,.027f,s,out _);
+                float size=Sin(8.9f*j+s);
+                float l=.016f+.027f*size*size;
+                if (j==3 || j==9 || j==15) l+=.031f;
+                float curve=.007f*Sin(1.38f*j+s);
+                float radius=.0069f+.0021f*Sin(j*2.35f);
+                Sweep(b,Tone(Fang,.88f+.1f*size),8,
+                    At(gum.x+s*.007f,gum.y,gum.z+.022f,radius),
+                    At(gum.x-s*.003f,gum.y,gum.z+.017f,radius*1.12f),
+                    At(gum.x-s*l*.53f,gum.y+curve*.4f,gum.z+.011f,radius*.73f),
+                    At(gum.x-s*l*.85f,gum.y+curve,gum.z+.013f,radius*.41f),
+                    At(gum.x-s*l,gum.y+curve+.012f,gum.z+.024f,.00055f));
+                if (j%3!=1)
+                    Sweep(b,Tone(Fang,.68f+.14f*size),7,
+                        At(gum.x,gum.y, gum.z+.047f,.007f),
+                        At(gum.x-s*.012f,gum.y+.004f,gum.z+.038f,.006f),
+                        At(gum.x-s*.025f,gum.y+.008f,gum.z+.033f,.003f),
+                        At(gum.x-s*(.032f+.01f*size),gum.y+.013f,gum.z+.037f,.0005f));
             }
         }
     }

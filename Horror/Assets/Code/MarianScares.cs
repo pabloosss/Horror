@@ -20,9 +20,42 @@ namespace Winda
         void WatchCeiling(OdnozeEvent encounter, Vector3 head, ref Gesture pose)
         {
             float p = encounter.Progress;
-            float notice = Pulse(p, .06f, .22f, .79f, 1f);
-            float flinch = encounter.Kind == TestEvent.OdnozeRush ? Pulse(p, .54f, .61f, .65f, .79f) :
-                encounter.Kind == TestEvent.OdnozeBlind ? Pulse(p, OdnozeEvent.RevealAt, .665f, .71f, .83f) : 0f;
+            // In the moving cabin he sees only the reflection. The startled
+            // glance returns to the player before the image fades.
+            if (encounter.Kind == TestEvent.OdnozeMirror)
+            {
+                float glass = Pulse(p,.12f,.33f,.60f,.80f);
+                pose.glass = mirror.VirtualEye;
+                pose.mirrorLook = glass;
+                pose.doors *= 1-glass;
+                pose.keyLook *= 1-glass;
+                pose.turn = Mathf.Lerp(pose.turn,.91f,Pulse(p,.64f,.78f,.86f,1f));
+                pose.fear = Pulse(p,.32f,.53f,.78f,.99f);
+                pose.lean.z += 3f*glass;
+                return;
+            }
+            float notice = Pulse(p,.06f,.22f,.79f,1f);
+            float flinch = encounter.Kind switch
+            {
+                TestEvent.OdnozeRush => Pulse(p,.54f,.61f,.65f,.79f),
+                TestEvent.OdnozeBlind => Pulse(p,OdnozeEvent.RevealAt,.665f,.71f,.83f),
+                TestEvent.OdnozeDead => Pulse(p,.465f,.498f,.524f,.62f),
+                TestEvent.OdnozePry => Pulse(p,.30f,.39f,.49f,.65f) + .5f*Pulse(p,.74f,.79f,.81f,.87f),
+                TestEvent.OdnozeDrop => Pulse(p,.401f,.446f,.49f,.597f),
+                TestEvent.OdnozeFlee => Pulse(p,.696f,.734f,.767f,.88f),
+                _ => 0
+            };
+            if (encounter.Kind == TestEvent.OdnozeDrop)
+                notice = Pulse(p,.29f,.42f,.74f,.96f);
+            if (encounter.Kind == TestEvent.OdnozeFlee)
+            {
+                // He relaxes too early and turns to the operator.
+                float fooled = Pulse(p,.28f,.42f,.566f,.68f);
+                notice *= 1-fooled;
+                pose.turn = Mathf.Lerp(pose.turn,.92f,fooled);
+            }
+            if (encounter.Kind == TestEvent.OdnozeWatcher)
+                pose.tilt += 8f*Pulse(p,.48f,.58f,.64f,.78f);
             pose.rest *= 1f - notice;
             pose.mirrorLook *= 1f - notice;
             pose.keyLook *= 1f - notice;

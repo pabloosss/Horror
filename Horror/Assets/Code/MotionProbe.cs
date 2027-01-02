@@ -17,7 +17,7 @@ namespace Winda
             SpiderRig.Check(stage);
             OdnozeChecks.Run();
             GuestBook.CheckResources();
-            Debug.Log("Sprawdzono chód i gesty gości, 54 ruchy Pająka, trzy spotkania z Odnóżem oraz materiały księgi.");
+            Debug.Log("Sprawdzono chód i gesty gości, 54 ruchy Pająka, dziewięć spotkań z Odnóżem oraz materiały księgi.");
         }
     }
 }

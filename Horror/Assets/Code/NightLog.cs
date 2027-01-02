@@ -127,7 +127,11 @@ namespace Winda
             var encounter = shift.Odnoze;
             if (encounter.Active)
             {
-                if (!encounter.Watching || encounter.Progress < .08f || encounter.Progress > .90f) return;
+                float p = encounter.Progress;
+                if (!encounter.Watching || p < .08f || p > .90f) return;
+                if (encounter.Kind == TestEvent.OdnozePry && (p < .2f || p > .86f) ||
+                    encounter.Kind == TestEvent.OdnozeDrop && p < .31f ||
+                    encounter.Kind == TestEvent.OdnozeFlee && p >= .36f && p <= .55f) return;
                 if (ceiling == TestEvent.None)
                 {
                     ceiling = encounter.Kind;
@@ -136,18 +140,30 @@ namespace Winda
                     seenFar = seenClose = false;
                 }
                 ceilingSeen += dt;
-                seenFar |= encounter.Progress <= OdnozeEvent.StopAt;
-                seenClose |= encounter.Progress >= OdnozeEvent.RevealAt && encounter.Progress <= .78f;
+                seenFar |= p <= OdnozeEvent.StopAt;
+                seenClose |= ceiling switch
+                {
+                    TestEvent.OdnozeDead => p >= .46f && p <= .63f,
+                    TestEvent.OdnozePry => p >= .33f && p <= .74f,
+                    TestEvent.OdnozeFlee => p >= .70f && p <= .84f,
+                    _ => p >= OdnozeEvent.RevealAt && p <= .78f
+                };
                 return;
             }
             if (ceiling == TestEvent.None) return;
             if (ceilingSeen > .5f)
             {
                 string first = Say(ceiling);
-                string later = !seenClose ? "" :
-                    ceiling == TestEvent.OdnozeCeiling ? " Opuściło łeb w moją stronę." :
-                    ceiling == TestEvent.OdnozeRush ? " Skoczyło pod same drzwi." :
-                    seenFar ? " Wystarczyło odwrócić wzrok i była tuż przy mnie." : "";
+                string later = !seenClose ? "" : ceiling switch
+                {
+                    TestEvent.OdnozeCeiling => " Opuściło łeb w moją stronę.",
+                    TestEvent.OdnozeRush => " Skoczyło pod same drzwi.",
+                    TestEvent.OdnozeBlind when seenFar => " Wystarczyło odwrócić wzrok i była tuż przy mnie.",
+                    TestEvent.OdnozeDead when seenFar => " Myślałem, że nie żyje. Nagle obróciła się w moją stronę.",
+                    TestEvent.OdnozePry => " Czyjeś palce rozsunęły skrzydła.",
+                    TestEvent.OdnozeFlee when seenFar => " Już myślałem, że uciekło. Wróciło wprost na mnie.",
+                    _ => ""
+                };
                 Add(ceilingAt, first + later, first);
             }
             ceiling = TestEvent.None;
@@ -195,6 +211,12 @@ namespace Winda
                 case TestEvent.OdnozeCeiling: return "Coś trzymało się ścian tuż pod sufitem.";
                 case TestEvent.OdnozeRush: return "Coś czepiało się pazurami ścian korytarza.";
                 case TestEvent.OdnozeBlind: return "Pod sufitem wisiała biała czaszka.";
+                case TestEvent.OdnozeDead: return "Z sufitu zwisała głowa.";
+                case TestEvent.OdnozePry: return "W szczelinie drzwi coś się poruszyło.";
+                case TestEvent.OdnozeDrop: return "Tuż nad progiem opuścił się na mnie biały łeb.";
+                case TestEvent.OdnozeFlee: return "W korytarzu mignęły mi długie łapy.";
+                case TestEvent.OdnozeMirror: return "W lustrze coś trzymało się sufitu kabiny. Jechało z nami.";
+                case TestEvent.OdnozeWatcher: return "Nie miało oczu, ale śledziło każdy mój ruch.";
                 default: return null;
             }
         }

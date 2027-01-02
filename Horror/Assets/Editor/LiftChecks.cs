@@ -360,7 +360,9 @@ namespace Winda
         {
             if (Enum.GetValues(typeof(TestEvent)).Length != PassengerRoster.Sorted.Count + 4 + RideScares.Count + SpiderDirector.Count + OdnozeEvent.Count ||
                 (int)TestEvent.MirrorFlicker != 27 || (int)TestEvent.HauntedPaintings != 28 || (int)TestEvent.DarkCorridor != 29 ||
-                (int)TestEvent.OdnozeCeiling != 87 || (int)TestEvent.OdnozeRush != 88 || (int)TestEvent.OdnozeBlind != 89)
+                (int)TestEvent.OdnozeCeiling != 87 || (int)TestEvent.OdnozeRush != 88 || (int)TestEvent.OdnozeBlind != 89 ||
+                (int)TestEvent.OdnozeDead != 90 || (int)TestEvent.OdnozePry != 91 || (int)TestEvent.OdnozeDrop != 92 ||
+                (int)TestEvent.OdnozeFlee != 93 || (int)TestEvent.OdnozeMirror != 94 || (int)TestEvent.OdnozeWatcher != 95)
                 throw new InvalidOperationException("Sprawdź numery prób w pełnej obsadzie.");
 
             CheckSpider();
@@ -566,7 +568,7 @@ namespace Winda
         public static void CheckOdnoze()
         {
             foreach (int fps in new[] { 24, 60, 144 })
-            foreach (var id in new[] { TestEvent.OdnozeCeiling, TestEvent.OdnozeRush, TestEvent.OdnozeBlind })
+            for (var id = TestEvent.OdnozeCeiling; id <= TestEvent.OdnozeWatcher; ++id)
             foreach (bool escape in new[] { true, false })
             {
                 void Check(bool ok)
@@ -579,8 +581,10 @@ namespace Winda
                 Check(!SpiderDirector.Supports(id) && OdnozeEvent.Supports(id));
                 Check(lift.Current == 2 && night.Destination == 0);
                 var encounter = night.Odnoze;
+                bool departure = OdnozeEvent.OnDeparture(id);
                 bool seen = false, ended = false, frozen = false, near = false, released = false;
-                float waited = 0f;
+                bool caught = false, opened = false;
+                float waited = 0f, last = 0f;
                 for (int i = 0; i < fps * 75 && night.Completed == 0; ++i)
                 {
                     lift.Tick(dt);
@@ -588,10 +592,28 @@ namespace Winda
                     if (night.NeedsDirection) night.Direct(Beat.Calm);
                     if (night.Requesting) waited += dt;
                     bool watching = waited < 3.6f || waited > 7.6f;
-                    encounter.Tick(dt, night, watching);
+                    encounter.Tick(dt, night, watching, mirrorFocused: !watching);
                     if (encounter.Active)
                     {
-                        Check(!ended && encounter.Kind == id && night.Requesting && !night.WrongStop);
+                        Check(!ended && encounter.Kind == id && !night.WrongStop && encounter.Landing == 2);
+                        Check(!night.Flicker.Planned && !night.Scare.Active && !night.Spider.Active);
+                        Check(encounter.Progress >= last && encounter.Progress < 1f);
+                        last = encounter.Progress;
+                        float age = encounter.Time;
+                        encounter.Tick(0f, night, !watching);
+                        Check(encounter.Active && encounter.Progress == last && age == encounter.Time);
+                        if (id == TestEvent.OdnozePry)
+                        {
+                            Check(!escape && lift.State == Phase.Closing);
+                            caught |= lift.DoorOpen < .17f;
+                            opened |= caught && lift.DoorOpen > .47f;
+                        }
+                        else if (id == TestEvent.OdnozeMirror)
+                        {
+                            Check(!escape && lift.State == Phase.Moving && lift.DoorOpen == 0f);
+                            Check(encounter.Watching == !watching);
+                        }
+                        else Check(night.Requesting && lift.DoorOpen == 1f);
                         seen = true;
                         if (id == TestEvent.OdnozeBlind)
                         {
@@ -601,13 +623,18 @@ namespace Winda
                         }
                     }
                     else if (seen) ended = true;
-                    if (night.Requesting && (night.WrongStop || (escape ? encounter.Progress > .18f : ended)))
+                    bool ready = departure ? waited >= 2f : escape ? encounter.Progress > .18f : ended;
+                    if (night.Requesting && (night.WrongStop || ready))
                     {
                         Check(night.Select(escape && !night.WrongStop ? 1 : 0));
                         Check(!encounter.Active);
                     }
                 }
-                Check(seen && ended && night.Completed == 1 && lift.Current == 0 && night.Mistakes == (escape ? 1 : 0));
+                Check(night.Completed == 1 && lift.Current == 0 && night.Mistakes == (escape ? 1 : 0));
+                if (departure && escape) Check(!seen);
+                else Check(seen && ended);
+                if (departure && !escape) Check(last > .97f);
+                if (!escape && id == TestEvent.OdnozePry) Check(caught && opened);
                 if (!escape && id == TestEvent.OdnozeBlind) Check(frozen && near && released);
             }
             Debug.Log("Sprawdzono spotkania z Odnóżem, zmianę kierunku patrzenia i wcześniejszy odjazd przy 24, 60 i 144 FPS.");
@@ -683,6 +710,7 @@ namespace Winda
                 float wait = 0f, delay = .35f + .65f * (float)luck.NextDouble();
                 float asked = 0f;
                 var last = Beat.Calm;
+                bool glass = (seed & 1) == 0;
                 for (int i = 0; i < 20 * 200 && night.Completed == trip; ++i)
                 {
                     lift.Tick(dt);
@@ -696,10 +724,14 @@ namespace Winda
                         Check(night.Director.Trip == trip && !director.Played, "Reżyser nie zaczął kursu od nowa.");
                     }
                     night.Spider.Tick(dt, night, TestEvent.None, director.Wants(Beat.Spider), true, false, true, false, true, 0f, 0f, null);
-                    night.Odnoze.Tick(dt, night, asked < 2f || asked > 6f);
+                    night.Odnoze.Tick(dt, night, asked < 2f || asked > 6f, mirror: glass);
+                    if (!glass) Check(night.Odnoze.Kind != TestEvent.OdnozeMirror, "Wybrano Odnóże w wyłączonym lustrze.");
                     if (night.Odnoze.Active)
                     {
-                        Check(director.Wants(Beat.Odnoze) && OdnozeEvent.Floor(lift.Current), "Odnóże bez zgody reżysera albo na niewłaściwym piętrze.");
+                        Check(director.Wants(Beat.Odnoze) && OdnozeEvent.Floor(night.Odnoze.Landing), "Odnóże bez zgody reżysera albo na niewłaściwym piętrze.");
+                        if (night.Odnoze.Kind == TestEvent.OdnozeMirror)
+                            Check(lift.State == Phase.Moving && lift.DoorOpen == 0f, "Odbicie Odnóża poza jazdą.");
+                        else Check(lift.Current == night.Odnoze.Landing, "Odnóże opuściło swoje piętro.");
                         Check(!night.Spider.Active && !night.Scare.Active && !night.Flicker.Planned && !begun, "Odnóże i inne zdarzenie naraz.");
                         if (ceilingTrip != trip)
                         {

@@ -10,7 +10,7 @@ Nowe pliki z Meshy wrzucaj do `Modele/Meshy/NazwaPostaci/`. Każda postać ma w�
 
 ## Odnóże
 
-Gra buduje [model Odnóża](../Horror/Assets/Code/Odnoze/OdnozeModel.cs) bezpośrednio w Unity. Kształt kończyn i sterowanie chwytami zależą od wymiarów korytarza. [Opis ruchu](../ANIMACJE.md#odnóże) · [Próby 87–89](../Horror/Zdarzenia.md#spotkania-z-odnóżem)
+Gra buduje [model Odnóża](../Horror/Assets/Code/Odnoze/OdnozeModel.cs) bezpośrednio w Unity. Jeden szkielet obsługuje chwyty na ścianach korytarza, na skrzydłach drzwi i na suficie kabiny. Powierzchnię czaszki i skóry wykańcza [materiał Odnóża](../Horror/Assets/Resources/Monsters/Odnoze.shader). [Opis ruchu](../ANIMACJE.md#odnóże) · [Próby 87–95](../Horror/Zdarzenia.md#spotkania-z-odnóżem)
 
 ## Marian i Negatyw
 

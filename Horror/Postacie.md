@@ -7,7 +7,7 @@
 | Dostępność | Postacie | Jak je znaleźć |
 | --- | --- | --- |
 | Domyślna zmiana | [Operator](#operator), [Marian](#marian) | **24** i próby z Marianem |
-| Obecne zdarzenia | [Negatyw](#negatyw), [Gość z ciemności](#gość-z-ciemności), [Pająk](#pająk), [Odnóże](#odnóże) | **27**, **29 i 31**, **40 i 44–86**, **87–89** |
+| Obecne zdarzenia | [Negatyw](#negatyw), [Gość z ciemności](#gość-z-ciemności), [Pająk](#pająk), [Odnóże](#odnóże) | **27**, **29 i 31**, **40 i 44–86**, **87–95** |
 | Dodatkowi pasażerowie | [Helena](#helena), [Biznesmen](#biznesmen) | **00**, **25**, **26** |
 | Archiwalne odbicia | [Uśmiech](#uśmiech), [Demon biznesmena](#demon-biznesmena) | [Sceny lustrzane](Archiwum.md) |
 | Archiwalne potwory | [Pielęgniarka](#pielęgniarka), [Zmiennik](#zmiennik), [Nasłuchujący](#nasłuchujący), [Zszyty](#zszyty) | [Poprzednie spotkania](Archiwum.md) |
@@ -123,13 +123,13 @@ W **48** Pająk zastyga pod Twoim spojrzeniem. W **58** naśladuje Mariana, a w 
 
 ### Odnóże
 
-**Piętra 2 i 7 · [próby 87–89](Zdarzenia.md#spotkania-z-odnóżem).** Najpierw widać bladą czaszkę bez oczu. Nad nią biegnie długa, wygięta szyja. Czarny tułów z wystającymi żebrami trzyma się blisko sufitu. Cztery kończyny opierają się o ściany korytarza. Odnóże jest osobnym potworem i ma własny szkielet.
+**Piętra 2 i 7 · [próby 87–95](Zdarzenia.md#spotkania-z-odnóżem).** Najpierw widać bladą czaszkę bez oczu. Nad nią biegnie długa, wygięta szyja. Czarny tułów z wystającymi żebrami trzyma się blisko sufitu. Na karku sterczą kostne wyrostki, a spod popiołu widać napięte ścięgna. Rozchylona czaszka odsłania dwa rzędy krzywych zębów. Głębiej porusza się gardziel z drobnymi kłami.
 
-**Ruch i dźwięk.** Każda dłoń ma własne źródło dźwięku w miejscu chwytu. Wdech i trzask rozchylających się zębów słychać tam, gdzie jest czaszka. Przy szybkim skoku i odwrocie położenie źródła zmienia się razem z głową.
+**Ruch i dźwięk.** Odnóże przenosi ciężar między czterema łapami. Po gwałtownym skręcie głowy drżenie przechodzi wzdłuż karku. Każda dłoń ma własne źródło dźwięku. Wśród ośmiu odgłosów są trzask kręgów, zachłyśnięcie i zgrzyt blachy. W **93** odgłosy cichną na prawie dwie sekundy, zanim potwór wróci.
 
-**Do sprawdzenia w Play.** W **87** obserwuj podparcie palców. W **88** przerwij skok przez **Backspace** i posłuchaj, czy dźwięk ucichł. W **89** porównaj odległość od drzwi przed spojrzeniem w lustro i po powrocie.
+**Do sprawdzenia w Play.** W **87** obserwuj podparcie palców. W **88** przerwij skok przez **Backspace** i posłuchaj, czy dźwięk ucichł. W **89** porównaj odległość od drzwi przed spojrzeniem w lustro i po powrocie. W **95** zatrzymaj mysz po szybkim obrocie i obserwuj, kiedy czaszka dogoni ruch kamery.
 
-[Model](Assets/Code/Odnoze/OdnozeModel.cs) · [Ruch](Assets/Code/Odnoze/OdnozePose.cs) · [Przebieg spotkań](Assets/Code/Odnoze/OdnozeEvent.cs) · [Dźwięki](Assets/Code/Odnoze/OdnozeAudio.cs)
+[Model](Assets/Code/Odnoze/OdnozeModel.cs) · [Rytm ruchu](Assets/Code/Odnoze/OdnozeMotion.cs) · [Szkielet](Assets/Code/Odnoze/OdnozePose.cs) · [Przebieg spotkań](Assets/Code/Odnoze/OdnozeEvent.cs) · [Dźwięki](Assets/Code/Odnoze/OdnozeAudio.cs)
 
 ## Operator
 

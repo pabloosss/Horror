@@ -21,7 +21,9 @@ namespace Winda
         SpiderLimp = 78, SpiderHide = 79, SpiderEavesdrop = 80,
         SpiderScars = 81, SpiderInverted = 82, SpiderFlee = 83,
         SpiderBackwards = 84, SpiderPull = 85, SpiderHunt = 86,
-        OdnozeCeiling = 87, OdnozeRush = 88, OdnozeBlind = 89
+        OdnozeCeiling = 87, OdnozeRush = 88, OdnozeBlind = 89,
+        OdnozeDead = 90, OdnozePry = 91, OdnozeDrop = 92, OdnozeFlee = 93,
+        OdnozeMirror = 94, OdnozeWatcher = 95
     }
 
     public static class TestPlan

@@ -40,9 +40,10 @@ namespace Winda
 
         static Category TypeOf(TestEvent id)
         {
-            if (RideScares.MirrorOnly(id) || SpiderDirector.Mirror(id)) return Category.Mirror;
+            if (RideScares.MirrorOnly(id) || SpiderDirector.Mirror(id) || id == TestEvent.OdnozeMirror)
+                return Category.Mirror;
             if (SpiderDirector.SoundOnly(id)) return Category.Sound;
-            if (RideScares.Supports(id)) return Category.Cabin;
+            if (RideScares.Supports(id) || id == TestEvent.OdnozePry) return Category.Cabin;
             if (OdnozeEvent.Supports(id) || id == TestEvent.HauntedPaintings || id == TestEvent.DarkCorridor) return Category.Hall;
             if (!SpiderDirector.Supports(id)) return Category.Guests;
             // Group mixed encounters by where the player needs to look first.
@@ -119,6 +120,18 @@ namespace Winda
                 "Obserwuj pazury na ścianach i szczękę przy progu.\nOdjedź na 0 po skoku albo spróbuj uciec wcześniej.", ceiling));
             list.Add(new Entry(TestEvent.OdnozeBlind, "Martwy punkt",
                 "Gdy znieruchomieje, patrz w lustro (F) przez 4 s.\nWróć do drzwi (R). Wybierz 0, żeby odjechać.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeDead, "Udaje martwego",
+                "Obserwuj głowę zwisającą w korytarzu. Nie odjeżdżaj,\npóki nie drgnie. Potem wybierz 0.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozePry, "Za późno",
+                "Gdy Marian poprosi o parter, wybierz 0.\nObserwuj szczelinę między zamykającymi się drzwiami.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeDrop, "Nie patrz w górę",
+                "Zostaw drzwi otwarte. Patrz nad próg windy.\nZaczekaj na czaszkę, potem wybierz 0.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeFlee, "Fałszywy odwrót",
+                "Kiedy Odnóże ucieknie, patrz dalej na korytarz.\nZaczekaj na jego powrót i wybierz 0.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeMirror, "Pasażer",
+                "Wybierz 0 i od razu naciśnij F. W czasie jazdy\nobejrzyj sufit w lustrze. Wróć przez R.", ceiling));
+            list.Add(new Entry(TestEvent.OdnozeWatcher, "Obserwator",
+                "Trzymaj PPM i powoli rozglądaj się na boki.\nObserwuj ruch głowy. Wybierz 0, żeby odjechać.", ceiling));
             if (!TestPlan.MarianOnly)
                 list.Add(new Entry(TestEvent.None, "Nowa nocna zmiana",
                     "Zacznij od parteru. Pasażerowie wracają do swoich codziennych zajęć."));

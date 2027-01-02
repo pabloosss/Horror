@@ -25,6 +25,7 @@ namespace Winda.Testy
             yield return ("konsola uruchamia każdą próbę", () => Console(project));
             yield return ("każda próba pokazuje swoje zdarzenie", () => Trials(project));
             yield return ("Odnóże po zmianie obsady i odwróceniu wzroku", () => Ceiling(project));
+            yield return ("Odnóże 90–95, drzwi, lustro i reakcja na spojrzenie", () => NewCeiling(project));
             yield return ("zwykłe noce z każdym składem gości", () => Nights(project));
             yield return ("nowy pasażer opisany samą kartą", () => Newcomer(project));
             yield return ("tempo straszenia w prawdziwej scenie", () => Pacing(project));
@@ -214,7 +215,7 @@ namespace Winda.Testy
             return shift.Leaving;
         }
 
-        // The same console is rebuilt after a cast change. Run the three new trials
+        // The same console is rebuilt after a cast change. Run the first three trials
         // through their character tab, including when Marian stayed in his room.
         static void Ceiling(Project project)
         {
@@ -287,6 +288,71 @@ namespace Winda.Testy
             }
         }
 
+        static void NewCeiling(Project project)
+        {
+            var play = new Player(project) { Step = 1f / 30f };
+            play.Begin();
+            int before = Cast.Riding;
+            try
+            {
+                for (var id = TestEvent.OdnozeDead; id <= TestEvent.OdnozeWatcher; ++id)
+                {
+                    Cast.Riding = (int)id % 2 == 0 ? Cast.MarianAlone : Cast.Everyone & ~Cast.MarianAlone;
+                    Start(play, id);
+                    play.Until(() => play.Shift.Requesting, 20f, "prośba o parter");
+                    var log = (NightLog)Peek(play.Lift, "log");
+                    int notes = log.Count;
+                    var encounter = play.Shift.Odnoze;
+                    bool glass = id == TestEvent.OdnozeMirror;
+                    if (OdnozeEvent.OnDeparture(id))
+                    {
+                        play.Wait(3f);
+                        if (encounter.Active || log.Count != notes) throw play.Fail("Odnóże nie zaczekało na wybór piętra.");
+                        play.Floor(0);
+                        if (glass) play.Press(KeyCode.F);
+                    }
+                    play.Until(() => Happens(play, id) && encounter.Progress >= .60f, 15f, "połowa spotkania z Odnóżem");
+                    var skins = play.Visible(s => s.enabled && s.sharedMesh.name == "Monsters/Odnoze");
+                    if (skins.Length != 1 || skins[0].gameObject.layer != (glass ? CabinMirror.ReflectionOnly : 0))
+                        throw play.Fail("Odnóże trafiło do niewłaściwego widoku.");
+                    var stage = play.Lift.Motion;
+                    float progress = encounter.Progress, opening = stage.DoorOpen, height = stage.Height;
+                    play.Press(KeyCode.K);
+                    play.Wait(.4f);
+                    if (encounter.Progress != progress || opening != stage.DoorOpen || height != stage.Height)
+                        throw play.Fail("Ruch trwa mimo pauzy.");
+                    play.Press(KeyCode.K);
+                    if (id == TestEvent.OdnozeWatcher)
+                    {
+                        var head = skins[0].bones[OdnozePose.Skull];
+                        Set(play.Lift, "yaw", -27f);
+                        Set(play.Lift, "pitch", -18f);
+                        play.Wait(.45f);
+                        // Compare the same instant with a stationary operator to
+                        // exclude the skull's independent swaying and breathing.
+                        var still = new OdnozePose();
+                        still.Sample(id, encounter.Progress, encounter.Time, encounter.Landing, encounter.Watching);
+                        if (Quaternion.Angle(still.Turn[OdnozePose.Skull], head.localRotation) < 5f)
+                            throw play.Fail("Obserwator nie zareagował na obrót kamery.");
+                    }
+                    play.Until(() => !encounter.Active, 8f, "koniec spotkania z Odnóżem");
+                    if (play.Visible(s => s.enabled && s.sharedMesh.name == "Monsters/Odnoze").Length != 0)
+                        throw play.Fail("Po spotkaniu pozostał model Odnóża.");
+                    if (log.Count != notes + 1 || !log[notes].Text.StartsWith(NightLog.Say(id)))
+                        throw play.Fail("Brak zapisku o widzianym spotkaniu.");
+                    if (!glass) continue;
+
+                    // A second ride, this time without looking at the glass.
+                    play.Press(KeyCode.Backspace);
+                    if (play.Shift.Odnoze.Active) throw play.Fail("Odbicie zostało po powtórce.");
+                    play.Ride();
+                    if (((NightLog)Peek(play.Lift, "log")).Count != notes)
+                        throw play.Fail("Zapisek zdradził potwora, którego nikt nie widział w lustrze.");
+                }
+            }
+            finally { Cast.Riding = before; }
+        }
+
         static void Trials(Project project)
         {
             var play = new Player(project) { Step = 1f / 30f };
@@ -304,7 +370,7 @@ namespace Winda.Testy
                     seen = false;
                     // A mirror trial is watched in the glass, the others from the seat.
                     play.Until(() => play.Shift.Requesting, 60f, "prośba pasażera");
-                    if (SpiderDirector.Mirror(id)) play.Press(KeyCode.F);
+                    if (SpiderDirector.Mirror(id) || id == TestEvent.OdnozeMirror) play.Press(KeyCode.F);
                     play.Ride(id == TestEvent.SpiderPassenger ? 3f : 11f);
                     if (!seen) throw play.Fail($"Próba {(int)id} {id} nie pokazała zdarzenia w kursie {ride + 1}.");
                 }
@@ -507,7 +573,7 @@ namespace Winda.Testy
             var play = new Player(project) { Step = 1f / 30f };
             play.Wait(.5f);
             var random = new System.Random(3);
-            foreach (var id in new[] { TestEvent.MarianRide, TestEvent.MirrorFlicker, TestEvent.DarkCorridor, TestEvent.ExtraPassenger, TestEvent.MirrorDelay, TestEvent.SpiderPassenger, TestEvent.SpiderScars, TestEvent.OdnozeRush })
+            foreach (var id in new[] { TestEvent.MarianRide, TestEvent.MirrorFlicker, TestEvent.DarkCorridor, TestEvent.ExtraPassenger, TestEvent.MirrorDelay, TestEvent.SpiderPassenger, TestEvent.SpiderScars, TestEvent.OdnozeRush, TestEvent.OdnozePry, TestEvent.OdnozeMirror })
             {
                 Start(play, id);
                 // The first two runs may build models that stay for the rest of the game.

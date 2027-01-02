@@ -63,6 +63,17 @@ Shader "Hotel/Odnoze"
                             lerp(hash(a+float2(0,1)),hash(a+1),b.x),b.y);
             }
 
+            // Screen derivatives of the bind-space relief give a surface
+            // gradient in metres without tangents or another texture.
+            float3 Relief(float3 n, float3 world, float height, float fade)
+            {
+                float3 dx=ddx(world), dy=ddy(world);
+                float3 along=cross(dy,n), across=cross(n,dx);
+                float det=dot(dx,along);
+                float3 slope=along*ddx(height)+across*ddy(height);
+                return normalize(n-slope*(fade*sign(det)/max(abs(det),1e-10)));
+            }
+
             half4 frag(Varyings i) : SV_Target
             {
                 UNITY_BRANCH if (_Opacity < 1)
@@ -76,9 +87,15 @@ Shader "Hotel/Odnoze"
                 float pores=noise2(uv*142);
                 float fine=saturate(1-length(fwidth(uv))*85);
                 float marble=noise2(uv*23+.73*age+.22*pores);
-                float fissure=1-smoothstep(.005,.039+fwidth(marble)*.5,abs(marble-.48));
-                float grain=.8+.36*age+fine*(.24*(pores-.5)-.44*fissure);
-                float3 baseTone=i.skin.rgb*grain;
+                float seam=abs(marble-.48);
+                float fissure=1-smoothstep(.005,.039+fwidth(marble)*.5,seam);
+                float enamel=smoothstep(.32,.68,i.skin.r);
+                float wet=smoothstep(.54,.89,i.skin.a);
+                float relief=.0016*age+.00076*pores+.006*min(seam,.11)*enamel;
+                n=Relief(n,i.world,relief,fine*(1-.59*wet));
+                float grain=.76+.44*age+fine*(.23*(pores-.5)-.53*fissure);
+                float stain=enamel*saturate((.54-age)*2.1+.45*fissure*fine);
+                float3 baseTone=i.skin.rgb*grain*(1-stain*float3(.06,.17,.28));
                 float3 l=normalize(UnityWorldSpaceLightDir(i.world)+float3(.0001,0,0));
                 float3 lamps=i.lamps+_LightColor0.rgb*saturate(dot(n,l));
                 float3 key=normalize(float3(-.65,.45,-.66));
@@ -87,6 +104,9 @@ Shader "Hotel/Odnoze"
                 float rim=1-saturate(dot(n,v));
                 float3 shade=baseTone*(float3(.22,.235,.25)+float3(.61,.53,.42)*diffuse+min(lamps,1.2)*.59);
                 shade+=i.skin.a*(float3(.38,.31,.23)*glint+float3(.21,.255,.32)*rim*rim);
+                // Narrow glints for the wet gums and hooked teeth. The deep
+                // centre of the gullet has almost no sheen in the vertex tint.
+                shade+=float3(.39,.425,.45)*wet*glint*glint*fine;
                 return half4(shade*(1-.66*_CabinDim),1);
             }
             ENDCG

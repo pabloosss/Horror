@@ -4,7 +4,7 @@
 
 ## Najnowsza zmiana
 
-**[Odnóże](Postacie.md#odnóże)** trzyma się ścian nad windą i opuszcza czaszkę na wysokość oczu operatora. W **K → Wszystkie próby → Odnóże** są [trzy spotkania](Zdarzenia.md#spotkania-z-odnóżem). W 87 przyjrzyj się dłoniom, w 88 zaczekaj na skok, a w 89 odwróć wzrok i nasłuchuj, jak blisko słychać pazury.
+**[Odnóże](Postacie.md#odnóże)** dostało sześć nowych scen **90–95**. W **K → Wszystkie próby → Odnóże** znajdziesz [dziewięć spotkań](Zdarzenia.md#spotkania-z-odnóżem). Łapy przenoszą ciężar między chwytami, drżenie przebiega wzdłuż karku, a przy skoku widać dwa rzędy zębów i gardziel. W 91 rytm ruchu wyznaczają drzwi, w 94 czas jazdy, a w 95 ruch kamery.
 
 ## Przed kolejnym wydaniem
 
@@ -12,6 +12,9 @@
 | --- | --- | --- |
 | 1 | **87 i 88** na drugim piętrze i spotkanie na siódmym w zwykłej zmianie | Dłonie opierają się o ściany, szyja i żebra omijają tablicę na piętrze 2 i przejście na piętrze 7. Sprawdź położenie głowy w świetle z kabiny. |
 | 1 | **89** z krótkimi spojrzeniami w lustro, potem **Backspace** i odjazd przez **0** | Podczas obserwacji potwór przerywa marsz. Po powrocie z lustra widać, ile przeszedł. Dźwięki milkną po odjeździe i przy powtórce. |
+| 1 | **90, 92 i 93** przy otwartych drzwiach | W 90 głowa nagle obraca się z trzaskiem. W 92 najpierw słychać pazur nad progiem. W 93 jest chwila ciszy przed powrotem. |
+| 1 | **91 i 94** po wybraniu **0** | Palce w 91 podążają za krawędziami drzwi. W 94 potwora widać tylko w lustrze i tylko podczas jazdy. Sprawdź oba widoki po powtórce. |
+| 1 | **95** z przytrzymanym **PPM** | Głowa reaguje na obroty i pochylenie kamery, a dłonie zachowują podparcie. |
 | 1 | Zwykła zmiana z Marianem przez 15 kursów | Straszne i spokojne kursy przeplatają się. Decyzje reżysera w konsoli Unity zgadzają się z tym, co widać. |
 | 1 | **24, 25, 26** i **00** z całą obsadą | Goście wchodzą, mówią, wysiadają i brzmią tak jak przed przebudową. Drzwi czekają na zwolnienie progu. |
 | 1 | **40, 55, 75, 78 i 82** z fotela operatora | Przy zmianie powierzchni dłonie utrzymują podparcie. Palce, szata i stopy nie przenikają podłogi ani sufitu. |
